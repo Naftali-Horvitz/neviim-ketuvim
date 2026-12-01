@@ -1,10 +1,11 @@
-# נביאים וכתובים – תשפ״ז
+# מעקב לימודי
 
-A web application for tracking personal study progress through Nevi'im and Ketuvim.
+A multi-user learning tracker: each user manages several independent trackers built from a shared
+catalog of learning content (Tanakh, and later Mishnah, Talmud…) and their own custom content.
 Hebrew-first, RTL, responsive.
 
-> Status: F2 — full-stack monorepo (React frontend + Express backend + Supabase PostgreSQL).
-> Features are added incrementally.
+> Status: F2 complete (full-stack monorepo + Tanakh catalog). Moving to the generic tracker —
+> see the [design](docs/design/generic-learning-tracker.md). Features are added incrementally.
 
 ## Documentation
 
@@ -26,7 +27,7 @@ Browser ──HTTP──▶ Frontend (React, Vite) ──/api──▶ Backend (
 
 ```text
 apps/
-├── frontend/              # React + TypeScript + Vite (the F1 app)
+├── frontend/              # React + TypeScript + Vite
 │   ├── src/
 │   │   ├── app/           # App root + temporary backend status panel
 │   │   ├── lib/api/       # REST client for our backend (the only data source)

@@ -1,5 +1,9 @@
 # REST API
 
+> **Legacy endpoints.** `/api/books` and `/api/chapters` are Tanakh-specific. They are replaced by
+> the generic catalog API in phase G2 and removed in G9; `/api/catalog/stats` is generalized in G2.
+> See [design/generic-learning-tracker.md](design/generic-learning-tracker.md#4-api-design).
+
 Base path: `/api`. All responses are JSON.
 
 - Success: `{ "data": <payload> }`

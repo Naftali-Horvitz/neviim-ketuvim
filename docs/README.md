@@ -16,12 +16,19 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | [docker.md](docker.md)             | Running the stack with Docker Compose                     |
 | [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                           |
 
+## Design documents
+
+| Document                                                                 | Status   |
+| ------------------------------------------------------------------------ | -------- |
+| [design/generic-learning-tracker.md](design/generic-learning-tracker.md) | Approved |
+
 ## Feature log
 
-| Feature | Summary                                                                         |
-| ------- | ------------------------------------------------------------------------------- |
-| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen          |
-| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters) |
+| Feature | Summary                                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                            |
+| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                   |
+| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*` |
 
 ## Adding a new area
 

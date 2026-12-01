@@ -12,6 +12,13 @@ Browser ──▶ Frontend (React, Vite) ──/api──▶ Backend (Express) �
 | Backend   | REST API, validation, business logic, database access, errors, logging | Expose database details to clients                    |
 | Database  | Source of truth for the catalog (and future user data)                 | Accept writes from public API roles                   |
 
+## Direction
+
+The product is being generalized into **מעקב לימודי**, a multi-user learning tracker: a generic
+content tree (`content_units`), trackers, per-tracker progress, Google sign-in and RLS-enforced user
+data. The layers below stay the same. Details and phases:
+[design/generic-learning-tracker.md](design/generic-learning-tracker.md).
+
 ## Monorepo layout
 
 ```text
