@@ -1,0 +1,30 @@
+# Documentation
+
+One document per area of the system. Keep each document up to date in the same branch as the code
+change that affects it (see [git-workflow.md](git-workflow.md)).
+
+| Document                           | Covers                                                    |
+| ---------------------------------- | --------------------------------------------------------- |
+| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions           |
+| [development.md](development.md)   | Local setup, scripts, environment variables               |
+| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration  |
+| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security    |
+| [api.md](api.md)                   | REST API reference                                        |
+| [database.md](database.md)         | Schema, seed, RLS, migrations, `db:setup`, Supabase setup |
+| [shared.md](shared.md)             | `packages/shared` — API contract types                    |
+| [testing.md](testing.md)           | Test strategy, what is and isn't covered                  |
+| [docker.md](docker.md)             | Running the stack with Docker Compose                     |
+| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                           |
+
+## Feature log
+
+| Feature | Summary                                                                         |
+| ------- | ------------------------------------------------------------------------------- |
+| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen          |
+| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters) |
+
+## Adding a new area
+
+1. Create `docs/<area>.md` with: purpose, where the code lives, how it works, configuration,
+   how it is tested, known limitations.
+2. Add it to the table above.
