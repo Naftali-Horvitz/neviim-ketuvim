@@ -5,8 +5,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="app__header">
-        <h1 className="app__title">נביאים וכתובים – תשפ״ז</h1>
-        <p className="app__subtitle">מעקב לימוד אישי</p>
+        <h1 className="app__title">מעקב לימודי</h1>
+        <p className="app__subtitle">מעקב אחר הלימוד וההתקדמות שלך</p>
       </header>
 
       <main className="app__main">
