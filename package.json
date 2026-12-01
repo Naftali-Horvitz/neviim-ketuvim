@@ -1,0 +1,52 @@
+{
+  "name": "neviim-ketuvim",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm run dev -w @neviim-ketuvim/frontend",
+    "dev:backend": "npm run dev -w @neviim-ketuvim/backend",
+    "start:backend": "npm run start -w @neviim-ketuvim/backend",
+    "db:setup": "npm run db:setup -w @neviim-ketuvim/backend",
+    "build": "npm run build -w @neviim-ketuvim/backend && npm run build -w @neviim-ketuvim/frontend",
+    "build:frontend": "npm run build -w @neviim-ketuvim/frontend",
+    "build:backend": "npm run build -w @neviim-ketuvim/backend",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces --if-present",
+    "test:frontend": "npm run test -w @neviim-ketuvim/frontend",
+    "test:backend": "npm run test -w @neviim-ketuvim/backend",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:reset-db": "docker compose down -v",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
