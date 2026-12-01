@@ -6,6 +6,11 @@ Hebrew-first, RTL, responsive.
 > Status: F2 — full-stack monorepo (React frontend + Express backend + Supabase PostgreSQL).
 > Features are added incrementally.
 
+## Documentation
+
+Detailed documentation for every area of the system is in [docs/](docs/README.md)
+(architecture, frontend, backend, API, database, testing, Docker, Git workflow).
+
 ## Architecture
 
 ```text
