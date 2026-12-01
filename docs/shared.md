@@ -1,6 +1,6 @@
 # Shared package
 
-`packages/shared` (`@neviim-ketuvim/shared`) holds the API contract: TypeScript types used by both
+`packages/shared` (`@learning-tracker/shared`) holds the API contract: TypeScript types used by both
 the backend (to produce responses) and the frontend (to consume them).
 
 ```text
@@ -12,7 +12,7 @@ src/
 
 ## Rules
 
-- **Type-only.** Import with `import type { … } from '@neviim-ketuvim/shared'`. No runtime code, so
+- **Type-only.** Import with `import type { … } from '@learning-tracker/shared'`. No runtime code, so
   no build step and nothing from it is loaded at runtime.
 - Add only what both sides actually need — do not move app-specific code here.
 - If runtime validation schemas are ever shared, this package will need a build step; update this

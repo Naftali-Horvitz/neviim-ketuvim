@@ -1,4 +1,4 @@
-import type { ApiErrorBody, CatalogStats, HealthStatus } from '@neviim-ketuvim/shared';
+import type { ApiErrorBody, CatalogStats, HealthStatus } from '@learning-tracker/shared';
 
 /** Error from the backend API (or from failing to reach it). */
 export class ApiError extends Error {

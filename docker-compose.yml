@@ -4,7 +4,7 @@
 # The local database is for development only. To point the backend at Supabase
 # instead, set DATABASE_URL and DATABASE_SSL=true in a root `.env` file (see README).
 
-name: neviim-ketuvim
+name: learning-tracker
 
 services:
   db:

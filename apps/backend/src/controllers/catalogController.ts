@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { ApiSuccess } from '@neviim-ketuvim/shared';
+import type { ApiSuccess } from '@learning-tracker/shared';
 import type { CatalogService } from '../services/catalogService.ts';
 import { parsePositiveInt } from './params.ts';
 

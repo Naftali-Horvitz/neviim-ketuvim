@@ -6,10 +6,10 @@ COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
 COPY packages/shared/package.json packages/shared/
-RUN npm ci --workspace=@neviim-ketuvim/backend --include-workspace-root
+RUN npm ci --workspace=@learning-tracker/backend --include-workspace-root
 COPY packages/shared packages/shared
 COPY apps/backend apps/backend
-RUN npm run build -w @neviim-ketuvim/backend
+RUN npm run build -w @learning-tracker/backend
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
@@ -18,7 +18,7 @@ COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
 COPY packages/shared/package.json packages/shared/
-RUN npm ci --omit=dev --workspace=@neviim-ketuvim/backend && npm cache clean --force
+RUN npm ci --omit=dev --workspace=@learning-tracker/backend && npm cache clean --force
 COPY --from=build /app/apps/backend/dist apps/backend/dist
 USER node
 WORKDIR /app/apps/backend

@@ -1,4 +1,4 @@
-import type { HealthStatus } from '@neviim-ketuvim/shared';
+import type { HealthStatus } from '@learning-tracker/shared';
 import type { Logger } from '../config/logger.ts';
 import type { CatalogRepository } from '../repositories/catalogRepository.ts';
 

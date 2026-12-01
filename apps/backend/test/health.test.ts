@@ -1,4 +1,4 @@
-import type { HealthStatus } from '@neviim-ketuvim/shared';
+import type { HealthStatus } from '@learning-tracker/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/types/db.ts';
 import { startTestServer, type TestServer } from './helpers/server.ts';

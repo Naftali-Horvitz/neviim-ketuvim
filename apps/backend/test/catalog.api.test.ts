@@ -3,7 +3,7 @@
  * loaded with the real migrations and seed.
  */
 import type { PGlite } from '@electric-sql/pglite';
-import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@neviim-ketuvim/shared';
+import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@learning-tracker/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase } from './helpers/testDb.ts';
 import { startTestServer, type TestServer } from './helpers/server.ts';

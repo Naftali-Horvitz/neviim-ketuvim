@@ -1,5 +1,5 @@
 {
-  "name": "@neviim-ketuvim/backend",
+  "name": "@learning-tracker/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
-    "@neviim-ketuvim/shared": "*",
+    "@learning-tracker/shared": "*",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1"
   }

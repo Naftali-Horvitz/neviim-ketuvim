@@ -3,8 +3,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 
 const apps = [
-  { name: 'backend ', color: '\x1b[35m', workspace: '@neviim-ketuvim/backend' },
-  { name: 'frontend', color: '\x1b[36m', workspace: '@neviim-ketuvim/frontend' },
+  { name: 'backend ', color: '\x1b[35m', workspace: '@learning-tracker/backend' },
+  { name: 'frontend', color: '\x1b[36m', workspace: '@learning-tracker/frontend' },
 ];
 const reset = '\x1b[0m';
 const children = [];

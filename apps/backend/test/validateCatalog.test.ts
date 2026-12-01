@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Book, Chapter } from '@neviim-ketuvim/shared';
+import type { Book, Chapter } from '@learning-tracker/shared';
 import { validateCatalog } from '../src/services/validateCatalog.ts';
 
 // Small synthetic catalog — validation logic only, not the real data.

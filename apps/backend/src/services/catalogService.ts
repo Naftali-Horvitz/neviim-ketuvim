@@ -1,4 +1,4 @@
-import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@neviim-ketuvim/shared';
+import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@learning-tracker/shared';
 import type { CatalogRepository } from '../repositories/catalogRepository.ts';
 import { notFound } from '../types/errors.ts';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@neviim-ketuvim/frontend",
+  "name": "@learning-tracker/frontend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@neviim-ketuvim/shared": "*",
+    "@learning-tracker/shared": "*",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

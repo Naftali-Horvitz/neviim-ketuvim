@@ -28,7 +28,7 @@ All ports are bound to `127.0.0.1` only.
 - `docker/frontend/nginx.conf` serves the SPA and proxies `/api/` to `backend:3001`.
 - Both Dockerfiles use the repository root as build context (npm workspaces need the root lockfile).
 - The backend container runs as the non-root `node` user with production dependencies only.
-- The Compose project name is fixed (`neviim-ketuvim`) because the folder name is not ASCII.
+- The Compose project name is fixed (`learning-tracker`) because the folder name is not ASCII.
 
 ## Configuration
 

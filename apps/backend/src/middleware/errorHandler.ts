@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-import type { ApiErrorBody } from '@neviim-ketuvim/shared';
+import type { ApiErrorBody } from '@learning-tracker/shared';
 import type { Logger } from '../config/logger.ts';
 import { HttpError, notFound } from '../types/errors.ts';
 

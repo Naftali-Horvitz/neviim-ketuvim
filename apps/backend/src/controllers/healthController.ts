@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { ApiSuccess, HealthStatus } from '@neviim-ketuvim/shared';
+import type { ApiSuccess, HealthStatus } from '@learning-tracker/shared';
 import type { HealthService } from '../services/healthService.ts';
 
 export function createHealthController(service: HealthService) {

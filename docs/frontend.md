@@ -20,7 +20,7 @@ src/
   `api.getCatalogStats()`, …). Add new endpoints there.
 - Responses are unwrapped from `{ data }`; failures throw `ApiError` with `code` and `status`.
   Network failures use code `NETWORK_ERROR`; non-JSON error responses `HTTP_ERROR`.
-- Response types come from `@neviim-ketuvim/shared`.
+- Response types come from `@learning-tracker/shared`.
 - ESLint forbids importing database libraries (`@supabase/*`, `pg`) or backend code into the frontend.
 - The catalog is never hardcoded in the frontend.
 

@@ -1,4 +1,4 @@
-import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@neviim-ketuvim/shared';
+import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
 
 // Columns are aliased to the API's camelCase names, so rows need no mapping.

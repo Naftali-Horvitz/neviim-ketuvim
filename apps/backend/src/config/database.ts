@@ -24,7 +24,7 @@ export function createDatabase(config: AppConfig): DatabasePool {
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
     statement_timeout: 10_000,
-    application_name: 'neviim-ketuvim-backend',
+    application_name: 'learning-tracker-backend',
   });
 
   return {

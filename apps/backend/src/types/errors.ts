@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from '@neviim-ketuvim/shared';
+import type { ApiErrorCode } from '@learning-tracker/shared';
 
 /** An error that maps directly to an HTTP response. */
 export class HttpError extends Error {

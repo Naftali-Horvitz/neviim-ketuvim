@@ -1,4 +1,4 @@
-import type { Book, Chapter } from '@neviim-ketuvim/shared';
+import type { Book, Chapter } from '@learning-tracker/shared';
 
 /**
  * Structural integrity checks for a loaded catalog.
