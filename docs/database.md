@@ -1,7 +1,7 @@
 # Database
 
 > **Legacy schema.** `books` and `chapters` are Tanakh-specific. They are replaced by the generic
-> content tree in phase G1 and dropped in G9 (after approval).
+> content tree in phase G1 and dropped in G10 (after approval).
 > See [design/generic-learning-tracker.md](design/generic-learning-tracker.md#2-database-schema).
 
 Supabase PostgreSQL. The database is the single source of truth for the catalog; only the backend

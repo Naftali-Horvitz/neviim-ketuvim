@@ -15,7 +15,7 @@ Full documentation: [docs/README.md](docs/README.md).
 
 Current direction: the app is being generalized from a Nevi'im/Ketuvim tracker into a generic
 learning tracker. Follow [docs/design/generic-learning-tracker.md](docs/design/generic-learning-tracker.md)
-and its phase plan (G0–G9). The current `books`/`chapters` tables and endpoints are legacy and will
+and its phase plan (G0–G10). The current `books`/`chapters` tables and endpoints are legacy and will
 be replaced; do not build new features on them.
 
 ## Commands (from the repository root)
