@@ -16,8 +16,9 @@ alter default privileges in schema public grant all on tables to anon, authentic
 -- Minimal Supabase Auth: users table and auth.uid() (reads the JWT claims of the request).
 create schema auth;
 create table auth.users (
-  id    uuid primary key,
-  email text
+  id                 uuid primary key,
+  email              text,
+  raw_user_meta_data jsonb not null default '{}'
 );
 create function auth.uid() returns uuid
   language sql stable
