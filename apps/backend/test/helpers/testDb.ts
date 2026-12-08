@@ -1,6 +1,7 @@
 /**
  * In-memory PostgreSQL (PGlite) with the real Supabase migrations and seeds applied.
- * Emulates Supabase's API roles (anon, authenticated) so RLS/privileges can be tested.
+ * supabase/local/emulate_supabase.sql adds Supabase's API roles (anon, authenticated) and a
+ * minimal auth schema, so RLS and privileges can be tested.
  */
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -20,12 +21,7 @@ export async function runSeeds(pg: PGlite): Promise<void> {
 
 export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
   const pg = new PGlite();
-  await pg.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    grant usage on schema public to anon, authenticated;
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-  `);
+  await pg.exec(readSql('local', 'emulate_supabase.sql'));
   for (const file of listSqlFiles(join(SUPABASE_DIR, 'migrations'))) {
     await pg.exec(readSql('migrations', file));
   }
@@ -38,4 +34,24 @@ export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
     },
   };
   return { pg, db };
+}
+
+/**
+ * Runs `fn` like a request through Supabase: as `anon` (userId = null) or as an
+ * `authenticated` user whose JWT `sub` is `userId` (so auth.uid() returns it).
+ */
+export async function asUser<T>(
+  pg: PGlite,
+  userId: string | null,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const claims = userId ? JSON.stringify({ sub: userId, role: 'authenticated' }) : '';
+  await pg.query(`select set_config('request.jwt.claims', $1, false)`, [claims]);
+  await pg.exec(`set role ${userId ? 'authenticated' : 'anon'}`);
+  try {
+    return await fn();
+  } finally {
+    await pg.exec('reset role');
+    await pg.query(`select set_config('request.jwt.claims', '', false)`);
+  }
 }

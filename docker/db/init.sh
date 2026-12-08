@@ -4,13 +4,8 @@
 set -eu
 PSQL="psql -v ON_ERROR_STOP=1 --username $POSTGRES_USER --dbname $POSTGRES_DB"
 
-echo "init: creating Supabase API roles (anon, authenticated)"
-$PSQL <<'SQL'
-create role anon nologin;
-create role authenticated nologin;
-grant usage on schema public to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-SQL
+echo "init: emulating Supabase roles and auth schema"
+$PSQL -f /supabase/local/emulate_supabase.sql
 
 for f in $(ls /supabase/migrations/*.sql | sort); do
   echo "init: applying migration $(basename "$f")"

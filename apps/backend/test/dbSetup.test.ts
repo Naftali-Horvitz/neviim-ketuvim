@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setupDatabase, type SqlRunner } from '../scripts/dbSetup.ts';
-import { SUPABASE_DIR } from './helpers/testDb.ts';
+import { readSql, SUPABASE_DIR } from './helpers/testDb.ts';
 
 let pg: PGlite | undefined;
 let tmp: string | undefined;
@@ -16,13 +16,10 @@ afterEach(async () => {
   tmp = undefined;
 });
 
-/** Empty database with Supabase's API roles, like a fresh Supabase project. */
+/** Empty database with Supabase's roles and auth schema, like a fresh Supabase project. */
 async function freshDb(): Promise<{ pg: PGlite; runner: SqlRunner }> {
   const db = new PGlite();
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    grant usage on schema public to anon, authenticated;`);
+  await db.exec(readSql('local', 'emulate_supabase.sql'));
   pg = db;
   return {
     pg: db,
