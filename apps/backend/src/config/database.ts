@@ -38,6 +38,7 @@ export function createDatabase(config: AppConfig): DatabasePool {
     query: queryWith(pool),
     async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
       const client = await pool.connect();
+      let broken = false;
       const tx: Db = {
         query: queryWith(client),
         transaction: () => Promise.reject(new Error('Nested transactions are not supported')),
@@ -48,10 +49,11 @@ export function createDatabase(config: AppConfig): DatabasePool {
         await client.query('commit');
         return result;
       } catch (err) {
-        await client.query('rollback').catch(() => {});
+        // A connection that cannot even roll back is discarded, not returned to the pool.
+        await client.query('rollback').catch(() => (broken = true));
         throw err;
       } finally {
-        client.release();
+        client.release(broken);
       }
     },
     close: () => pool.end(),
