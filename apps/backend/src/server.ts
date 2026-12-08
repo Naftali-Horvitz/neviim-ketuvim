@@ -1,4 +1,5 @@
 import { createApp } from './app.ts';
+import { createSupabaseTokenVerifier } from './auth/verifyToken.ts';
 import { createDatabase } from './config/database.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
 import { createLogger } from './config/logger.ts';
@@ -19,7 +20,12 @@ function start() {
 
   const logger = createLogger(config.logLevel);
   const db = createDatabase(config);
-  const app = createApp({ db, corsOrigins: config.corsOrigins, logger });
+  const app = createApp({
+    db,
+    corsOrigins: config.corsOrigins,
+    logger,
+    verifyToken: createSupabaseTokenVerifier(config.supabaseUrl),
+  });
 
   const server = app.listen(config.port, () => {
     logger.info(`API listening on http://localhost:${config.port} (${config.nodeEnv})`);

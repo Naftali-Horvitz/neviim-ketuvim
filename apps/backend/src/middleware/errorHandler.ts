@@ -1,7 +1,15 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { ApiErrorBody } from '@learning-tracker/shared';
 import type { Logger } from '../config/logger.ts';
-import { HttpError, notFound } from '../types/errors.ts';
+import { badRequest, HttpError, notFound } from '../types/errors.ts';
+
+/** Errors thrown by express.json() for a malformed or oversized body. */
+function bodyParserError(err: unknown): HttpError | null {
+  const type = (err as { type?: unknown } | null)?.type;
+  if (type === 'entity.parse.failed') return badRequest('Body is not valid JSON');
+  if (type === 'entity.too.large') return new HttpError(413, 'BAD_REQUEST', 'Body is too large');
+  return null;
+}
 
 /** Unknown routes → 404 JSON. */
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
@@ -21,6 +29,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     }
     let body: ApiErrorBody;
     let status: number;
+    err = bodyParserError(err) ?? err;
     if (err instanceof HttpError) {
       status = err.status;
       body = { error: { code: err.code, message: err.message } };

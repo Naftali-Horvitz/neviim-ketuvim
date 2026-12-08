@@ -1,7 +1,10 @@
 import express, { type Express } from 'express';
+import { requireAuth } from './auth/requireAuth.ts';
+import type { TokenVerifier } from './auth/verifyToken.ts';
 import { silentLogger, type Logger } from './config/logger.ts';
 import { createCatalogController } from './controllers/catalogController.ts';
 import { createHealthController } from './controllers/healthController.ts';
+import { createProfileController } from './controllers/profileController.ts';
 import { cors } from './middleware/cors.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
@@ -10,22 +13,34 @@ import { createContentRepository } from './repositories/contentRepository.ts';
 import { createApiRouter } from './routes/index.ts';
 import { createCatalogService } from './services/catalogService.ts';
 import { createHealthService } from './services/healthService.ts';
+import { createProfileService } from './services/profileService.ts';
 import type { Db } from './types/db.ts';
+import { unauthorized } from './types/errors.ts';
 
 export type AppDeps = {
   db: Db;
   corsOrigins?: readonly string[];
   logger?: Logger;
+  /** Verifies access tokens. Without one, every authenticated endpoint answers 401. */
+  verifyToken?: TokenVerifier;
 };
 
+const rejectAllTokens: TokenVerifier = () => Promise.reject(unauthorized());
+
 /** Builds the Express app. Has no side effects (no listen, no env reads) so tests can use it. */
-export function createApp({ db, corsOrigins = [], logger = silentLogger }: AppDeps): Express {
+export function createApp({
+  db,
+  corsOrigins = [],
+  logger = silentLogger,
+  verifyToken = rejectAllTokens,
+}: AppDeps): Express {
   const catalogRepository = createCatalogRepository(db);
   const controllers = {
     catalog: createCatalogController(
       createCatalogService(catalogRepository, createContentRepository(db)),
     ),
     health: createHealthController(createHealthService(catalogRepository, logger)),
+    profile: createProfileController(createProfileService(db)),
   };
 
   const app = express();
@@ -36,7 +51,7 @@ export function createApp({ db, corsOrigins = [], logger = silentLogger }: AppDe
     res.set('X-Content-Type-Options', 'nosniff');
     next();
   });
-  app.use('/api', cors(corsOrigins), createApiRouter(controllers));
+  app.use('/api', cors(corsOrigins), createApiRouter(controllers, requireAuth(verifyToken)));
   app.use(notFoundHandler);
   app.use(errorHandler(logger));
   return app;

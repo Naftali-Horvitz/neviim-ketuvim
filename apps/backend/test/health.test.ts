@@ -90,7 +90,8 @@ describe('CORS', () => {
       headers: { Origin: origin, 'Access-Control-Request-Method': 'GET' },
     });
     expect(res.status).toBe(204);
-    expect(res.headers.get('access-control-allow-methods')).toBe('GET, OPTIONS');
+    expect(res.headers.get('access-control-allow-methods')).toBe('GET, PATCH, OPTIONS');
+    expect(res.headers.get('access-control-allow-headers')).toBe('Authorization, Content-Type');
   });
 
   it('sends no CORS headers to other origins', async () => {

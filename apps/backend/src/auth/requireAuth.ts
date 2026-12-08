@@ -14,6 +14,8 @@ export function requireAuth(verify: TokenVerifier): RequestHandler {
     }
     try {
       res.locals.user = await verify(match[1]);
+      // Responses for a signed-in user must never be cached by browsers or proxies.
+      res.set('Cache-Control', 'private, no-store');
       next();
     } catch (err) {
       next(err);
