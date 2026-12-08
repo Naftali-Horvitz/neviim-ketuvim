@@ -88,3 +88,49 @@
   opacity: 0.85;
   overflow-wrap: anywhere;
 }
+
+.auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.auth--muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.auth__name {
+  font-weight: 600;
+}
+
+.auth__button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth__button--secondary {
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.auth__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}

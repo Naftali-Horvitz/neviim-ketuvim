@@ -3,11 +3,13 @@ import { ApiError, createApiClient } from './client.ts';
 
 function stubFetch(status: number, body: unknown) {
   const calls: string[] = [];
-  const fetchImpl: typeof fetch = async (input) => {
+  const inits: RequestInit[] = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
     calls.push(String(input));
+    inits.push(init ?? {});
     return new Response(body === undefined ? 'not json' : JSON.stringify(body), { status });
   };
-  return { fetchImpl, calls };
+  return { fetchImpl, calls, inits };
 }
 
 const stats = { totalBooks: 34, neviimBooks: 21, ketuvimBooks: 13, totalChapters: 742 };
@@ -61,5 +63,45 @@ describe('api client', () => {
     };
     const { fetchImpl } = stubFetch(503, { data: health });
     expect(await createApiClient('', fetchImpl).getHealth()).toEqual(health);
+  });
+
+  it('sends no Authorization header to public endpoints', async () => {
+    const { fetchImpl, inits } = stubFetch(200, { data: stats });
+    await createApiClient('', fetchImpl).getCatalogStats();
+    expect(inits[0]?.headers).toEqual({ Accept: 'application/json' });
+  });
+
+  it('sends the access token to /api/me', async () => {
+    const profile = { id: 'u1', email: null, displayName: 'יוסי', createdAt: 'x' };
+    const { fetchImpl, calls, inits } = stubFetch(200, { data: profile });
+    expect(await createApiClient('', fetchImpl).getMe('tok')).toEqual(profile);
+    expect(calls).toEqual(['/api/me']);
+    expect(inits[0]).toMatchObject({
+      method: 'GET',
+      headers: { Authorization: 'Bearer tok' },
+      body: undefined,
+    });
+  });
+
+  it('PATCHes /api/me with a JSON body', async () => {
+    const { fetchImpl, inits } = stubFetch(200, { data: {} });
+    await createApiClient('', fetchImpl).updateMe('tok', { displayName: 'דן' });
+    expect(inits[0]).toEqual({
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        Authorization: 'Bearer tok',
+        'Content-Type': 'application/json',
+      },
+      body: '{"displayName":"דן"}',
+    });
+  });
+
+  it('surfaces 401 as an ApiError', async () => {
+    const { fetchImpl } = stubFetch(401, { error: { code: 'UNAUTHORIZED', message: 'no' } });
+    await expect(createApiClient('', fetchImpl).getMe('bad')).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+      status: 401,
+    });
   });
 });

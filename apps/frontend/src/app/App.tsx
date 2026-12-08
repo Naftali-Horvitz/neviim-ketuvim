@@ -1,4 +1,5 @@
 import './App.css';
+import { AuthPanel } from './AuthPanel.tsx';
 import { BackendStatus } from './BackendStatus.tsx';
 
 export default function App() {
@@ -7,6 +8,7 @@ export default function App() {
       <header className="app__header">
         <h1 className="app__title">מעקב לימודי</h1>
         <p className="app__subtitle">מעקב אחר הלימוד וההתקדמות שלך</p>
+        <AuthPanel />
       </header>
 
       <main className="app__main">

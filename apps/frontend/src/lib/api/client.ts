@@ -1,4 +1,10 @@
-import type { ApiErrorBody, CatalogStats, HealthStatus } from '@learning-tracker/shared';
+import type {
+  ApiErrorBody,
+  CatalogStats,
+  HealthStatus,
+  Profile,
+  ProfileUpdate,
+} from '@learning-tracker/shared';
 
 /** Error from the backend API (or from failing to reach it). */
 export class ApiError extends Error {
@@ -28,31 +34,52 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
   const root = baseUrl.trim().replace(/\/+$/, '');
 
-  async function get<T>(path: string, { allowStatus = [] as number[] } = {}): Promise<T> {
+  type RequestOptions = {
+    method?: 'GET' | 'PATCH';
+    /** Access token of the signed-in user (sent as `Authorization: Bearer`). */
+    token?: string;
+    body?: unknown;
+    allowStatus?: number[];
+  };
+
+  async function request<T>(
+    path: string,
+    { method = 'GET', token, body, allowStatus = [] }: RequestOptions = {},
+  ): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     let res: Response;
     try {
-      res = await fetchImpl(`${root}/api${path}`, { headers: { Accept: 'application/json' } });
+      res = await fetchImpl(`${root}/api${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
     } catch (err) {
       throw new ApiError(
         `Cannot reach the API: ${err instanceof Error ? err.message : String(err)}`,
         'NETWORK_ERROR',
       );
     }
-    const body: unknown = await res.json().catch(() => undefined);
+    const json: unknown = await res.json().catch(() => undefined);
     if (!res.ok && !allowStatus.includes(res.status)) {
-      if (isErrorBody(body)) throw new ApiError(body.error.message, body.error.code, res.status);
+      if (isErrorBody(json)) throw new ApiError(json.error.message, json.error.code, res.status);
       throw new ApiError(`API request failed with status ${res.status}`, 'HTTP_ERROR', res.status);
     }
-    if (typeof body !== 'object' || body === null || !('data' in body)) {
+    if (typeof json !== 'object' || json === null || !('data' in json)) {
       throw new ApiError('Unexpected API response', 'INVALID_RESPONSE', res.status);
     }
-    return (body as { data: T }).data;
+    return (json as { data: T }).data;
   }
 
   return {
     // 503 still carries a health body ("degraded"), so it is not an error here.
-    getHealth: () => get<HealthStatus>('/health', { allowStatus: [503] }),
-    getCatalogStats: () => get<CatalogStats>('/catalog/stats'),
+    getHealth: () => request<HealthStatus>('/health', { allowStatus: [503] }),
+    getCatalogStats: () => request<CatalogStats>('/catalog/stats'),
+    getMe: (token: string) => request<Profile>('/me', { token }),
+    updateMe: (token: string, update: ProfileUpdate) =>
+      request<Profile>('/me', { method: 'PATCH', token, body: update }),
   };
 }
 

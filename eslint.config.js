@@ -39,5 +39,20 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // supabase-js is allowed ONLY here, and only for sign-in (design: docs/auth.md).
+    files: ['apps/frontend/src/lib/auth/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['pg', '@electric-sql/*'], message: 'Use the backend API.' },
+            { group: ['**/backend/**'], message: 'Do not import backend code into the frontend.' },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 ]);
