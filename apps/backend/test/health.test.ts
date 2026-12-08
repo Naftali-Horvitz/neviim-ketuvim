@@ -3,11 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/types/db.ts';
 import { startTestServer, type TestServer } from './helpers/server.ts';
 
-const workingDb: Db = { query: async () => ({ rows: [] }) };
+const workingDb: Db = { query: async () => ({ rows: [] }), transaction: (fn) => fn(workingDb) };
 const brokenDb: Db = {
   query: async () => {
     throw new Error('connect ECONNREFUSED postgres://secret@db');
   },
+  transaction: () => Promise.reject(new Error('connect ECONNREFUSED')),
 };
 
 let server: TestServer | undefined;

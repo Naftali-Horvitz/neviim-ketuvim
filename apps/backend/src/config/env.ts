@@ -13,6 +13,8 @@ export type AppConfig = {
   databaseUrl: string;
   databaseSsl: boolean;
   databaseSslCaFile: string | undefined;
+  /** Project URL, e.g. https://<ref>.supabase.co — used to verify access tokens. Public, not a secret. */
+  supabaseUrl: string;
   corsOrigins: string[];
   logLevel: LogLevel;
 };
@@ -55,6 +57,23 @@ export function loadConfig(env: RawEnv = process.env): AppConfig {
     throw new ConfigError('Remove "sslmode" from DATABASE_URL; use DATABASE_SSL instead');
   }
 
+  const supabaseUrl = read('SUPABASE_URL')?.replace(/\/+$/, '');
+  if (!supabaseUrl) {
+    throw new ConfigError('Missing SUPABASE_URL (Supabase Dashboard → Project Settings → API)');
+  }
+  let parsedSupabaseUrl: URL;
+  try {
+    parsedSupabaseUrl = new URL(supabaseUrl);
+  } catch {
+    throw new ConfigError('SUPABASE_URL is not a valid URL');
+  }
+  if (
+    !['https:', 'http:'].includes(parsedSupabaseUrl.protocol) ||
+    parsedSupabaseUrl.pathname !== '/'
+  ) {
+    throw new ConfigError('SUPABASE_URL must be the project URL, e.g. https://<ref>.supabase.co');
+  }
+
   const port = Number(read('PORT') ?? '3001');
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new ConfigError('PORT must be an integer between 1 and 65535');
@@ -83,6 +102,7 @@ export function loadConfig(env: RawEnv = process.env): AppConfig {
     databaseUrl,
     databaseSsl: ssl === 'true',
     databaseSslCaFile: read('DATABASE_SSL_CA_FILE'),
+    supabaseUrl,
     corsOrigins,
     logLevel: oneOf('LOG_LEVEL', read('LOG_LEVEL') ?? 'info', LOG_LEVELS),
   };

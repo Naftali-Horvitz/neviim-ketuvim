@@ -5,4 +5,9 @@
  */
 export type Db = {
   query<T>(text: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  /**
+   * Runs `fn` in one transaction on one connection: committed when `fn` resolves,
+   * rolled back when it throws. `set local` settings end with the transaction.
+   */
+  transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 };

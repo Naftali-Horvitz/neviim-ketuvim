@@ -32,6 +32,15 @@ export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
       const result = await pg.query<T>(text, params);
       return { rows: result.rows };
     },
+    transaction: (fn) =>
+      pg.transaction((tx) =>
+        fn({
+          async query<T>(text: string, params?: unknown[]) {
+            return { rows: (await tx.query<T>(text, params)).rows };
+          },
+          transaction: () => Promise.reject(new Error('Nested transactions are not supported')),
+        }),
+      ),
   };
   return { pg, db };
 }

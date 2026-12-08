@@ -2,7 +2,8 @@
 
 export type ApiSuccess<T> = { data: T };
 
-export type ApiErrorCode = 'BAD_REQUEST' | 'NOT_FOUND' | 'SERVICE_UNAVAILABLE' | 'INTERNAL_ERROR';
+export type ApiErrorCode =
+  'BAD_REQUEST' | 'UNAUTHORIZED' | 'NOT_FOUND' | 'SERVICE_UNAVAILABLE' | 'INTERNAL_ERROR';
 
 export type ApiErrorBody = {
   error: {

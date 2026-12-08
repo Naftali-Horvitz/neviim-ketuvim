@@ -34,6 +34,8 @@ services:
       PORT: 3001
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres}
       DATABASE_SSL: ${DATABASE_SSL:-false}
+      # Sign-in needs a real Supabase project; without one, authenticated endpoints fail.
+      SUPABASE_URL: ${SUPABASE_URL:-http://localhost}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:

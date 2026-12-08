@@ -27,11 +27,34 @@ export function createDatabase(config: AppConfig): DatabasePool {
     application_name: 'learning-tracker-backend',
   });
 
-  return {
-    async query<T>(text: string, params?: unknown[]) {
-      const result = await pool.query(text, params);
+  const queryWith =
+    (client: pg.Pool | pg.PoolClient) =>
+    async <T>(text: string, params?: unknown[]) => {
+      const result = await client.query(text, params);
       return { rows: result.rows as T[] };
+    };
+
+  const db: DatabasePool = {
+    query: queryWith(pool),
+    async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+      const client = await pool.connect();
+      const tx: Db = {
+        query: queryWith(client),
+        transaction: () => Promise.reject(new Error('Nested transactions are not supported')),
+      };
+      try {
+        await client.query('begin');
+        const result = await fn(tx);
+        await client.query('commit');
+        return result;
+      } catch (err) {
+        await client.query('rollback').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
     },
     close: () => pool.end(),
   };
+  return db;
 }
