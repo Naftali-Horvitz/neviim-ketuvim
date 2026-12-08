@@ -8,9 +8,14 @@
 Base path: `/api`. All responses are JSON.
 
 - Success: `{ "data": <payload> }`
-- Error: `{ "error": { "code": "BAD_REQUEST" | "NOT_FOUND" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR", "message": "..." } }`
+- Error: `{ "error": { "code": "BAD_REQUEST" | "UNAUTHORIZED" | "NOT_FOUND" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR", "message": "..." } }`
+
+Endpoints marked **auth** need `Authorization: Bearer <Supabase access token>` (see
+[auth.md](auth.md)); without a valid token they return `401 UNAUTHORIZED`. Their responses are
+sent with `Cache-Control: private, no-store`.
 
 Types: `packages/shared/src` (`ContentUnit`, `ContentUnitWithAncestors`, `CollectionStats`,
+`Profile`, `ProfileUpdate`,
 `CatalogStats`, `HealthStatus`; legacy `Book`, `Chapter`, `ChapterWithBook`).
 Path parameters must be positive integers written without leading zeros, signs or decimals
 (`12` ✓ — `012`, `+12`, `1.5`, `-1`, `abc` ✗ → `400`).
@@ -120,6 +125,42 @@ Statistics per shared collection, plus the legacy totals (removed in G10).
 }
 ```
 
+## `GET /api/me`
+
+**auth** — the signed-in user's profile.
+
+| Status | When                                           |
+| ------ | ---------------------------------------------- |
+| `200`  | Valid token                                    |
+| `401`  | Missing, malformed, expired or foreign token   |
+| `404`  | Valid token but no profile (should not happen) |
+| `503`  | The project's signing keys cannot be fetched   |
+
+```json
+{
+  "data": {
+    "id": "8f5e…-…",
+    "email": "yossi@example.com",
+    "displayName": "יוסי כהן",
+    "createdAt": "2026-12-08T10:00:00.000Z"
+  }
+}
+```
+
+`email` comes from the token; `displayName` starts as the Google account name.
+
+## `PATCH /api/me`
+
+**auth** — rename the signed-in user. Body (`Content-Type: application/json`, at most 10 KB):
+
+```json
+{ "displayName": "יוסי" }
+```
+
+Exactly one field, `displayName`: a string, trimmed, 1–80 characters. Returns the updated profile.
+`400` for invalid JSON, a missing/blank/long name, a non-string or any other field; `413` for an
+oversized body; `401` as above (checked before the body is read).
+
 ## Legacy: `GET /api/books`
 
 All 34 books in traditional order (21 Neviim, then 13 Ketuvim).
@@ -186,7 +227,8 @@ A chapter by its global position (1–742), with its book.
 
 - Unknown route or method → `404 NOT_FOUND`.
 - Unexpected server error → `500 INTERNAL_ERROR` with a generic message.
-- CORS: only origins in `CORS_ORIGINS`; methods `GET`, `OPTIONS`.
+- CORS: only origins in `CORS_ORIGINS`; methods `GET`, `PATCH`, `OPTIONS`; headers `Authorization`,
+  `Content-Type`.
 
 ## Quick check
 

@@ -11,6 +11,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | [backend.md](backend.md)           | Express app: layers, config, logging, errors, security                             |
 | [api.md](api.md)                   | REST API reference                                                                 |
 | [database.md](database.md)         | Content tree and legacy schema, seeds, RLS, migrations, `db:setup`, Supabase setup |
+| [auth.md](auth.md)                 | Google sign-in, token verification, `withUser` (RLS), setup steps                  |
 | [shared.md](shared.md)             | `packages/shared` — API contract types                                             |
 | [testing.md](testing.md)           | Test strategy, what is and isn't covered                                           |
 | [docker.md](docker.md)             | Running the stack with Docker Compose                                              |
@@ -24,13 +25,14 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 
 ## Feature log
 
-| Feature | Summary                                                                                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                                                               |
-| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                      |
-| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                    |
-| G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests |
-| G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                        |
+| Feature | Summary                                                                                                                                                                |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                                                                 |
+| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                        |
+| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                      |
+| G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests   |
+| G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                          |
+| G3      | Sign-in with Google (Supabase Auth): `profiles` + sign-up trigger, backend token verification (JWKS), `withUser` (RLS), `GET`/`PATCH /api/me`, sign-in in the frontend |
 
 ## Adding a new area
 

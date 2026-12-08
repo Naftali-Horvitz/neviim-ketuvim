@@ -1,0 +1,97 @@
+# Authentication
+
+Sign-in with **Google only**, through Supabase Auth (phase G3). Design decisions D1 and D7 in
+[design/generic-learning-tracker.md](design/generic-learning-tracker.md#decisions-log).
+
+## Flow
+
+```text
+Browser ──(1) "התחברות עם Google"──► Supabase Auth ──► Google ──► back to the app, signed in
+   │  supabase-js keeps the session (access token + refresh token) in the browser
+   │
+   └─(2) GET /api/me   Authorization: Bearer <access token> ──► Backend
+                                                                  │ (3) verify token (JWKS)
+                                                                  │ (4) withUser: run SQL as the user
+                                                                  ▼
+                                                           PostgreSQL + RLS
+```
+
+1. The frontend uses `@supabase/supabase-js` **only** to sign in and keep the session
+   (`src/lib/auth/`; ESLint forbids it anywhere else). PKCE flow, publishable key.
+2. Every call that needs the user sends the access token to **our** backend. All data still comes
+   from the backend API.
+3. The backend verifies the token (`src/auth/verifyToken.ts`, library `jose`).
+4. Queries on user data run through `withUser` (`src/auth/withUser.ts`), so RLS applies.
+
+## Token verification (backend)
+
+The project signs access tokens with an asymmetric key (ES256). The backend fetches the public
+keys from `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, caches them for 10 minutes and refetches
+on an unknown key id (key rotation). A token is accepted only if:
+
+- the signature is valid (ES256/RS256 only — symmetric `HS256` and unsigned tokens are rejected);
+- `iss` is `${SUPABASE_URL}/auth/v1`, `aud` is `authenticated`, and it has not expired;
+- `sub` is a UUID, `role` is `authenticated` and the user is not anonymous.
+
+Otherwise the response is `401 UNAUTHORIZED` (`503` if the keys cannot be fetched).
+`requireAuth` (`src/auth/requireAuth.ts`) is added per route; it also sets
+`Cache-Control: private, no-store`. Request bodies are parsed only after authentication.
+
+## Running queries as the user: `withUser`
+
+The backend connects with a privileged role that **bypasses RLS**. `withUser(db, user, fn)` runs
+`fn` in a transaction that starts with:
+
+```sql
+select set_config('request.jwt.claims', '<verified claims>', true),
+       set_config('role', 'authenticated', true);
+```
+
+— the same mechanism Supabase's Data API uses. `auth.uid()` returns the user id, RLS policies
+apply, and both settings end with the transaction (also after an error). Authorization is enforced
+twice: in the services and by RLS. **Every query on user data must go through `withUser`.**
+
+## Profiles
+
+`public.profiles` (see [database.md](database.md#profiles)) is created by a trigger when a user
+signs up, with the Google account name. Users read and rename only their own profile
+(`GET` / `PATCH /api/me`, see [api.md](api.md#get-apime)). User metadata is user-editable, so it is
+used only for the display name — never for authorization.
+
+## Setup (once per Supabase project)
+
+1. **Google Cloud Console** → APIs & Services → Credentials → Create credentials → OAuth client ID
+   → _Web application_.
+   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
+   - (If asked, configure the OAuth consent screen first: app name, support e-mail.)
+2. **Supabase Dashboard** → Authentication → Sign In / Providers → **Google** → enable, paste the
+   Client ID and Client Secret. The secret stays in Supabase; it is never in this repository.
+3. **Supabase Dashboard** → Authentication → URL Configuration:
+   - Site URL: `http://localhost:5173` (the production URL later).
+   - Redirect URLs: `http://localhost:5173` (and the production URL later).
+4. `apps/backend/.env`: `SUPABASE_URL=https://<project-ref>.supabase.co`.
+5. `apps/frontend/.env.local`: `VITE_SUPABASE_URL` (same URL) and `VITE_SUPABASE_PUBLISHABLE_KEY`
+   (Project Settings → API Keys → publishable key, `sb_publishable_…`).
+6. `npm run db:setup` (creates `profiles`), then `npm run dev`.
+
+Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so on the page.
+
+## Security notes
+
+- The publishable key is public by design. A **secret** key (`sb_secret_…`, service role) must
+  never be in the frontend; the app refuses to start if one is put in
+  `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- Deleting a user does not invalidate access tokens that were already issued (they expire within
+  the project's JWT expiry, 1 hour by default).
+- Anonymous sign-ins are rejected even if they are enabled in the project.
+
+## Tests
+
+- `auth.test.ts` — token verification (valid, expired, foreign key, wrong issuer/audience/role,
+  anonymous, non-UUID subject, HS256, unsigned, garbage) and `withUser` (role, `auth.uid()`, RLS,
+  no catalog writes, settings reset after errors, rollback).
+- `me.api.test.ts` — `/api/me` over HTTP: 200, 401 cases, 404, validation (400), 413, no caching.
+- `profiles.db.test.ts` — trigger and RLS of `profiles`.
+
+Tokens are signed in the tests with a locally generated ES256 key (`test/helpers/auth.ts`); no
+Supabase project is needed. The real Google sign-in is verified manually.

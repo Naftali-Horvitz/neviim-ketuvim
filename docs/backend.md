@@ -7,15 +7,16 @@ Node.js + TypeScript + Express 5, in `apps/backend`. The only component that acc
 ```text
 src/
 ├── server.ts        Entry: load config, create DB pool, listen, startup catalog check, graceful shutdown
-├── app.ts           createApp({ db, corsOrigins, logger }) — builds the app, no side effects (used by tests)
+├── app.ts           createApp({ db, corsOrigins, logger, verifyToken }) — builds the app, no side effects (used by tests)
+├── auth/            verifyToken (JWKS), requireAuth middleware, withUser (RLS) — see auth.md
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
-├── services/        Business logic: catalogService, healthService, validateCatalog
+├── services/        Business logic: catalogService, profileService, healthService, validateCatalog
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    catalogRepository (legacy books/chapters)
+│                    profileRepository, catalogRepository (legacy books/chapters)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
-└── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, notFound)
+└── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, unauthorized, notFound, …)
 scripts/
 ├── db-setup.ts      CLI for `npm run db:setup`
 └── dbSetup.ts       Migration/seed runner (see database.md)
@@ -24,8 +25,10 @@ scripts/
 Dependency direction: routes → controllers → services → repositories → `Db`. Each layer is created
 with a factory function (`createCatalogService(repo, content)`), wired together in `app.ts`.
 
-The backend connects with a privileged database role, so **RLS does not protect its queries**:
-every query on `content_units` must filter by owner itself (the public catalog: `owner_id is null`).
+The backend connects with a privileged database role, so **RLS does not protect its queries** by
+itself. Public catalog queries filter by owner explicitly (`owner_id is null`); every query on user
+data runs inside `withUser(db, user, tx => …)`, which switches to role `authenticated` with the
+user's token claims so RLS applies ([auth.md](auth.md)).
 
 ### Adding an endpoint
 
@@ -36,20 +39,24 @@ every query on `content_units` must filter by owner itself (the public catalog: 
 5. Types in `packages/shared` if the frontend uses the response.
 6. Tests in `apps/backend/test`, docs in [api.md](api.md).
 
+For a signed-in endpoint: add `auth` (requireAuth) in the route, read the user with
+`currentUser(res)`, and run its SQL through `withUser`. Add `json` only on routes with a body.
+
 ## Configuration
 
 `apps/backend/.env` (git-ignored; see `.env.example`). Validated at startup by `config/env.ts` —
 invalid values stop the server with a clear message.
 
-| Variable               | Default                 | Description                                            |
-| ---------------------- | ----------------------- | ------------------------------------------------------ |
-| `DATABASE_URL`         | required                | PostgreSQL connection string, **without** `sslmode`    |
-| `DATABASE_SSL`         | `true`                  | TLS to the database (`false` only for local databases) |
-| `DATABASE_SSL_CA_FILE` | —                       | CA certificate path for full certificate verification  |
-| `PORT`                 | `3001`                  | HTTP port                                              |
-| `NODE_ENV`             | `development`           | `development` / `production` / `test`                  |
-| `CORS_ORIGINS`         | `http://localhost:5173` | Comma-separated allowed origins; `*` is rejected       |
-| `LOG_LEVEL`            | `info`                  | `debug` / `info` / `warn` / `error`                    |
+| Variable               | Default                 | Description                                                               |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`         | required                | PostgreSQL connection string, **without** `sslmode`                       |
+| `DATABASE_SSL`         | `true`                  | TLS to the database (`false` only for local databases)                    |
+| `DATABASE_SSL_CA_FILE` | —                       | CA certificate path for full certificate verification                     |
+| `PORT`                 | `3001`                  | HTTP port                                                                 |
+| `NODE_ENV`             | `development`           | `development` / `production` / `test`                                     |
+| `SUPABASE_URL`         | required                | Project URL (`https://<ref>.supabase.co`); verifies access tokens. Public |
+| `CORS_ORIGINS`         | `http://localhost:5173` | Comma-separated allowed origins; `*` is rejected                          |
+| `LOG_LEVEL`            | `info`                  | `debug` / `info` / `warn` / `error`                                       |
 
 Without `DATABASE_SSL_CA_FILE` the connection is encrypted but the server certificate is not
 verified — set it for production.
@@ -57,12 +64,14 @@ verified — set it for production.
 ## Database access
 
 `config/database.ts` creates a `pg` pool (max 10 connections, 5 s connect timeout, 10 s statement
-timeout). Repositories only see the `Db` interface (`query(text, params)`), so tests can pass PGlite.
+timeout). Repositories only see the `Db` interface (`query(text, params)` and
+`transaction(fn)` — one connection, commit or rollback), so tests can pass PGlite.
 SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mapping.
 
 ## Errors
 
-- Throw `badRequest(msg)` / `notFound(msg)` (`types/errors.ts`); Express 5 forwards async errors.
+- Throw `badRequest(msg)` / `unauthorized()` / `notFound(msg)` (`types/errors.ts`); Express 5
+  forwards async errors. Malformed JSON bodies → `400`, oversized → `413`.
 - `errorHandler` returns `{ "error": { "code", "message" } }`.
 - Any other error → logged with stack, client gets a generic `500 INTERNAL_ERROR` (no SQL or
   connection details leak).
@@ -77,10 +86,12 @@ SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mappin
 ## Security
 
 - Only the backend holds database credentials.
-- CORS allowlist (`CORS_ORIGINS`), GET/OPTIONS only.
+- CORS allowlist (`CORS_ORIGINS`); GET/PATCH/OPTIONS; headers `Authorization`, `Content-Type`.
 - `x-powered-by` disabled, `X-Content-Type-Options: nosniff`.
 - Route params validated as positive integers ≤ 2147483647 before reaching SQL; all SQL is parameterized.
-- Authentication: not implemented yet (planned for a future feature).
+- Authentication: Supabase access tokens verified against the project's public keys; user data
+  accessed only through `withUser` (RLS). JSON bodies limited to 10 KB and parsed after
+  authentication. See [auth.md](auth.md).
 
 ## Running
 

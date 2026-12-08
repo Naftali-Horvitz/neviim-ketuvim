@@ -10,8 +10,9 @@
 
 ```bash
 npm install
-cp apps/backend/.env.example apps/backend/.env   # fill in DATABASE_URL
+cp apps/backend/.env.example apps/backend/.env   # fill in DATABASE_URL and SUPABASE_URL
 npm run db:setup                                 # create tables + seed (safe to repeat)
+# optional, for sign-in: apps/frontend/.env.local — see auth.md#setup-once-per-supabase-project
 npm run dev
 ```
 

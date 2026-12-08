@@ -16,7 +16,8 @@ Two catalogs exist side by side until phase G10:
 supabase/
 ├── migrations/
 │   ├── 20261125000000_create_catalog.sql         Legacy books/chapters
-│   └── 20261208000000_create_content_units.sql   unit_types, content_units, tree triggers, RLS
+│   ├── 20261208000000_create_content_units.sql   unit_types, content_units, tree triggers, RLS
+│   └── 20261208120000_create_profiles.sql        profiles + sign-up trigger, RLS
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 00_legacy_catalog.sql                     Legacy: 34 books, 742 chapters
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
@@ -82,6 +83,22 @@ Indexes: `(root_id, sort_path)` for ordered reads of a tree, `owner_id` (partial
 Chapter labels are Hebrew numerals (`א׳`, `ט״ו`, `ט״ז`, `קי״ט`, `ק״נ`); `sefaria_ref` uses Sefaria's
 English book names (`I Samuel 31`). **Catalog keys never change** — user data will refer to them.
 
+## Profiles
+
+### `profiles`
+
+| Column         | Type          | Notes                                  |
+| -------------- | ------------- | -------------------------------------- |
+| `id`           | `uuid` PK     | = `auth.users.id`, `on delete cascade` |
+| `display_name` | `text`        | 1–80 characters                        |
+| `created_at`   | `timestamptz` | Default `now()`                        |
+
+Created by the trigger `on_auth_user_created` (after insert on `auth.users`), calling
+`handle_new_user()`: Google `full_name`, else `name`, else the e-mail's local part, else `משתמש`
+(cut to 80). The function is `SECURITY DEFINER` (the auth service has no rights on `public`), uses
+`search_path = ''`, only inserts the new user's own row, and is not executable by API roles. The
+migration also creates profiles for users who signed up before it. See [auth.md](auth.md).
+
 ## Legacy catalog
 
 ### `books`
@@ -116,7 +133,11 @@ English book names (`I Samuel 31`). **Catalog keys never change** — user data 
   units and its own (`owner_id = auth.uid()`). Nobody can read another user's custom content.
 - The API roles have **only** `SELECT` on the G1 tables (everything else revoked). Writes for custom
   content come in a later phase; the catalog changes only through migrations and seeds.
+- `profiles`: `authenticated` reads its own row and may update only `display_name` of its own row
+  (`using` + `with check`); no insert/delete; `anon` has no access.
 - Trigger functions use `set search_path = ''` and are not executable by `public`.
+- The backend connects with a privileged role that bypasses RLS; queries on user data run through
+  `withUser` so RLS applies ([auth.md](auth.md#running-queries-as-the-user-withuser)).
 - Legacy tables: Supabase's default `REFERENCES` and `TRIGGER` grants remain for
   `anon`/`authenticated` (they cannot change data).
 

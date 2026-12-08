@@ -35,7 +35,8 @@ All ports are bound to `127.0.0.1` only.
 
 Optional root `.env` (git-ignored): `FRONTEND_PORT`, `BACKEND_PORT`, `DB_PORT`, `POSTGRES_PASSWORD`,
 `LOG_LEVEL`, `CORS_ORIGINS`. To use Supabase instead of the local database set `DATABASE_URL` and
-`DATABASE_SSL=true` (the `db` container still starts but is unused).
+`DATABASE_SSL=true` (the `db` container still starts but is unused). Sign-in needs a real Supabase
+project: set `SUPABASE_URL` (default `http://localhost` — authenticated endpoints then fail).
 
 ## Status
 
