@@ -3,18 +3,18 @@
 One document per area of the system. Keep each document up to date in the same branch as the code
 change that affects it (see [git-workflow.md](git-workflow.md)).
 
-| Document                           | Covers                                                    |
-| ---------------------------------- | --------------------------------------------------------- |
-| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions           |
-| [development.md](development.md)   | Local setup, scripts, environment variables               |
-| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration  |
-| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security    |
-| [api.md](api.md)                   | REST API reference                                        |
-| [database.md](database.md)         | Schema, seed, RLS, migrations, `db:setup`, Supabase setup |
-| [shared.md](shared.md)             | `packages/shared` — API contract types                    |
-| [testing.md](testing.md)           | Test strategy, what is and isn't covered                  |
-| [docker.md](docker.md)             | Running the stack with Docker Compose                     |
-| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                           |
+| Document                           | Covers                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions                                    |
+| [development.md](development.md)   | Local setup, scripts, environment variables                                        |
+| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration                           |
+| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security                             |
+| [api.md](api.md)                   | REST API reference                                                                 |
+| [database.md](database.md)         | Content tree and legacy schema, seeds, RLS, migrations, `db:setup`, Supabase setup |
+| [shared.md](shared.md)             | `packages/shared` — API contract types                                             |
+| [testing.md](testing.md)           | Test strategy, what is and isn't covered                                           |
+| [docker.md](docker.md)             | Running the stack with Docker Compose                                              |
+| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                    |
 
 ## Design documents
 
@@ -24,11 +24,12 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 
 ## Feature log
 
-| Feature | Summary                                                                                                                           |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                            |
-| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                   |
-| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*` |
+| Feature | Summary                                                                                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                                                               |
+| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                      |
+| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                    |
+| G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests |
 
 ## Adding a new area
 

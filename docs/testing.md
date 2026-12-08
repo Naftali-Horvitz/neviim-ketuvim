@@ -4,20 +4,25 @@ Vitest in each app. Run everything with `npm test`, or `npm run check` for the f
 
 ## Backend (`apps/backend/test`)
 
-| File                      | What it tests                                                                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog.api.test.ts`     | Real Express app over HTTP → real SQL → PostgreSQL: books order/counts, chapters per book, sequence boundaries (1, 24/25, 742, 743), invalid ids and sequences, stats |
-| `catalog.db.test.ts`      | Migration + seed: exact book list, 34/21/13 books, 742 chapters, deterministic IDs, constraints, idempotent seed, RLS and revoked write privileges                    |
-| `dbSetup.test.ts`         | `db:setup` runner: fresh database, re-run skips, rollback on failed verification                                                                                      |
-| `health.test.ts`          | Health 200/503, JSON 404/500, no leaked details, CORS                                                                                                                 |
-| `validateCatalog.test.ts` | Catalog consistency checks                                                                                                                                            |
-| `params.test.ts`          | Positive-integer parameter validation                                                                                                                                 |
-| `env.test.ts`             | Configuration parsing and rejection of invalid values                                                                                                                 |
+| File                        | What it tests                                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `catalog.api.test.ts`       | Real Express app over HTTP → real SQL → PostgreSQL: books order/counts, chapters per book, sequence boundaries (1, 24/25, 742, 743), invalid ids and sequences, stats                            |
+| `catalog.db.test.ts`        | Migration + seed: exact book list, 34/21/13 books, 742 chapters, deterministic IDs, constraints, idempotent seed, RLS and revoked write privileges                                               |
+| `contentUnits.db.test.ts`   | Content tree on a synthetic depth-5 Mishnah-like tree: depth/root/sort_path/is_leaf triggers, sibling reorder, subtree delete, constraints, RLS (anon / owner / other user) and read-only grants |
+| `tanakh.db.test.ts`         | Tanakh seed: verification checks, 929 chapters in order (Genesis 1 … Chronicles II 36), Hebrew-numeral labels, Sefaria refs, legacy slugs, idempotent reseed                                     |
+| `supabaseEmulation.test.ts` | Local Supabase emulation: `auth.uid()` for a user / anon, role reset                                                                                                                             |
+| `dbSetup.test.ts`           | `db:setup` runner: fresh database, re-run skips, rollback on failed verification                                                                                                                 |
+| `health.test.ts`            | Health 200/503, JSON 404/500, no leaked details, CORS                                                                                                                                            |
+| `validateCatalog.test.ts`   | Catalog consistency checks                                                                                                                                                                       |
+| `params.test.ts`            | Positive-integer parameter validation                                                                                                                                                            |
+| `env.test.ts`               | Configuration parsing and rejection of invalid values                                                                                                                                            |
 
 ### In-memory PostgreSQL
 
-`test/helpers/testDb.ts` starts **PGlite** (PostgreSQL compiled to WebAssembly), creates Supabase's
-`anon`/`authenticated` roles, and applies the real `supabase/migrations` and `supabase/seeds/`.
+`test/helpers/testDb.ts` starts **PGlite** (PostgreSQL compiled to WebAssembly), runs
+`supabase/local/emulate_supabase.sql` (Supabase's `anon`/`authenticated` roles, `auth.users`,
+`auth.uid()`), and applies the real `supabase/migrations` and `supabase/seeds/`.
+`asUser(pg, userId | null, fn)` runs `fn` as `anon` or as a signed-in user, to test RLS.
 `test/helpers/server.ts` runs the real app on a random port. No Docker or Supabase account needed.
 
 ## Frontend (`apps/frontend/src`)
@@ -33,5 +38,6 @@ Vitest in each app. Run everything with `npm test`, or `npm run check` for the f
 ## Writing tests
 
 - Database behavior: use `createTestDatabase()` — test against real SQL, don't mock queries.
+- RLS: use `asUser()`; test anon, the owner and another user.
 - HTTP behavior: use `startTestServer({ db })`.
 - Every new endpoint needs success, validation (400) and not-found (404) cases.

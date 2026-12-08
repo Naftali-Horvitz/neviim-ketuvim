@@ -22,8 +22,9 @@ All ports are bound to `127.0.0.1` only.
 
 ## How it works
 
-- `docker/db/init.sh` runs once on an empty volume: creates `anon`/`authenticated` roles, applies
-  migrations, seeds, and fails if `verify_catalog.sql` reports a failed check.
+- `docker/db/init.sh` runs once on an empty volume: runs `supabase/local/emulate_supabase.sql`
+  (Supabase's roles and a minimal `auth` schema), applies migrations and seeds, and fails if any
+  `supabase/tests/verify_*.sql` reports a failed check.
 - Startup order uses health checks: `db` healthy → `backend` healthy (`/api/health` = 200) → `frontend`.
 - `docker/frontend/nginx.conf` serves the SPA and proxies `/api/` to `backend:3001`.
 - Both Dockerfiles use the repository root as build context (npm workspaces need the root lockfile).

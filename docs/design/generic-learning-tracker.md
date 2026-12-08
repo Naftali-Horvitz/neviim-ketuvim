@@ -130,8 +130,8 @@ auth.users ──► profiles                 ├── tracker_items ──► 
 ```
 
 ```sql
--- Unit types (lookup): collection, section, book, chelek, order, tractate, chapter,
--- mishnah, daf, siman, seif, custom
+-- Unit types (lookup): collection, section, book, order, tractate, chapter,
+-- mishnah, daf, siman, seif, custom  ("chelek" is covered by section — decided in G1)
 create table public.unit_types (
   code    text primary key,
   name_he text not null
@@ -379,7 +379,8 @@ Steps (there is no user data yet, so the migration is simple):
    `books` / `chapters` stay for now.
 2. Seeds split into files: `supabase/seeds/01_unit_types.sql`, `10_tanakh.sql`,
    `50_templates.sql`; `db:setup` runs them in order.
-3. `verify_catalog.sql` is generalized: counts on the new model plus tree-integrity checks.
+3. A new `verify_content_units.sql` checks counts on the new model plus tree integrity
+   (`verify_catalog.sql` stays for the legacy tables until G10).
 4. Existing endpoints keep working during the transition.
 5. A final cleanup migration drops `books` / `chapters` and the old endpoints — only after approval.
 

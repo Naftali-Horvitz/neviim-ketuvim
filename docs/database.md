@@ -1,22 +1,88 @@
 # Database
 
-> **Legacy schema.** `books` and `chapters` are Tanakh-specific. They are replaced by the generic
-> content tree in phase G1 and dropped in G10 (after approval).
-> See [design/generic-learning-tracker.md](design/generic-learning-tracker.md#2-database-schema).
-
 Supabase PostgreSQL. The database is the single source of truth for the catalog; only the backend
-connects to it.
+connects to it. Design: [design/generic-learning-tracker.md](design/generic-learning-tracker.md#2-database-schema).
+
+Two catalogs exist side by side until phase G10:
+
+- **Content tree** (`unit_types`, `content_units`, phase G1): the generic model. Build all new
+  features on it.
+- **Legacy** (`books`, `chapters`): Tanakh-specific, still used by the current API and UI. Dropped
+  in G10 (after approval).
 
 ## Files
 
 ```text
 supabase/
-├── migrations/20261125000000_create_catalog.sql   Schema: tables, constraints, index, RLS, grants
-├── seeds/00_legacy_catalog.sql                    Catalog data: 34 books, 742 chapters (idempotent)
-└── tests/verify_catalog.sql                       Read-only verification (13 checks, all must pass)
+├── migrations/
+│   ├── 20261125000000_create_catalog.sql         Legacy books/chapters
+│   └── 20261208000000_create_content_units.sql   unit_types, content_units, tree triggers, RLS
+├── seeds/                                        Run in filename order; all idempotent
+│   ├── 00_legacy_catalog.sql                     Legacy: 34 books, 742 chapters
+│   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
+│   └── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
+├── tests/                                        Read-only checks; every row must pass
+│   ├── verify_catalog.sql                        Legacy catalog (13 checks)
+│   └── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)
+└── local/emulate_supabase.sql                    Local only (tests, Docker) — never run on Supabase
 ```
 
-## Schema
+## Content tree
+
+### `unit_types`
+
+Lookup of unit kinds: `code` (PK, `^[a-z][a-z_]*$`) and `name_he`. Seeded values: `collection`,
+`section`, `book`, `order`, `tractate`, `chapter`, `mishnah`, `daf`, `siman`, `seif`, `custom`.
+(The design's `chelek` was folded into `section`, which covers both "חלק" and Torah/Nevi'im/Ketuvim.)
+
+### `content_units`
+
+Every learning unit, as a tree of any depth: Tanakh → section → book → chapter;
+Mishnah → order → tractate → chapter → mishnah; Shulchan Aruch → section → siman → seif.
+
+| Column        | Type          | Notes                                                                         |
+| ------------- | ------------- | ----------------------------------------------------------------------------- |
+| `id`          | `bigint` PK   | Identity                                                                      |
+| `catalog_key` | `text`        | Unique, stable key of a shared unit (`tanakh.joshua.1`); null for custom      |
+| `owner_id`    | `uuid`        | Null = shared catalog; otherwise the owning user (FK `auth.users`, cascade)   |
+| `parent_id`   | `bigint`      | FK → `content_units`, cascade; null for a root (collection)                   |
+| `root_id`     | `bigint`      | Top unit of the tree — **trigger**                                            |
+| `unit_type`   | `text`        | FK → `unit_types`                                                             |
+| `title_he`    | `text`        | 1–200 chars (`בראשית א׳`)                                                     |
+| `label_he`    | `text`        | Short label within the parent, ≤ 50 (`א׳`, `קי״ט`)                            |
+| `number`      | `integer`     | > 0 where meaningful (chapter 1, daf 2, siman 343)                            |
+| `position`    | `integer`     | > 0, order among siblings; unique per parent (deferrable, so swaps work)      |
+| `depth`       | `smallint`    | 0 for a root — **trigger**                                                    |
+| `sort_path`   | `integer[]`   | Positions from the root; `order by sort_path` = full tree order — **trigger** |
+| `is_leaf`     | `boolean`     | True when the unit has no children (the unit marked as learned) — **trigger** |
+| `sefaria_ref` | `text`        | Sefaria reference (`Joshua 1`) for a future text integration                  |
+| `created_at`  | `timestamptz` | Default `now()`                                                               |
+
+Rules enforced by constraints and triggers:
+
+- Shared units have a `catalog_key` (`^[a-z0-9]+([.-][a-z0-9]+)*$`); custom units must not.
+- A child has the same owner as its parent.
+- Tree fields are computed from the parent on insert/update; values written by hand are ignored.
+  Changing `position` re-computes `sort_path` for the whole subtree.
+- Moving a unit to another parent, or changing its owner, is rejected.
+- Root positions are unique among shared roots and per owner.
+- Deleting a unit deletes its subtree; a parent whose last child is deleted becomes a leaf again.
+
+Indexes: `(root_id, sort_path)` for ordered reads of a tree, `owner_id` (partial), `unit_type`.
+
+### Tanakh catalog (`seeds/10_tanakh.sql`)
+
+| Key                 | Type       | Count                                                            |
+| ------------------- | ---------- | ---------------------------------------------------------------- |
+| `tanakh`            | collection | 1                                                                |
+| `tanakh.torah` …    | section    | 3: Torah (5/187), Nevi'im (21/380), Ketuvim (13/362)             |
+| `tanakh.<slug>`     | book       | 39 (slugs = legacy `books.slug`, plus `genesis` … `deuteronomy`) |
+| `tanakh.<slug>.<n>` | chapter    | 929                                                              |
+
+Chapter labels are Hebrew numerals (`א׳`, `ט״ו`, `ט״ז`, `קי״ט`, `ק״נ`); `sefaria_ref` uses Sefaria's
+English book names (`I Samuel 31`). **Catalog keys never change** — user data will refer to them.
+
+## Legacy catalog
 
 ### `books`
 
@@ -30,8 +96,6 @@ supabase/
 | `chapter_count` | `integer`     | > 0, must match rows in `chapters`               |
 | `created_at`    | `timestamptz` | Default `now()`                                  |
 
-Index: `(section, order_index)`.
-
 ### `chapters`
 
 | Column            | Type          | Notes                                                      |
@@ -42,26 +106,21 @@ Index: `(section, order_index)`.
 | `global_sequence` | `integer`     | Unique, > 0; continuous 1–742 in book order                |
 | `created_at`      | `timestamptz` | Default `now()`                                            |
 
-Examples: Joshua 1 → id `1001`, sequence `1`; Psalms 23 → id `22023`; Chronicles II 36 → id `34036`,
-sequence `742`.
-
-## Catalog contents
-
-21 Neviim: Joshua … Malachi (Twelve Minor Prophets as separate books); 13 Ketuvim: Psalms, Proverbs,
-Job, Song of Songs, Ruth, Lamentations, Ecclesiastes, Esther, Daniel, Ezra, Nehemiah,
-Chronicles I, Chronicles II. 742 chapters total. Chapters are generated in `seeds/00_legacy_catalog.sql` from
-`books.chapter_count`, so the two cannot drift.
+21 Nevi'im + 13 Ketuvim, 742 chapters, generated from `books.chapter_count` so the two cannot drift.
 
 ## Security (RLS)
 
-- RLS enabled on both tables.
-- Policies: `SELECT` for `anon` and `authenticated`; no insert/update/delete policies.
-- `insert`, `update`, `delete`, `truncate` revoked from `anon` and `authenticated`.
-- The catalog changes only through migrations/seed.
-- Note: Supabase's default `REFERENCES` and `TRIGGER` grants remain for `anon`/`authenticated`
-  (they cannot change data); can be revoked in a future migration if desired.
+- RLS is enabled on every table.
+- `unit_types`, `books`, `chapters`: `SELECT` for `anon` and `authenticated`.
+- `content_units`: `anon` reads shared units (`owner_id is null`); `authenticated` reads shared
+  units and its own (`owner_id = auth.uid()`). Nobody can read another user's custom content.
+- The API roles have **only** `SELECT` on the G1 tables (everything else revoked). Writes for custom
+  content come in a later phase; the catalog changes only through migrations and seeds.
+- Trigger functions use `set search_path = ''` and are not executable by `public`.
+- Legacy tables: Supabase's default `REFERENCES` and `TRIGGER` grants remain for
+  `anon`/`authenticated` (they cannot change data).
 
-## Applying migrations and seed
+## Applying migrations and seeds
 
 ### `npm run db:setup` (recommended)
 
@@ -72,14 +131,13 @@ Uses `DATABASE_URL` from `apps/backend/.env`. In **one transaction**:
 3. Runs every file in `supabase/seeds/`, in filename order (seeds must be idempotent).
 4. Runs every `supabase/tests/verify_*.sql`; any failed check rolls everything back.
 
-Non-destructive and safe to repeat (applied migrations are skipped; the seed uses
-`on conflict do nothing`).
+Non-destructive and safe to repeat (applied migrations are skipped; seeds skip existing rows).
 
 ### Manual (Supabase Dashboard → SQL Editor)
 
-1. Paste the migration wrapped in `begin;` … `commit;` → Run.
+1. Paste each pending migration wrapped in `begin;` … `commit;` → Run.
 2. Paste each file of `supabase/seeds/` (in filename order) → Run.
-3. Paste `tests/verify_catalog.sql` → Run; every row must show `passed = true`.
+3. Paste each `tests/verify_*.sql` → Run; every row must show `passed = true`.
 
 ## Supabase setup
 
@@ -95,4 +153,6 @@ Non-destructive and safe to repeat (applied migrations are skipped; the seed use
 - Never edit a migration that was already applied. Add a new file
   `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`.
 - Enable RLS and define policies for every new table in `public`.
-- Update this document, the DB tests and, if needed, `verify_catalog.sql`.
+- New catalog content: a new idempotent file in `supabase/seeds/` (`on conflict (catalog_key) do
+nothing`) and checks in a `tests/verify_*.sql`.
+- Update this document and the DB tests.
