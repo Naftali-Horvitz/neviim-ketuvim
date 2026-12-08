@@ -6,6 +6,7 @@ Vitest in each app. Run everything with `npm test`, or `npm run check` for the f
 
 | File                        | What it tests                                                                                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content.api.test.ts`       | Generic catalog API over HTTP: collections, unit with breadcrumbs, children in order, leaf counts, private units hidden (404), invalid ids (400), stats per collection                           |
 | `catalog.api.test.ts`       | Real Express app over HTTP → real SQL → PostgreSQL: books order/counts, chapters per book, sequence boundaries (1, 24/25, 742, 743), invalid ids and sequences, stats                            |
 | `catalog.db.test.ts`        | Migration + seed: exact book list, 34/21/13 books, 742 chapters, deterministic IDs, constraints, idempotent seed, RLS and revoked write privileges                                               |
 | `contentUnits.db.test.ts`   | Content tree on a synthetic depth-5 Mishnah-like tree: depth/root/sort_path/is_leaf triggers, sibling reorder, subtree delete, constraints, RLS (anon / owner / other user) and read-only grants |

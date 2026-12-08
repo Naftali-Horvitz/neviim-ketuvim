@@ -30,6 +30,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                      |
 | G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                    |
 | G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests |
+| G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                        |
 
 ## Adding a new area
 

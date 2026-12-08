@@ -5,7 +5,8 @@ the backend (to produce responses) and the frontend (to consume them).
 
 ```text
 src/
-├── catalog.ts   BookSection, Book, Chapter, ChapterWithBook, CatalogStats
+├── content.ts   ContentUnit, ContentUnitRef, ContentUnitWithAncestors, CollectionStats
+├── catalog.ts   CatalogStats; legacy BookSection, Book, Chapter, ChapterWithBook
 ├── api.ts       ApiSuccess<T>, ApiErrorBody, ApiErrorCode, HealthStatus
 └── index.ts     Re-exports
 ```

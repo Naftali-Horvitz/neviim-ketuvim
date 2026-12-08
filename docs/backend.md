@@ -11,7 +11,8 @@ src/
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
 ├── services/        Business logic: catalogService, healthService, validateCatalog
-├── repositories/    All SQL (catalogRepository) — parameterized queries only
+├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
+│                    catalogRepository (legacy books/chapters)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
 └── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, notFound)
@@ -21,7 +22,10 @@ scripts/
 ```
 
 Dependency direction: routes → controllers → services → repositories → `Db`. Each layer is created
-with a factory function (`createCatalogService(repo)`), wired together in `app.ts`.
+with a factory function (`createCatalogService(repo, content)`), wired together in `app.ts`.
+
+The backend connects with a privileged database role, so **RLS does not protect its queries**:
+every query on `content_units` must filter by owner itself (the public catalog: `owner_id is null`).
 
 ### Adding an endpoint
 

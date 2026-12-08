@@ -43,7 +43,7 @@ npm workspaces link the packages; there is one root `package-lock.json`.
 | Shared package is type-only                                           | No build step; nothing from it runs at runtime.                                            |
 | Backend runs TypeScript directly in development (Node type stripping) | No `tsx`/`ts-node`; production still compiles to `dist/`.                                  |
 | Vite proxies `/api` in development, nginx in Docker                   | The browser sees one origin; CORS is only needed for split-domain deployments.             |
-| Deterministic IDs for catalog rows                                    | Same IDs in every environment; future user data can reference them safely.                 |
+| Stable `catalog_key` for shared content units                         | Keys (`tanakh.joshua.1`) are the same in every environment; ids may differ between them.   |
 | Minimal dependencies                                                  | Custom CORS/logging/validation are a few lines each; fewer packages to maintain and audit. |
 
 ## Request flow (example: `GET /api/chapters/742`)
