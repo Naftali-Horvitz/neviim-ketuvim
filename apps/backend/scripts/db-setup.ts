@@ -36,8 +36,8 @@ async function main() {
       (m) => console.log(`  ${m}`),
     );
     console.log(
-      `Done. Applied ${result.applied.length} migration(s), skipped ${result.skipped.length}. ` +
-        `Catalog: ${result.books} books, ${result.chapters} chapters — verification passed.`,
+      `Done. Applied ${result.applied.length} migration(s), skipped ${result.skipped.length}, ` +
+        `ran ${result.seeds.length} seed file(s); ${result.checks} verification checks passed.`,
     );
   } finally {
     await client.end();

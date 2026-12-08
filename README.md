@@ -53,7 +53,7 @@ packages/
 └── shared/                # API contract types used by both apps (type-only, no runtime code)
 supabase/
 ├── migrations/            # Schema (SQL), applied in filename order
-├── seed.sql               # Catalog data (34 books, 742 chapters)
+├── seeds/                 # Idempotent data files, run in filename order
 └── tests/verify_catalog.sql  # Read-only verification query for the SQL Editor
 scripts/dev.mjs            # Runs frontend + backend together (no extra dependencies)
 docker/                    # DB init script + nginx config (see docker-compose.yml)
@@ -186,7 +186,8 @@ After `apps/backend/.env` has a working `DATABASE_URL` (step 5 below), run from 
 npm run db:setup
 ```
 
-It applies every pending migration, then `seed.sql`, then `verify_catalog.sql` — all in one
+It applies every pending migration, then every file in `supabase/seeds/`, then every
+`supabase/tests/verify_*.sql` — all in one
 transaction (if anything fails, nothing is saved). Applied migrations are recorded in
 `supabase_migrations.schema_migrations` (the Supabase CLI's table). It never drops or deletes
 anything and is safe to run again. Steps 2–4 below are the manual alternative.
@@ -200,7 +201,8 @@ Run each migration once, in filename order.
 
 ### 3. Seed the catalog
 
-1. New query → paste `supabase/seed.sql` → **Run**. (Safe to run again — no duplicates.)
+1. For each file in `supabase/seeds/` (in filename order): new query → paste → **Run**.
+   (Safe to run again — no duplicates.)
 
 ### 4. Verify
 
@@ -222,7 +224,7 @@ Run each migration once, in filename order.
 ### Alternative: Supabase CLI
 
 `npx supabase link --project-ref <ref>` then `npx supabase db push` applies the migrations;
-`npx supabase db reset` (local, needs Docker) applies migrations + `seed.sql`.
+`npm run db:setup` is the supported way to apply the seeds (`supabase/seeds/`).
 
 ## Database
 

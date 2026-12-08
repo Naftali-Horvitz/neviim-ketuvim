@@ -17,7 +17,7 @@ Vitest in each app. Run everything with `npm test`, or `npm run check` for the f
 ### In-memory PostgreSQL
 
 `test/helpers/testDb.ts` starts **PGlite** (PostgreSQL compiled to WebAssembly), creates Supabase's
-`anon`/`authenticated` roles, and applies the real `supabase/migrations` and `seed.sql`.
+`anon`/`authenticated` roles, and applies the real `supabase/migrations` and `supabase/seeds/`.
 `test/helpers/server.ts` runs the real app on a random port. No Docker or Supabase account needed.
 
 ## Frontend (`apps/frontend/src`)

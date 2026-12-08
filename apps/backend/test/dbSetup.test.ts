@@ -46,9 +46,10 @@ describe('setupDatabase', () => {
     expect(result).toEqual({
       applied: ['20261125000000_create_catalog.sql'],
       skipped: [],
-      books: 34,
-      chapters: 742,
+      seeds: ['00_legacy_catalog.sql'],
+      checks: 13,
     });
+    expect(await count(db, 'select count(*)::int as n from public.chapters')).toBe(742);
     expect(
       (await db.query('select version, name from supabase_migrations.schema_migrations')).rows,
     ).toEqual([{ version: '20261125000000', name: 'create_catalog' }]);
@@ -67,7 +68,7 @@ describe('setupDatabase', () => {
     tmp = mkdtempSync(join(tmpdir(), 'dbsetup-'));
     cpSync(SUPABASE_DIR, tmp, { recursive: true });
     writeFileSync(
-      join(tmp, 'seed.sql'),
+      join(tmp, 'seeds', '00_legacy_catalog.sql'),
       "insert into public.books values (1,'joshua','יהושע','neviim',1,24);",
     );
     await expect(setupDatabase(runner, tmp)).rejects.toThrow(/Catalog verification failed/);

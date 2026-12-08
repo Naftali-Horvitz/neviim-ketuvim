@@ -1,6 +1,10 @@
 /**
- * Applies pending migrations, the seed and the catalog verification to a database,
- * all inside ONE transaction: if anything fails (including verification), nothing is saved.
+ * Applies pending migrations, all seed files and all verification queries to a database,
+ * inside ONE transaction: if anything fails (including verification), nothing is saved.
+ *
+ *   supabase/migrations/*.sql   applied once each, in filename order
+ *   supabase/seeds/*.sql        run every time, in filename order (must be idempotent)
+ *   supabase/tests/verify_*.sql read-only checks; every row must have passed = true
  *
  * Non-destructive: it only runs the repository's migration/seed files, which create
  * objects and insert rows idempotently. It never drops or deletes anything.
@@ -20,9 +24,17 @@ export type SqlRunner = {
 export type SetupResult = {
   applied: string[];
   skipped: string[];
-  books: number;
-  chapters: number;
+  seeds: string[];
+  /** Number of verification checks that passed. */
+  checks: number;
 };
+
+/** `.sql` files of a directory, sorted by name. */
+export function listSqlFiles(dir: string, pattern = /\.sql$/): string[] {
+  return readdirSync(dir)
+    .filter((f) => pattern.test(f))
+    .sort();
+}
 
 export class CatalogVerificationError extends Error {
   readonly failedChecks: string[];
@@ -39,9 +51,9 @@ export async function setupDatabase(
   log: (message: string) => void = () => {},
 ): Promise<SetupResult> {
   const read = (...parts: string[]) => readFileSync(join(supabaseDir, ...parts), 'utf8');
-  const migrations = readdirSync(join(supabaseDir, 'migrations'))
-    .filter((f) => /^\d+_.+\.sql$/.test(f))
-    .sort();
+  const migrations = listSqlFiles(join(supabaseDir, 'migrations'), /^\d+_.+\.sql$/);
+  const seeds = listSqlFiles(join(supabaseDir, 'seeds'));
+  const verifications = listSqlFiles(join(supabaseDir, 'tests'), /^verify_.+\.sql$/);
 
   await db.exec('begin');
   try {
@@ -76,31 +88,29 @@ export async function setupDatabase(
       applied.push(file);
     }
 
-    log('seed     seed.sql');
-    await db.exec(read('seed.sql'));
+    for (const file of seeds) {
+      log(`seed     seeds/${file}`);
+      await db.exec(read('seeds', file));
+    }
 
-    log('verify   tests/verify_catalog.sql');
-    const checks = await db.query<{
-      check_name: string;
-      expected: string;
-      actual: string;
-      passed: boolean;
-    }>(read('tests', 'verify_catalog.sql'));
-    const failed = checks.rows
-      .filter((c) => !c.passed)
-      .map((c) => `${c.check_name}: expected ${c.expected}, got ${c.actual}`);
-    if (failed.length > 0) throw new CatalogVerificationError(failed);
+    let passed = 0;
+    for (const file of verifications) {
+      log(`verify   tests/${file}`);
+      const checks = await db.query<{
+        check_name: string;
+        expected: string;
+        actual: string;
+        passed: boolean;
+      }>(read('tests', file));
+      const failed = checks.rows
+        .filter((c) => !c.passed)
+        .map((c) => `${file}: ${c.check_name}: expected ${c.expected}, got ${c.actual}`);
+      if (failed.length > 0) throw new CatalogVerificationError(failed);
+      passed += checks.rows.length;
+    }
 
-    const counts = await db.query<{ books: number; chapters: number }>(
-      'select (select count(*)::int from public.books) as books, (select count(*)::int from public.chapters) as chapters',
-    );
     await db.exec('commit');
-    return {
-      applied,
-      skipped,
-      books: counts.rows[0]?.books ?? 0,
-      chapters: counts.rows[0]?.chapters ?? 0,
-    };
+    return { applied, skipped, seeds, checks: passed };
   } catch (err) {
     await db.exec('rollback').catch(() => {});
     throw err;

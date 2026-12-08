@@ -1,14 +1,22 @@
 /**
- * In-memory PostgreSQL (PGlite) with the real Supabase migrations and seed applied.
+ * In-memory PostgreSQL (PGlite) with the real Supabase migrations and seeds applied.
  * Emulates Supabase's API roles (anon, authenticated) so RLS/privileges can be tested.
  */
 import { PGlite } from '@electric-sql/pglite';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { listSqlFiles } from '../../scripts/dbSetup.ts';
 import type { Db } from '../../src/types/db.ts';
 
 export const SUPABASE_DIR = join(import.meta.dirname, '..', '..', '..', '..', 'supabase');
 export const readSql = (...parts: string[]) => readFileSync(join(SUPABASE_DIR, ...parts), 'utf8');
+
+/** Runs every file in supabase/seeds, in order (seeds are idempotent). */
+export async function runSeeds(pg: PGlite): Promise<void> {
+  for (const file of listSqlFiles(join(SUPABASE_DIR, 'seeds'))) {
+    await pg.exec(readSql('seeds', file));
+  }
+}
 
 export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
   const pg = new PGlite();
@@ -18,11 +26,10 @@ export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
     grant usage on schema public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  const migrations = readdirSync(join(SUPABASE_DIR, 'migrations'))
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
-  for (const file of migrations) await pg.exec(readSql('migrations', file));
-  await pg.exec(readSql('seed.sql'));
+  for (const file of listSqlFiles(join(SUPABASE_DIR, 'migrations'))) {
+    await pg.exec(readSql('migrations', file));
+  }
+  await runSeeds(pg);
 
   const db: Db = {
     async query<T>(text: string, params?: unknown[]) {

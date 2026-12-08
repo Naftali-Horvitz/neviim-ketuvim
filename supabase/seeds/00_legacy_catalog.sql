@@ -1,5 +1,5 @@
 -- =====================================================================
--- Catalog seed: 34 books (21 Nevi'im + 13 Ketuvim), 742 chapters.
+-- LEGACY catalog seed (books/chapters tables, removed in G10): 34 books (21 Nevi'im + 13 Ketuvim), 742 chapters.
 --
 -- Deterministic and idempotent: safe to run more than once.
 --   books.id              = order_index (1..34)

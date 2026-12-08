@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCatalogRepository } from '../src/repositories/catalogRepository.ts';
 import { validateCatalog } from '../src/services/validateCatalog.ts';
 import type { Db } from '../src/types/db.ts';
-import { createTestDatabase, readSql } from './helpers/testDb.ts';
+import { createTestDatabase, readSql, runSeeds } from './helpers/testDb.ts';
 
 type BookRow = {
   id: number;
@@ -145,7 +145,7 @@ describe('catalog seed', () => {
   });
 
   it('is idempotent (seed can run twice)', async () => {
-    await db.exec(readSql('seed.sql'));
+    await runSeeds(db);
     expect(await books()).toHaveLength(34);
     expect(await chapters()).toHaveLength(742);
   });

@@ -12,7 +12,7 @@ connects to it.
 ```text
 supabase/
 ├── migrations/20261125000000_create_catalog.sql   Schema: tables, constraints, index, RLS, grants
-├── seed.sql                                       Catalog data: 34 books, 742 chapters (idempotent)
+├── seeds/00_legacy_catalog.sql                    Catalog data: 34 books, 742 chapters (idempotent)
 └── tests/verify_catalog.sql                       Read-only verification (13 checks, all must pass)
 ```
 
@@ -49,7 +49,7 @@ sequence `742`.
 
 21 Neviim: Joshua … Malachi (Twelve Minor Prophets as separate books); 13 Ketuvim: Psalms, Proverbs,
 Job, Song of Songs, Ruth, Lamentations, Ecclesiastes, Esther, Daniel, Ezra, Nehemiah,
-Chronicles I, Chronicles II. 742 chapters total. Chapters are generated in `seed.sql` from
+Chronicles I, Chronicles II. 742 chapters total. Chapters are generated in `seeds/00_legacy_catalog.sql` from
 `books.chapter_count`, so the two cannot drift.
 
 ## Security (RLS)
@@ -69,8 +69,8 @@ Uses `DATABASE_URL` from `apps/backend/.env`. In **one transaction**:
 
 1. Creates `supabase_migrations.schema_migrations` if missing (the Supabase CLI's history table).
 2. Applies every migration not yet recorded there, in filename order, and records it.
-3. Runs `seed.sql`.
-4. Runs `verify_catalog.sql`; any failed check rolls everything back.
+3. Runs every file in `supabase/seeds/`, in filename order (seeds must be idempotent).
+4. Runs every `supabase/tests/verify_*.sql`; any failed check rolls everything back.
 
 Non-destructive and safe to repeat (applied migrations are skipped; the seed uses
 `on conflict do nothing`).
@@ -78,7 +78,7 @@ Non-destructive and safe to repeat (applied migrations are skipped; the seed use
 ### Manual (Supabase Dashboard → SQL Editor)
 
 1. Paste the migration wrapped in `begin;` … `commit;` → Run.
-2. Paste `seed.sql` → Run.
+2. Paste each file of `supabase/seeds/` (in filename order) → Run.
 3. Paste `tests/verify_catalog.sql` → Run; every row must show `passed = true`.
 
 ## Supabase setup
