@@ -1,0 +1,79 @@
+-- =====================================================================
+-- Content tree verification (phase G1). Read-only — safe to run any time.
+-- Run in the Supabase SQL Editor; every row should show passed = true.
+-- Tree-integrity checks cover every unit; counts cover the Tanakh catalog.
+-- =====================================================================
+
+with
+tanakh as (
+  select u.*
+  from public.content_units u
+  where u.root_id = (select id from public.content_units where catalog_key = 'tanakh')
+),
+section_stats as (
+  select s.catalog_key,
+         count(distinct b.id) as books,
+         count(c.id)          as chapters
+  from tanakh s
+  join tanakh b on b.parent_id = s.id and b.unit_type = 'book'
+  join tanakh c on c.parent_id = b.id and c.unit_type = 'chapter'
+  where s.unit_type = 'section'
+  group by s.catalog_key
+),
+tanakh_stats as (
+  select count(*) filter (where unit_type = 'section') as sections,
+         count(*) filter (where unit_type = 'book')    as books,
+         count(*) filter (where unit_type = 'chapter') as chapters,
+         count(*) filter (where unit_type = 'chapter' and is_leaf) as chapter_leaves,
+         count(*) filter (where is_leaf)               as leaves,
+         count(*) filter (where unit_type = 'chapter' and (label_he is null or sefaria_ref is null)) as chapters_missing_refs
+  from tanakh
+),
+first_last as (
+  select (array_agg(catalog_key order by sort_path))[1]          as first_chapter,
+         (array_agg(catalog_key order by sort_path desc))[1]     as last_chapter
+  from tanakh where is_leaf
+),
+tree_errors as (
+  -- Every derived field must agree with the parent (whole table, not only Tanakh).
+  select count(*) as n
+  from public.content_units c
+  left join public.content_units p on p.id = c.parent_id
+  where (c.parent_id is null and (c.root_id <> c.id or c.depth <> 0 or c.sort_path <> array[c.position]))
+     or (c.parent_id is not null and (p.id is null
+         or c.root_id <> p.root_id
+         or c.depth <> p.depth + 1
+         or c.sort_path <> p.sort_path || c.position
+         or c.owner_id is distinct from p.owner_id))
+),
+leaf_errors as (
+  select count(*) as n
+  from public.content_units u
+  where u.is_leaf = exists (select 1 from public.content_units c where c.parent_id = u.id)
+),
+position_gaps as (
+  -- Shared siblings are numbered 1..n without gaps (custom content may have gaps after deletes).
+  select count(*) as n
+  from (
+    select position, row_number() over (partition by parent_id order by position) as expected
+    from public.content_units where parent_id is not null and owner_id is null
+  ) s
+  where s.position <> s.expected
+)
+select check_name, expected, actual, expected = actual as passed
+from (
+  select 'tanakh sections'          as check_name, '3'   as expected, sections::text as actual from tanakh_stats
+  union all select 'tanakh books',             '39',  books::text            from tanakh_stats
+  union all select 'tanakh chapters',          '929', chapters::text         from tanakh_stats
+  union all select 'tanakh leaves are chapters', '929', leaves::text         from tanakh_stats
+  union all select 'tanakh chapter leaves',    '929', chapter_leaves::text   from tanakh_stats
+  union all select 'chapters missing label/ref', '0', chapters_missing_refs::text from tanakh_stats
+  union all select 'torah books/chapters',     '5/187',  coalesce((select books || '/' || chapters from section_stats where catalog_key = 'tanakh.torah'), '')
+  union all select 'neviim books/chapters',    '21/380', coalesce((select books || '/' || chapters from section_stats where catalog_key = 'tanakh.neviim'), '')
+  union all select 'ketuvim books/chapters',   '13/362', coalesce((select books || '/' || chapters from section_stats where catalog_key = 'tanakh.ketuvim'), '')
+  union all select 'first chapter',            'tanakh.genesis.1',       coalesce(first_chapter, '') from first_last
+  union all select 'last chapter',             'tanakh.chronicles-2.36', coalesce(last_chapter, '')  from first_last
+  union all select 'tree field errors',        '0',   n::text from tree_errors
+  union all select 'leaf flag errors',         '0',   n::text from leaf_errors
+  union all select 'sibling position gaps',    '0',   n::text from position_gaps
+) checks;
