@@ -7,6 +7,18 @@ const send = <T>(res: Response, data: T) => res.json({ data } satisfies ApiSucce
 
 export function createCatalogController(service: CatalogService) {
   return {
+    async listCollections(_req: Request, res: Response) {
+      send(res, await service.listCollections());
+    },
+
+    async getUnit(req: Request<{ unitId: string }>, res: Response) {
+      send(res, await service.getUnit(parsePositiveInt(req.params.unitId, 'unitId')));
+    },
+
+    async listChildren(req: Request<{ unitId: string }>, res: Response) {
+      send(res, await service.listChildren(parsePositiveInt(req.params.unitId, 'unitId')));
+    },
+
     async listBooks(_req: Request, res: Response) {
       send(res, await service.listBooks());
     },

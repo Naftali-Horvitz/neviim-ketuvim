@@ -1,0 +1,89 @@
+import type {
+  CollectionStats,
+  ContentUnit,
+  ContentUnitWithAncestors,
+} from '@learning-tracker/shared';
+import type { Db } from '../types/db.ts';
+
+/*
+ * The backend connects with a privileged role, so RLS does not apply here:
+ * every query must restrict itself to shared units (owner_id is null).
+ *
+ * Ids are bigint in the database; they are cast to integer so the driver
+ * returns numbers (ids above 2^31 would fail loudly instead of silently).
+ */
+
+// Leaves of a unit's subtree share its root and start with its sort_path.
+const LEAF_COUNT = `(select count(*)::int from public.content_units l
+  where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
+
+const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
+  u.parent_id::int as "parentId", u.root_id::int as "rootId", u.unit_type as "unitType",
+  u.title_he as "titleHe", u.label_he as "labelHe", u.number, u.position, u.depth::int as depth,
+  u.is_leaf as "isLeaf", ${LEAF_COUNT} as "leafCount", u.sefaria_ref as "sefariaRef"`;
+
+/** All SQL for the read-only content tree (shared catalog only). */
+export function createContentRepository(db: Db) {
+  return {
+    /** Top-level shared units, in catalog order. */
+    async findCollections(): Promise<ContentUnit[]> {
+      const { rows } = await db.query<ContentUnit>(
+        `select ${UNIT_COLUMNS} from public.content_units u
+         where u.parent_id is null and u.owner_id is null
+         order by u.position`,
+      );
+      return rows;
+    },
+
+    /** A shared unit with its ancestors (collection first), or null. */
+    async findUnitById(id: number): Promise<ContentUnitWithAncestors | null> {
+      const { rows } = await db.query<ContentUnitWithAncestors>(
+        `select ${UNIT_COLUMNS},
+           coalesce((
+             select json_agg(json_build_object(
+                      'id', a.id, 'catalogKey', a.catalog_key,
+                      'unitType', a.unit_type, 'titleHe', a.title_he)
+                    order by a.depth)
+             from public.content_units a
+             where a.root_id = u.root_id and a.depth < u.depth
+               and a.sort_path = u.sort_path[1:a.depth + 1]
+           ), '[]'::json) as ancestors
+         from public.content_units u
+         where u.id = $1 and u.owner_id is null`,
+        [id],
+      );
+      return rows[0] ?? null;
+    },
+
+    /** Children of a shared unit, in order. */
+    async findChildren(parentId: number): Promise<ContentUnit[]> {
+      const { rows } = await db.query<ContentUnit>(
+        `select ${UNIT_COLUMNS} from public.content_units u
+         where u.parent_id = $1 and u.owner_id is null
+         order by u.position`,
+        [parentId],
+      );
+      return rows;
+    },
+
+    /** Statistics of every shared collection, in catalog order. */
+    async getCollectionStats(): Promise<CollectionStats[]> {
+      const { rows } = await db.query<CollectionStats>(
+        `select r.id::int as id, r.catalog_key as "catalogKey", r.title_he as "titleHe",
+           count(u.id)::int as "unitCount",
+           count(u.id) filter (where u.is_leaf)::int as "leafCount",
+           (select json_object_agg(t.unit_type, t.n order by t.unit_type)
+            from (select unit_type, count(*)::int as n from public.content_units
+                  where root_id = r.id group by unit_type) t) as "unitTypeCounts"
+         from public.content_units r
+         join public.content_units u on u.root_id = r.id
+         where r.parent_id is null and r.owner_id is null
+         group by r.id
+         order by r.position`,
+      );
+      return rows;
+    },
+  };
+}
+
+export type ContentRepository = ReturnType<typeof createContentRepository>;

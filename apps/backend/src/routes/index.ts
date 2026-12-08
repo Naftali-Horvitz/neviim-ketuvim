@@ -11,9 +11,13 @@ type Controllers = {
 export function createApiRouter({ catalog, health }: Controllers): Router {
   const router = Router();
   router.get('/health', health.getHealth);
+  router.get('/catalog/collections', catalog.listCollections);
+  router.get('/catalog/units/:unitId', catalog.getUnit);
+  router.get('/catalog/units/:unitId/children', catalog.listChildren);
+  router.get('/catalog/stats', catalog.getStats);
+  // Legacy (removed in G10)
   router.get('/books', catalog.listBooks);
   router.get('/books/:bookId/chapters', catalog.listChaptersOfBook);
   router.get('/chapters/:sequence', catalog.getChapterBySequence);
-  router.get('/catalog/stats', catalog.getStats);
   return router;
 }

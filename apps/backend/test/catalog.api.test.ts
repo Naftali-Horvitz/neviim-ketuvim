@@ -1,5 +1,5 @@
 /**
- * Catalog API end-to-end: real Express app over HTTP → real SQL → PostgreSQL (PGlite)
+ * Legacy catalog API (books/chapters) end-to-end: real Express app over HTTP → real SQL → PostgreSQL (PGlite)
  * loaded with the real migrations and seed.
  */
 import type { PGlite } from '@electric-sql/pglite';
@@ -137,10 +137,10 @@ describe('GET /api/chapters/:sequence', () => {
 });
 
 describe('GET /api/catalog/stats', () => {
-  it('returns the catalog totals from the database', async () => {
+  it('returns the legacy catalog totals from the database', async () => {
     const { status, body } = await getJson<{ data: CatalogStats }>('/api/catalog/stats');
     expect(status).toBe(200);
-    expect(body.data).toEqual({
+    expect(body.data).toMatchObject({
       totalBooks: 34,
       neviimBooks: 21,
       ketuvimBooks: 13,

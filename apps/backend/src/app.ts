@@ -6,6 +6,7 @@ import { cors } from './middleware/cors.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
 import { createCatalogRepository } from './repositories/catalogRepository.ts';
+import { createContentRepository } from './repositories/contentRepository.ts';
 import { createApiRouter } from './routes/index.ts';
 import { createCatalogService } from './services/catalogService.ts';
 import { createHealthService } from './services/healthService.ts';
@@ -21,7 +22,9 @@ export type AppDeps = {
 export function createApp({ db, corsOrigins = [], logger = silentLogger }: AppDeps): Express {
   const catalogRepository = createCatalogRepository(db);
   const controllers = {
-    catalog: createCatalogController(createCatalogService(catalogRepository)),
+    catalog: createCatalogController(
+      createCatalogService(catalogRepository, createContentRepository(db)),
+    ),
     health: createHealthController(createHealthService(catalogRepository, logger)),
   };
 

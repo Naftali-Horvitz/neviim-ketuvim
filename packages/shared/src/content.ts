@@ -1,0 +1,44 @@
+/** Content tree types: the shape the backend API returns for the generic catalog. */
+
+/** One unit of the shared content tree (collection, section, book, chapter, …). */
+export type ContentUnit = {
+  id: number;
+  /** Stable key, e.g. `tanakh.joshua.1`. */
+  catalogKey: string;
+  parentId: number | null;
+  rootId: number;
+  /** Code from unit types, e.g. `book`, `chapter`, `daf`. */
+  unitType: string;
+  titleHe: string;
+  /** Short label within the parent, e.g. `א׳`, `קי״ט`. */
+  labelHe: string | null;
+  number: number | null;
+  /** Order among siblings (1..n). */
+  position: number;
+  /** 0 for a collection. */
+  depth: number;
+  /** True when the unit has no children (the unit that is marked as learned). */
+  isLeaf: boolean;
+  /** Number of leaves in this unit's subtree (1 for a leaf). */
+  leafCount: number;
+  /** Sefaria reference, e.g. `Joshua 1`. */
+  sefariaRef: string | null;
+};
+
+/** An ancestor in a unit's breadcrumbs. */
+export type ContentUnitRef = Pick<ContentUnit, 'id' | 'catalogKey' | 'unitType' | 'titleHe'>;
+
+/** A unit with its ancestors, from the collection down to the parent. */
+export type ContentUnitWithAncestors = ContentUnit & { ancestors: ContentUnitRef[] };
+
+/** Statistics of one shared collection. */
+export type CollectionStats = {
+  id: number;
+  catalogKey: string;
+  titleHe: string;
+  /** Units in the collection (the collection itself included). */
+  unitCount: number;
+  leafCount: number;
+  /** Number of units of each type, e.g. `{ section: 3, book: 39, chapter: 929 }`. */
+  unitTypeCounts: Record<string, number>;
+};

@@ -1,6 +1,9 @@
 import type { Book, CatalogStats, Chapter, ChapterWithBook } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
 
+/** Legacy part of the catalog statistics. */
+export type LegacyCatalogStats = Omit<CatalogStats, 'collections'>;
+
 // Columns are aliased to the API's camelCase names, so rows need no mapping.
 const BOOK_COLUMNS = `b.id, b.slug, b.name_he as "nameHe", b.section,
   b.order_index as "orderIndex", b.chapter_count as "chapterCount"`;
@@ -56,8 +59,8 @@ export function createCatalogRepository(db: Db) {
       return rows[0] ?? null;
     },
 
-    async getStats(): Promise<CatalogStats> {
-      const { rows } = await db.query<CatalogStats>(
+    async getStats(): Promise<LegacyCatalogStats> {
+      const { rows } = await db.query<LegacyCatalogStats>(
         `select
            (select count(*)::int from public.books) as "totalBooks",
            (select count(*)::int from public.books where section = 'neviim') as "neviimBooks",
