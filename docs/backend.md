@@ -7,14 +7,15 @@ Node.js + TypeScript + Express 5, in `apps/backend`. The only component that acc
 ```text
 src/
 ├── server.ts        Entry: load config, create DB pool, listen, startup catalog check, graceful shutdown
-├── app.ts           createApp({ db, corsOrigins, logger, verifyToken }) — builds the app, no side effects (used by tests)
+├── app.ts           createApp({ db, corsOrigins, logger, verifyToken, now }) — builds the app, no side effects (used by tests)
 ├── auth/            verifyToken (JWKS), requireAuth middleware, withUser (RLS) — see auth.md
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
-├── services/        Business logic: catalogService, profileService, trackService, healthService,
-│                    validateCatalog, hebrewCalendar (1 Tishrei, annual ranges, ISO date math)
+├── services/        Business logic: catalogService, profileService, trackService, scheduleService,
+│                    healthService, validateCatalog, scheduleEngine (pure: spread units over days,
+│                    days behind), hebrewCalendar (1 Tishrei, annual ranges, Israel date, ISO dates)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    profileRepository, trackRepository, templateRepository,
+│                    profileRepository, trackRepository, templateRepository, progressRepository,
 │                    catalogRepository (legacy books/chapters)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
@@ -88,7 +89,7 @@ SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mappin
 ## Security
 
 - Only the backend holds database credentials.
-- CORS allowlist (`CORS_ORIGINS`); GET/PATCH/OPTIONS; headers `Authorization`, `Content-Type`.
+- CORS allowlist (`CORS_ORIGINS`); GET/POST/PUT/PATCH/DELETE/OPTIONS; headers `Authorization`, `Content-Type`.
 - `x-powered-by` disabled, `X-Content-Type-Options: nosniff`.
 - Route params validated as positive integers ≤ 2147483647 before reaching SQL; all SQL is parameterized.
 - Authentication: Supabase access tokens verified against the project's public keys; user data

@@ -133,6 +133,24 @@ chapters is one item per chapter. The composite foreign key `(track_id, owner_id
 denormalized `owner_id` matches the track. "No unit inside another unit of the same track" is
 checked by the backend service (409). Different tracks may share units: progress (G5) is per track.
 
+## Progress (G5)
+
+Migration `20261214000000_create_progress.sql`.
+
+### `progress`
+
+| Column         | Type          | Notes                                              |
+| -------------- | ------------- | -------------------------------------------------- |
+| `track_id`     | `uuid`        | With `owner_id` → `tracks (id, owner_id)`, cascade |
+| `owner_id`     | `uuid`        | Denormalized for RLS                               |
+| `unit_id`      | `bigint`      | A leaf of the track → `content_units`, cascade     |
+| `round`        | `smallint`    | Always 1 for now (D2)                              |
+| `completed_at` | `timestamptz` | When it was marked (for statistics)                |
+
+Primary key `(track_id, unit_id, round)`. One row per learned unit **per track** (D17). There are no
+daily rows: the schedule engine computes each day's units from the track's dates, so marking a day
+inserts the rows of its units. Rows are only inserted or deleted, never updated.
+
 ## Legacy catalog
 
 ### `books`
@@ -173,6 +191,8 @@ checked by the backend service (409). Different tracks may share units: progress
 - `tracks`, `track_items`: `authenticated` only, own rows only (`owner_id = auth.uid()`);
   `tracks` allows insert/delete and update of `title`/`updated_at` only; `track_items` allows
   insert (the unit must be visible to the user) and delete; `anon` has no access.
+- `progress`: `authenticated` only, own rows only; insert (the unit must be visible) and delete;
+  no update; `anon` has no access.
 - Trigger functions use `set search_path = ''` and are not executable by `public`.
 - The backend connects with a privileged role that bypasses RLS; queries on user data run through
   `withUser` so RLS applies ([auth.md](auth.md#running-queries-as-the-user-withuser)).

@@ -213,6 +213,7 @@ A track (`GET /api/tracks/:trackId`, and the response of `POST` and `PATCH`):
     "templateKey": "tanakh.annual",
     "schedule": { "kind": "annual", "startDate": "2026-09-12", "endDate": "2027-10-01" },
     "leafCount": 929,
+    "completedCount": 243,
     "createdAt": "2026-12-13T10:00:00.000Z",
     "units": [
       {
@@ -274,6 +275,80 @@ Exactly `{ "title": "…" }`. Returns the track.
 ### `DELETE /api/tracks/:trackId`
 
 Deletes the track and its content. `204`.
+
+## Schedule and progress
+
+**auth** — days are civil dates in Israel (`Asia/Jerusalem`); a new day starts at midnight. The
+units of a track (chapters, …) are spread evenly over its days, the extra units on the first days
+(8 chapters in 3 days: 3, 3, 2). The schedule is fixed: it never re-plans; days that were not
+learned count as "behind".
+
+A day:
+
+```json
+{
+  "date": "2026-12-03",
+  "dayNumber": 83,
+  "status": "today",
+  "completedCount": 0,
+  "units": [
+    {
+      "id": 512,
+      "titleHe": "שמואל א ט״ו",
+      "labelHe": "ט״ו",
+      "parentTitleHe": "שמואל א",
+      "completed": false
+    }
+  ]
+}
+```
+
+`status`: `done` (all units learned, any date), `missed` (a past day not fully learned), `today`,
+`upcoming`, or `rest` (no units — a track with fewer units than days).
+
+### `GET /api/today`
+
+Today's portion of every track of the user, in creation order:
+
+```json
+{
+  "data": {
+    "date": "2026-12-03",
+    "tracks": [
+      {
+        "id": "5b0c…",
+        "title": "תנ״ך בשנה",
+        "status": "active",
+        "leafCount": 929,
+        "completedCount": 243,
+        "daysBehind": 2,
+        "day": { "…": "a day" }
+      }
+    ]
+  }
+}
+```
+
+`status` is `active` (today is in the schedule; `day` is set), `notStarted`, `ended`, or
+`unscheduled` (a track without dates); `day` is `null` unless `active`.
+
+### `GET /api/tracks/:trackId/schedule?from=&to=`
+
+The daily board: `today`, `startDate`, `endDate`, `dayCount`, `leafCount`, `completedCount`,
+`daysBehind` and `days` — every day, or only those between the optional `from` and `to`
+(`YYYY-MM-DD`). `400` for a track without a schedule or an invalid date.
+
+### `PUT` / `DELETE /api/tracks/:trackId/days/:date`
+
+Marks / unmarks every unit of one day. Any day of the schedule may be marked: past, today or ahead
+of time. Idempotent. Returns the day. `400` for a date outside the schedule.
+
+### `PUT` / `DELETE /api/tracks/:trackId/progress/:unitId`
+
+Marks / unmarks one unit (also in a track without a schedule). Idempotent. `204`. `404` when the unit
+is not a unit of the track.
+
+Progress belongs to the track: the same chapter in two tracks is marked separately.
 
 ## Legacy: `GET /api/books`
 
@@ -341,7 +416,7 @@ A chapter by its global position (1–742), with its book.
 
 - Unknown route or method → `404 NOT_FOUND`.
 - Unexpected server error → `500 INTERNAL_ERROR` with a generic message.
-- CORS: only origins in `CORS_ORIGINS`; methods `GET`, `PATCH`, `OPTIONS`; headers `Authorization`,
+- CORS: only origins in `CORS_ORIGINS`; methods `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`; headers `Authorization`,
   `Content-Type`.
 
 ## Quick check
