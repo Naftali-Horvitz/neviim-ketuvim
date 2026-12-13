@@ -1,5 +1,5 @@
 -- =====================================================================
--- Tracks and templates verification (phase G4). Read-only — safe to run any time.
+-- Tracks, templates and progress verification (phases G4–G5). Read-only — safe to run any time.
 -- Run in the Supabase SQL Editor; every row should show passed = true.
 -- =====================================================================
 
@@ -16,7 +16,8 @@ rls as (
   select count(*) filter (where c.relrowsecurity) as enabled
   from pg_class c
   where c.oid in ('public.track_templates'::regclass, 'public.track_template_items'::regclass,
-                  'public.tracks'::regclass, 'public.track_items'::regclass)
+                  'public.tracks'::regclass, 'public.track_items'::regclass,
+                  'public.progress'::regclass)
 )
 select check_name, expected, actual, expected = actual as passed
 from (
@@ -25,5 +26,5 @@ from (
     coalesce((select leaves::text from template_leaves where catalog_key = 'tanakh.annual'), '')
   union all select 'tanakh.neviim-ketuvim.annual leaves', '742',
     coalesce((select leaves::text from template_leaves where catalog_key = 'tanakh.neviim-ketuvim.annual'), '')
-  union all select 'RLS enabled on track tables', '4', enabled::text from rls
+  union all select 'RLS enabled on track tables', '5', enabled::text from rls
 ) checks;
