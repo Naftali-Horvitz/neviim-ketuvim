@@ -3,3 +3,4 @@ export type * from './content.ts';
 export type * from './api.ts';
 export type * from './profile.ts';
 export type * from './tracks.ts';
+export type * from './schedule.ts';

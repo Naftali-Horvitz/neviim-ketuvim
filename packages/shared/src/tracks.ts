@@ -44,6 +44,8 @@ export type TrackSummary = {
   templateKey: string | null;
   schedule: Schedule;
   leafCount: number;
+  /** Number of leaves marked as learned. */
+  completedCount: number;
   createdAt: string;
 };
 

@@ -12,6 +12,7 @@ export type TrackRow = {
   startDate: string | null;
   endDate: string | null;
   leafCount: number;
+  completedCount: number;
   createdAt: string;
 };
 
@@ -32,6 +33,7 @@ const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind
   (select coalesce(sum(${LEAF_COUNT}), 0)::int
      from public.track_items i join public.content_units u on u.id = i.unit_id
      where i.track_id = t.id) as "leafCount",
+  (select count(*)::int from public.progress p where p.track_id = t.id and p.round = 1) as "completedCount",
   to_char(t.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`;
 
 const FROM = `from public.tracks t left join public.track_templates tt on tt.id = t.template_id`;

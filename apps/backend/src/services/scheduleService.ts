@@ -1,0 +1,169 @@
+import type {
+  DayStatus,
+  LeafUnit,
+  ScheduleDay,
+  Today,
+  TodayTrack,
+  TrackSchedule,
+} from '@learning-tracker/shared';
+import type { AuthUser } from '../auth/verifyToken.ts';
+import { withUser } from '../auth/withUser.ts';
+import {
+  progressRepository as repo,
+  type TrackHeader,
+} from '../repositories/progressRepository.ts';
+import type { Db } from '../types/db.ts';
+import { badRequest, notFound } from '../types/errors.ts';
+import { isIsoDate, jerusalemDate } from './hebrewCalendar.ts';
+import { buildDays, daysBehind, isDayComplete, type DayPortion } from './scheduleEngine.ts';
+
+/** Parses an optional `from` / `to` query value. */
+export function parseOptionalDate(value: unknown, name: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (!isIsoDate(value)) throw badRequest(`${name} must be a date (YYYY-MM-DD)`);
+  return value;
+}
+
+/** A track's leaves laid out on its days. */
+type Plan = {
+  header: TrackHeader & { startDate: string; endDate: string };
+  leaves: LeafUnit[];
+  completed: boolean[];
+  days: DayPortion[];
+};
+
+function makePlan(header: TrackHeader, leaves: LeafUnit[]): Plan | null {
+  if (header.scheduleKind === 'none' || !header.startDate || !header.endDate) return null;
+  const { startDate, endDate } = header;
+  return {
+    header: { ...header, startDate, endDate },
+    leaves,
+    completed: leaves.map((l) => l.completed),
+    days: buildDays(leaves.length, startDate, endDate),
+  };
+}
+
+function toDay(plan: Plan, day: DayPortion, today: string): ScheduleDay {
+  const units = plan.leaves.slice(day.from, day.to);
+  let status: DayStatus;
+  if (units.length === 0) status = 'rest';
+  else if (isDayComplete(day, plan.completed)) status = 'done';
+  else if (day.date < today) status = 'missed';
+  else status = day.date === today ? 'today' : 'upcoming';
+  return {
+    date: day.date,
+    dayNumber: day.index + 1,
+    status,
+    units,
+    completedCount: units.filter((u) => u.completed).length,
+  };
+}
+
+const countCompleted = (leaves: LeafUnit[]) => leaves.filter((l) => l.completed).length;
+
+/** Daily boards, "today" and marking progress. Every query runs as the user (RLS). */
+export function createScheduleService(db: Db, now: () => Date = () => new Date()) {
+  const loadPlan = async (tx: Db, trackId: string): Promise<Plan> => {
+    const header = await repo.findHeader(tx, trackId);
+    if (!header) throw notFound('Track not found');
+    const plan = makePlan(header, (await repo.findLeaves(tx, [trackId])).get(trackId)!);
+    if (!plan) throw badRequest('The track has no schedule');
+    return plan;
+  };
+
+  const findDay = (plan: Plan, date: string): DayPortion => {
+    const day = plan.days.find((d) => d.date === date);
+    if (!day) throw badRequest('The date is outside the track schedule');
+    return day;
+  };
+
+  return {
+    getSchedule(
+      user: AuthUser,
+      trackId: string,
+      from?: string,
+      to?: string,
+    ): Promise<TrackSchedule> {
+      const today = jerusalemDate(now());
+      return withUser(db, user, async (tx) => {
+        const plan = await loadPlan(tx, trackId);
+        const days = plan.days.filter((d) => (!from || d.date >= from) && (!to || d.date <= to));
+        return {
+          trackId,
+          today,
+          startDate: plan.header.startDate,
+          endDate: plan.header.endDate,
+          dayCount: plan.days.length,
+          leafCount: plan.leaves.length,
+          completedCount: countCompleted(plan.leaves),
+          daysBehind: daysBehind(plan.days, plan.completed, today),
+          days: days.map((d) => toDay(plan, d, today)),
+        };
+      });
+    },
+
+    /** Marks (or unmarks) every unit of one day; returns the day. Any date of the schedule (D12). */
+    setDay(
+      user: AuthUser,
+      trackId: string,
+      date: string,
+      completed: boolean,
+    ): Promise<ScheduleDay> {
+      const today = jerusalemDate(now());
+      return withUser(db, user, async (tx) => {
+        const plan = await loadPlan(tx, trackId);
+        const day = findDay(plan, date);
+        const ids = plan.leaves.slice(day.from, day.to).map((l) => l.id);
+        if (completed) await repo.mark(tx, trackId, user.id, ids);
+        else await repo.unmark(tx, trackId, ids);
+        for (let i = day.from; i < day.to; i++) {
+          plan.completed[i] = completed;
+          plan.leaves[i] = { ...plan.leaves[i]!, completed };
+        }
+        return toDay(plan, day, today);
+      });
+    },
+
+    /** Marks (or unmarks) one leaf of the track. Works also for tracks without a schedule. */
+    setUnit(user: AuthUser, trackId: string, unitId: number, completed: boolean): Promise<void> {
+      return withUser(db, user, async (tx) => {
+        if (!(await repo.findHeader(tx, trackId))) throw notFound('Track not found');
+        const leaves = (await repo.findLeaves(tx, [trackId])).get(trackId)!;
+        if (!leaves.some((l) => l.id === unitId)) throw notFound('Unit not found in the track');
+        if (completed) await repo.mark(tx, trackId, user.id, [unitId]);
+        else await repo.unmark(tx, trackId, [unitId]);
+      });
+    },
+
+    getToday(user: AuthUser): Promise<Today> {
+      const date = jerusalemDate(now());
+      return withUser(db, user, async (tx) => {
+        const headers = await repo.findAllHeaders(tx);
+        const leaves = await repo.findLeaves(
+          tx,
+          headers.map((h) => h.id),
+        );
+        const tracks = headers.map((header): TodayTrack => {
+          const trackLeaves = leaves.get(header.id)!;
+          const base = {
+            id: header.id,
+            title: header.title,
+            leafCount: trackLeaves.length,
+            completedCount: countCompleted(trackLeaves),
+          };
+          const plan = makePlan(header, trackLeaves);
+          if (!plan) return { ...base, status: 'unscheduled', daysBehind: 0, day: null };
+          const behind = daysBehind(plan.days, plan.completed, date);
+          const day = plan.days.find((d) => d.date === date);
+          if (day)
+            return { ...base, status: 'active', daysBehind: behind, day: toDay(plan, day, date) };
+          const status = date < plan.header.startDate ? 'notStarted' : 'ended';
+          return { ...base, status, daysBehind: behind, day: null };
+        });
+        return { date, tracks };
+      });
+    },
+  };
+}
+
+export type ScheduleService = ReturnType<typeof createScheduleService>;

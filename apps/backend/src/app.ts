@@ -5,6 +5,7 @@ import { silentLogger, type Logger } from './config/logger.ts';
 import { createCatalogController } from './controllers/catalogController.ts';
 import { createHealthController } from './controllers/healthController.ts';
 import { createProfileController } from './controllers/profileController.ts';
+import { createScheduleController } from './controllers/scheduleController.ts';
 import { createTrackController } from './controllers/trackController.ts';
 import { cors } from './middleware/cors.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
@@ -16,6 +17,7 @@ import { createApiRouter } from './routes/index.ts';
 import { createCatalogService } from './services/catalogService.ts';
 import { createHealthService } from './services/healthService.ts';
 import { createProfileService } from './services/profileService.ts';
+import { createScheduleService } from './services/scheduleService.ts';
 import { createTrackService } from './services/trackService.ts';
 import type { Db } from './types/db.ts';
 import { unauthorized } from './types/errors.ts';
@@ -26,6 +28,8 @@ export type AppDeps = {
   logger?: Logger;
   /** Verifies access tokens. Without one, every authenticated endpoint answers 401. */
   verifyToken?: TokenVerifier;
+  /** The current time; tests fix it to get a known "today". */
+  now?: () => Date;
 };
 
 const rejectAllTokens: TokenVerifier = () => Promise.reject(unauthorized());
@@ -36,6 +40,7 @@ export function createApp({
   corsOrigins = [],
   logger = silentLogger,
   verifyToken = rejectAllTokens,
+  now = () => new Date(),
 }: AppDeps): Express {
   const catalogRepository = createCatalogRepository(db);
   const controllers = {
@@ -44,6 +49,7 @@ export function createApp({
     ),
     health: createHealthController(createHealthService(catalogRepository, logger)),
     profile: createProfileController(createProfileService(db)),
+    schedule: createScheduleController(createScheduleService(db, now)),
     track: createTrackController(createTrackService(db, createTemplateRepository(db))),
   };
 

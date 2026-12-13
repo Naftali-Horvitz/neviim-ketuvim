@@ -1,0 +1,77 @@
+import type { LeafUnit, ScheduleKind } from '@learning-tracker/shared';
+import type { Db } from '../types/db.ts';
+
+/** What the schedule needs to know about a track. */
+export type TrackHeader = {
+  id: string;
+  title: string;
+  scheduleKind: ScheduleKind;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+const HEADER = `t.id, t.title, t.schedule_kind as "scheduleKind",
+  to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate"`;
+
+/**
+ * SQL for schedules and progress. Always called with the transaction from withUser, so RLS
+ * limits every query to the signed-in user's own tracks and progress.
+ */
+export const progressRepository = {
+  async findHeader(tx: Db, trackId: string): Promise<TrackHeader | null> {
+    const { rows } = await tx.query<TrackHeader>(
+      `select ${HEADER} from public.tracks t where t.id = $1`,
+      [trackId],
+    );
+    return rows[0] ?? null;
+  },
+
+  async findAllHeaders(tx: Db): Promise<TrackHeader[]> {
+    const { rows } = await tx.query<TrackHeader>(
+      `select ${HEADER} from public.tracks t order by t.created_at, t.id`,
+    );
+    return rows;
+  },
+
+  /**
+   * The leaves of the given tracks in learning order (item order, then tree order), with
+   * their completion. Grouped by track id.
+   */
+  async findLeaves(tx: Db, trackIds: string[]): Promise<Map<string, LeafUnit[]>> {
+    const { rows } = await tx.query<LeafUnit & { trackId: string }>(
+      `select i.track_id as "trackId", l.id::int as id, l.title_he as "titleHe",
+         l.label_he as "labelHe", p.title_he as "parentTitleHe",
+         exists (select 1 from public.progress pr
+                 where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed
+       from public.track_items i
+       join public.content_units u on u.id = i.unit_id
+       join public.content_units l
+         on l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path
+       left join public.content_units p on p.id = l.parent_id
+       where i.track_id = any($1::uuid[])
+       order by i.track_id, i.position, l.sort_path`,
+      [trackIds],
+    );
+    const byTrack = new Map<string, LeafUnit[]>(trackIds.map((id) => [id, []]));
+    for (const { trackId, ...leaf } of rows) byTrack.get(trackId)!.push(leaf);
+    return byTrack;
+  },
+
+  async mark(tx: Db, trackId: string, ownerId: string, unitIds: number[]): Promise<void> {
+    if (unitIds.length === 0) return;
+    await tx.query(
+      `insert into public.progress (track_id, owner_id, unit_id)
+       select $1, $2, unnest($3::bigint[])
+       on conflict (track_id, unit_id, round) do nothing`,
+      [trackId, ownerId, unitIds],
+    );
+  },
+
+  async unmark(tx: Db, trackId: string, unitIds: number[]): Promise<void> {
+    if (unitIds.length === 0) return;
+    await tx.query(
+      `delete from public.progress where track_id = $1 and round = 1 and unit_id = any($2::bigint[])`,
+      [trackId, unitIds],
+    );
+  },
+};

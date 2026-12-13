@@ -2,18 +2,20 @@ import express, { Router, type RequestHandler } from 'express';
 import type { createCatalogController } from '../controllers/catalogController.ts';
 import type { createHealthController } from '../controllers/healthController.ts';
 import type { createProfileController } from '../controllers/profileController.ts';
+import type { createScheduleController } from '../controllers/scheduleController.ts';
 import type { createTrackController } from '../controllers/trackController.ts';
 
 type Controllers = {
   catalog: ReturnType<typeof createCatalogController>;
   health: ReturnType<typeof createHealthController>;
   profile: ReturnType<typeof createProfileController>;
+  schedule: ReturnType<typeof createScheduleController>;
   track: ReturnType<typeof createTrackController>;
 };
 
 /** All REST routes, mounted under /api. */
 export function createApiRouter(
-  { catalog, health, profile, track }: Controllers,
+  { catalog, health, profile, schedule, track }: Controllers,
   auth: RequestHandler,
 ): Router {
   const router = Router();
@@ -35,6 +37,12 @@ export function createApiRouter(
   router.get('/tracks/:trackId', auth, track.get);
   router.patch('/tracks/:trackId', auth, json, track.update);
   router.delete('/tracks/:trackId', auth, track.remove);
+  router.get('/today', auth, schedule.getToday);
+  router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);
+  router.put('/tracks/:trackId/days/:date', auth, schedule.markDay);
+  router.delete('/tracks/:trackId/days/:date', auth, schedule.unmarkDay);
+  router.put('/tracks/:trackId/progress/:unitId', auth, schedule.markUnit);
+  router.delete('/tracks/:trackId/progress/:unitId', auth, schedule.unmarkUnit);
   // Legacy (removed in G10)
   router.get('/books', catalog.listBooks);
   router.get('/books/:bookId/chapters', catalog.listChaptersOfBook);

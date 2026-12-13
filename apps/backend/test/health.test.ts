@@ -91,7 +91,7 @@ describe('CORS', () => {
     });
     expect(res.status).toBe(204);
     expect(res.headers.get('access-control-allow-methods')).toBe(
-      'GET, POST, PATCH, DELETE, OPTIONS',
+      'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     );
     expect(res.headers.get('access-control-allow-headers')).toBe('Authorization, Content-Type');
   });

@@ -63,3 +63,15 @@ export function annualRange(hebrewYear: number): { startDate: string; endDate: s
     endDate: addDays(roshHashanah(hebrewYear + 1), -1),
   };
 }
+
+const JERUSALEM = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jerusalem',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The civil date in Israel at the moment `now` (D16: days change at midnight, Asia/Jerusalem). */
+export function jerusalemDate(now: Date): string {
+  return JERUSALEM.format(now);
+}
