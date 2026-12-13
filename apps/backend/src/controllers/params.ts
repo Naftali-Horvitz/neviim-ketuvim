@@ -9,3 +9,11 @@ export function parsePositiveInt(value: string | undefined, name: string): numbe
   }
   return Number(value);
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Parses a route parameter that must be a UUID; returns it in lower case. */
+export function parseUuid(value: string | undefined, name: string): string {
+  if (value === undefined || !UUID.test(value)) throw badRequest(`${name} must be a UUID`);
+  return value.toLowerCase();
+}

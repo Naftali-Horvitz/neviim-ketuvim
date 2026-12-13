@@ -1,0 +1,110 @@
+import type { ScheduleKind, TrackUnit } from '@learning-tracker/shared';
+import type { Db } from '../types/db.ts';
+import { LEAF_COUNT } from './contentRepository.ts';
+import { TRACK_UNIT_JSON } from './templateRepository.ts';
+
+/** A track row as stored; the service turns it into the API shape. */
+export type TrackRow = {
+  id: string;
+  title: string;
+  templateKey: string | null;
+  scheduleKind: ScheduleKind;
+  startDate: string | null;
+  endDate: string | null;
+  leafCount: number;
+  createdAt: string;
+};
+
+export type NewTrack = {
+  ownerId: string;
+  title: string;
+  templateId: number | null;
+  scheduleKind: ScheduleKind;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+/** A unit as needed to check a track's content: its position in the tree. */
+export type UnitPlacement = { id: number; rootId: number; sortPath: number[] };
+
+const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind as "scheduleKind",
+  to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate",
+  (select coalesce(sum(${LEAF_COUNT}), 0)::int
+     from public.track_items i join public.content_units u on u.id = i.unit_id
+     where i.track_id = t.id) as "leafCount",
+  to_char(t.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`;
+
+const FROM = `from public.tracks t left join public.track_templates tt on tt.id = t.template_id`;
+
+/**
+ * SQL for tracks. Always called with the transaction from withUser, so RLS
+ * limits every query to the signed-in user's own tracks.
+ */
+export const trackRepository = {
+  async findAll(tx: Db): Promise<TrackRow[]> {
+    const { rows } = await tx.query<TrackRow>(
+      `select ${COLUMNS} ${FROM} order by t.created_at, t.id`,
+    );
+    return rows;
+  },
+
+  async findById(tx: Db, id: string): Promise<(TrackRow & { units: TrackUnit[] }) | null> {
+    const { rows } = await tx.query<TrackRow & { units: TrackUnit[] }>(
+      `select ${COLUMNS},
+         coalesce((
+           select json_agg(${TRACK_UNIT_JSON} order by i.position)
+           from public.track_items i join public.content_units u on u.id = i.unit_id
+           where i.track_id = t.id
+         ), '[]'::json) as units
+       ${FROM} where t.id = $1`,
+      [id],
+    );
+    return rows[0] ?? null;
+  },
+
+  /** The units the user can see among `ids` (RLS hides the others). */
+  async findUnitPlacements(tx: Db, ids: number[]): Promise<UnitPlacement[]> {
+    const { rows } = await tx.query<UnitPlacement>(
+      `select u.id::int as id, u.root_id::int as "rootId", u.sort_path as "sortPath"
+       from public.content_units u where u.id = any($1::bigint[])`,
+      [ids],
+    );
+    return rows;
+  },
+
+  async insert(tx: Db, track: NewTrack, unitIds: number[]): Promise<string> {
+    const { rows } = await tx.query<{ id: string }>(
+      `insert into public.tracks (owner_id, title, template_id, schedule_kind, start_date, end_date)
+       values ($1, $2, $3, $4, $5, $6) returning id`,
+      [
+        track.ownerId,
+        track.title,
+        track.templateId,
+        track.scheduleKind,
+        track.startDate,
+        track.endDate,
+      ],
+    );
+    const id = rows[0]!.id;
+    await tx.query(
+      `insert into public.track_items (track_id, owner_id, unit_id, position)
+       select $1, $2, unit_id, position::int
+       from unnest($3::bigint[]) with ordinality as x(unit_id, position)`,
+      [id, track.ownerId, unitIds],
+    );
+    return id;
+  },
+
+  async rename(tx: Db, id: string, title: string): Promise<boolean> {
+    const { rows } = await tx.query(
+      `update public.tracks set title = $2, updated_at = now() where id = $1 returning id`,
+      [id, title],
+    );
+    return rows.length > 0;
+  },
+
+  async delete(tx: Db, id: string): Promise<boolean> {
+    const { rows } = await tx.query(`delete from public.tracks where id = $1 returning id`, [id]);
+    return rows.length > 0;
+  },
+};

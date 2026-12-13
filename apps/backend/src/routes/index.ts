@@ -2,29 +2,39 @@ import express, { Router, type RequestHandler } from 'express';
 import type { createCatalogController } from '../controllers/catalogController.ts';
 import type { createHealthController } from '../controllers/healthController.ts';
 import type { createProfileController } from '../controllers/profileController.ts';
+import type { createTrackController } from '../controllers/trackController.ts';
 
 type Controllers = {
   catalog: ReturnType<typeof createCatalogController>;
   health: ReturnType<typeof createHealthController>;
   profile: ReturnType<typeof createProfileController>;
+  track: ReturnType<typeof createTrackController>;
 };
 
 /** All REST routes, mounted under /api. */
 export function createApiRouter(
-  { catalog, health, profile }: Controllers,
+  { catalog, health, profile, track }: Controllers,
   auth: RequestHandler,
 ): Router {
   const router = Router();
   // Bodies are parsed only after authentication, and only where an endpoint needs one.
   const json = express.json({ limit: '10kb' });
+  // A track may list up to 1000 unit ids.
+  const largeJson = express.json({ limit: '64kb' });
   router.get('/health', health.getHealth);
   router.get('/catalog/collections', catalog.listCollections);
   router.get('/catalog/units/:unitId', catalog.getUnit);
   router.get('/catalog/units/:unitId/children', catalog.listChildren);
   router.get('/catalog/stats', catalog.getStats);
+  router.get('/catalog/templates', track.listTemplates);
   // Signed-in user
   router.get('/me', auth, profile.getMe);
   router.patch('/me', auth, json, profile.updateMe);
+  router.get('/tracks', auth, track.list);
+  router.post('/tracks', auth, largeJson, track.create);
+  router.get('/tracks/:trackId', auth, track.get);
+  router.patch('/tracks/:trackId', auth, json, track.update);
+  router.delete('/tracks/:trackId', auth, track.remove);
   // Legacy (removed in G10)
   router.get('/books', catalog.listBooks);
   router.get('/books/:bookId/chapters', catalog.listChaptersOfBook);

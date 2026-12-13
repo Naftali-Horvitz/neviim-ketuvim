@@ -1,0 +1,59 @@
+/** Tracks and templates: a user's learning plans and the predefined plans in the catalog. */
+import type { ContentUnitRef } from './content.ts';
+
+/**
+ * How a track's units are spread over days.
+ * - `annual`: 1 Tishrei of a Hebrew year until 29 Elul of that year.
+ * - `custom`: from a start date until an end date (both inclusive).
+ * - `none`: content only, no dates.
+ */
+export type ScheduleKind = 'none' | 'annual' | 'custom';
+
+/** Dates are ISO `YYYY-MM-DD` civil dates (Asia/Jerusalem). */
+export type Schedule =
+  | { kind: 'none' }
+  | { kind: 'annual'; startDate: string; endDate: string }
+  | { kind: 'custom'; startDate: string; endDate: string };
+
+/** Schedule as sent when creating a track; the server computes the dates of an annual plan. */
+export type ScheduleInput =
+  | { kind: 'none' }
+  | { kind: 'annual'; hebrewYear: number }
+  | { kind: 'custom'; startDate: string; endDate: string };
+
+/** A catalog unit inside a track or template, with the number of leaves below it. */
+export type TrackUnit = ContentUnitRef & { labelHe: string | null; leafCount: number };
+
+export type TrackTemplate = {
+  id: number;
+  /** Stable key, e.g. `tanakh.annual`. */
+  catalogKey: string;
+  titleHe: string;
+  descriptionHe: string | null;
+  scheduleKind: ScheduleKind | 'fixed_cycle';
+  units: TrackUnit[];
+  /** Total number of leaves (the units that are marked as learned), e.g. 929. */
+  leafCount: number;
+};
+
+/** A track in the user's list. */
+export type TrackSummary = {
+  id: string;
+  title: string;
+  /** Key of the template the track was created from, if any. */
+  templateKey: string | null;
+  schedule: Schedule;
+  leafCount: number;
+  createdAt: string;
+};
+
+/** A track with its content, in learning order. */
+export type Track = TrackSummary & { units: TrackUnit[] };
+
+/** `POST /api/tracks`: from a template, or from units chosen in the catalog. */
+export type TrackCreate =
+  | { title: string; templateKey: string; schedule: ScheduleInput }
+  | { title: string; unitIds: number[]; schedule: ScheduleInput };
+
+/** `PATCH /api/tracks/:trackId`. */
+export type TrackUpdate = { title: string };

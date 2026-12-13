@@ -19,3 +19,4 @@ export const unauthorized = (message = 'Authentication required') =>
 export const serviceUnavailable = (message: string) =>
   new HttpError(503, 'SERVICE_UNAVAILABLE', message);
 export const notFound = (message: string) => new HttpError(404, 'NOT_FOUND', message);
+export const conflict = (message: string) => new HttpError(409, 'CONFLICT', message);

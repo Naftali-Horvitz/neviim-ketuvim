@@ -14,7 +14,7 @@ import type { Db } from '../types/db.ts';
  */
 
 // Leaves of a unit's subtree share its root and start with its sort_path.
-const LEAF_COUNT = `(select count(*)::int from public.content_units l
+export const LEAF_COUNT = `(select count(*)::int from public.content_units l
   where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
 
 const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
