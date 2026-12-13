@@ -22,6 +22,17 @@ const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
   u.title_he as "titleHe", u.label_he as "labelHe", u.number, u.position, u.depth::int as depth,
   u.is_leaf as "isLeaf", ${LEAF_COUNT} as "leafCount", u.sefaria_ref as "sefariaRef"`;
 
+// The unit's ancestors (alias `u`), collection first, as JSON.
+const ANCESTORS = `coalesce((
+    select json_agg(json_build_object(
+             'id', a.id, 'catalogKey', a.catalog_key,
+             'unitType', a.unit_type, 'titleHe', a.title_he)
+           order by a.depth)
+    from public.content_units a
+    where a.root_id = u.root_id and a.depth < u.depth
+      and a.sort_path = u.sort_path[1:a.depth + 1]
+  ), '[]'::json) as ancestors`;
+
 /** All SQL for the read-only content tree (shared catalog only). */
 export function createContentRepository(db: Db) {
   return {
@@ -39,20 +50,30 @@ export function createContentRepository(db: Db) {
     async findUnitById(id: number): Promise<ContentUnitWithAncestors | null> {
       const { rows } = await db.query<ContentUnitWithAncestors>(
         `select ${UNIT_COLUMNS},
-           coalesce((
-             select json_agg(json_build_object(
-                      'id', a.id, 'catalogKey', a.catalog_key,
-                      'unitType', a.unit_type, 'titleHe', a.title_he)
-                    order by a.depth)
-             from public.content_units a
-             where a.root_id = u.root_id and a.depth < u.depth
-               and a.sort_path = u.sort_path[1:a.depth + 1]
-           ), '[]'::json) as ancestors
+           ${ANCESTORS}
          from public.content_units u
          where u.id = $1 and u.owner_id is null`,
         [id],
       );
       return rows[0] ?? null;
+    },
+
+    /**
+     * Shared units that are not leaves (collections, sections, books, …) whose title contains
+     * `text`, shallowest first, then in catalog order.
+     */
+    async search(text: string, limit: number): Promise<ContentUnitWithAncestors[]> {
+      const { rows } = await db.query<ContentUnitWithAncestors>(
+        `select ${UNIT_COLUMNS}, ${ANCESTORS}
+         from public.content_units u
+         where u.owner_id is null and not u.is_leaf
+           and u.title_he ilike $1
+         order by u.depth, u.root_id, u.sort_path
+         limit $2`,
+        // Wildcards typed by the user are matched literally (backslash is LIKE's escape).
+        [`%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`, limit],
+      );
+      return rows;
     },
 
     /** Children of a shared unit, in order. */

@@ -29,6 +29,7 @@ export function createApiRouter(
   router.get('/catalog/units/:unitId/children', catalog.listChildren);
   router.get('/catalog/stats', catalog.getStats);
   router.get('/catalog/templates', track.listTemplates);
+  router.get('/catalog/search', catalog.search);
   // Signed-in user
   router.get('/me', auth, profile.getMe);
   router.patch('/me', auth, json, profile.updateMe);

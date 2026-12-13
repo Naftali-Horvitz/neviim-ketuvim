@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import type { ApiSuccess } from '@learning-tracker/shared';
-import type { CatalogService } from '../services/catalogService.ts';
+import { parseSearchText, type CatalogService } from '../services/catalogService.ts';
 import { parsePositiveInt } from './params.ts';
 
 const send = <T>(res: Response, data: T) => res.json({ data } satisfies ApiSuccess<T>);
@@ -31,6 +31,10 @@ export function createCatalogController(service: CatalogService) {
     async getChapterBySequence(req: Request<{ sequence: string }>, res: Response) {
       const sequence = parsePositiveInt(req.params.sequence, 'sequence');
       send(res, await service.getChapterBySequence(sequence));
+    },
+
+    async search(req: Request, res: Response) {
+      send(res, await service.search(parseSearchText(req.query.q)));
     },
 
     async getStats(_req: Request, res: Response) {

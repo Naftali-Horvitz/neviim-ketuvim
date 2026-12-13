@@ -8,9 +8,22 @@ import type {
 } from '@learning-tracker/shared';
 import type { CatalogRepository } from '../repositories/catalogRepository.ts';
 import type { ContentRepository } from '../repositories/contentRepository.ts';
-import { notFound } from '../types/errors.ts';
+import { badRequest, notFound } from '../types/errors.ts';
 
 /** Catalog business logic. The database is the single source of truth. */
+export const SEARCH_LIMIT = 20;
+export const SEARCH_TEXT_MAX = 50;
+
+/** Validates the `q` of `GET /api/catalog/search`: a string, 1–50 characters after trimming. */
+export function parseSearchText(value: unknown): string {
+  if (typeof value !== 'string') throw badRequest('q is required');
+  const text = value.trim();
+  if (text.length < 1 || [...text].length > SEARCH_TEXT_MAX) {
+    throw badRequest(`q must be 1-${SEARCH_TEXT_MAX} characters`);
+  }
+  return text;
+}
+
 export function createCatalogService(repo: CatalogRepository, content: ContentRepository) {
   return {
     // ---- Content tree (generic catalog) ----
@@ -29,6 +42,11 @@ export function createCatalogService(repo: CatalogRepository, content: ContentRe
       const unit = await content.findUnitById(id);
       if (!unit) throw notFound(`Unit ${id} not found`);
       return content.findChildren(id);
+    },
+
+    /** Shared units (not leaves) whose title contains `text`, at most SEARCH_LIMIT. */
+    search(text: string): Promise<ContentUnitWithAncestors[]> {
+      return content.search(text, SEARCH_LIMIT);
     },
 
     async getStats(): Promise<CatalogStats> {
