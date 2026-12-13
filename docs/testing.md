@@ -40,13 +40,16 @@ Supabase-like access tokens with a locally generated ES256 key and returns a mat
 
 ## Frontend (`apps/frontend/src`)
 
-`lib/api/client.test.ts` — API client with a stubbed `fetch`.
+- `lib/api/client.test.ts` — API client with a stubbed `fetch`.
+- `lib/dates.test.ts` — Hebrew / Gregorian date formatting.
+- `app/AppRoutes.test.tsx` — routes per session state, rendered with `react-dom/server` and a
+  `MemoryRouter` (no DOM library needed).
 
 ## Not covered automatically
 
 - The `pg` driver's network connection to a real Supabase project (TLS, pooler). Verified manually
   with `npm run db:setup` and the curl commands in [api.md](api.md).
-- UI rendering (no component tests yet).
+- Interaction in the browser (clicks, sign-in flow): checked manually.
 
 ## Writing tests
 

@@ -25,17 +25,18 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 
 ## Feature log
 
-| Feature | Summary                                                                                                                                                                |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                                                                 |
-| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                        |
-| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                      |
-| G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests   |
-| G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                          |
-| G3      | Sign-in with Google (Supabase Auth): `profiles` + sign-up trigger, backend token verification (JWKS), `withUser` (RLS), `GET`/`PATCH /api/me`, sign-in in the frontend |
-| G4      | Tracks and templates: `tracks`, `track_items`, `track_templates` (Tanakh in a year, Nevi'im and Ketuvim in a year), `GET /api/catalog/templates`, `/api/tracks` CRUD   |
-| G5      | Progress per track (`progress`), schedule engine (even spread, extra units first), daily board, mark a day or a unit, days behind, `GET /api/today`                    |
-| G6      | Statistics (`GET /api/stats`: learning days, completed / partial / skipped days, calendar, per track) and catalog search (`GET /api/catalog/search`)                   |
+| Feature | Summary                                                                                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Project foundation: React/Vite app, design tokens, RTL, initial screen                                                                                                                                      |
+| F2      | Full-stack monorepo, Express backend, catalog database (34 books, 742 chapters)                                                                                                                             |
+| G0      | Direction change to a generic learning tracker: design, product renamed to מעקב לימודי, packages renamed to `@learning-tracker/*`                                                                           |
+| G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests                                        |
+| G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                                                               |
+| G3      | Sign-in with Google (Supabase Auth): `profiles` + sign-up trigger, backend token verification (JWKS), `withUser` (RLS), `GET`/`PATCH /api/me`, sign-in in the frontend                                      |
+| G4      | Tracks and templates: `tracks`, `track_items`, `track_templates` (Tanakh in a year, Nevi'im and Ketuvim in a year), `GET /api/catalog/templates`, `/api/tracks` CRUD                                        |
+| G5      | Progress per track (`progress`), schedule engine (even spread, extra units first), daily board, mark a day or a unit, days behind, `GET /api/today`                                                         |
+| G6      | Statistics (`GET /api/stats`: learning days, completed / partial / skipped days, calendar, per track) and catalog search (`GET /api/catalog/search`)                                                        |
+| G7      | UI foundation: new design tokens (light + dark), Heebo, routing (react-router), app shell (5 tabs / side menu), landing page and sign-in sheet, shared components and states, `useApiData`, full API client |
 
 ## Adding a new area
 
