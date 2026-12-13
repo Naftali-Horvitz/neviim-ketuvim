@@ -35,6 +35,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G3      | Sign-in with Google (Supabase Auth): `profiles` + sign-up trigger, backend token verification (JWKS), `withUser` (RLS), `GET`/`PATCH /api/me`, sign-in in the frontend |
 | G4      | Tracks and templates: `tracks`, `track_items`, `track_templates` (Tanakh in a year, Nevi'im and Ketuvim in a year), `GET /api/catalog/templates`, `/api/tracks` CRUD   |
 | G5      | Progress per track (`progress`), schedule engine (even spread, extra units first), daily board, mark a day or a unit, days behind, `GET /api/today`                    |
+| G6      | Statistics (`GET /api/stats`: learning days, completed / partial / skipped days, calendar, per track) and catalog search (`GET /api/catalog/search`)                   |
 
 ## Adding a new area
 

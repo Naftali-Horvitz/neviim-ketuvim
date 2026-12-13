@@ -161,6 +161,14 @@ Exactly one field, `displayName`: a string, trimmed, 1–80 characters. Returns 
 `400` for invalid JSON, a missing/blank/long name, a non-string or any other field; `413` for an
 oversized body; `401` as above (checked before the body is read).
 
+## `GET /api/catalog/search?q=`
+
+**public** — shared units that are not leaves (collections, sections, books, …) whose Hebrew title
+contains `q`: shallowest first, then in catalog order, at most 20. Each result is a unit with its
+`ancestors` (as in `GET /api/catalog/units/:unitId`), e.g. `q=תהילים` → the book תהילים with
+ancestors תנ״ך › כתובים. `q` is trimmed and must be 1–50 characters (`400` otherwise); `%` and `_`
+match literally.
+
 ## `GET /api/catalog/templates`
 
 **public** — predefined tracks, in catalog order.
@@ -349,6 +357,47 @@ Marks / unmarks one unit (also in a track without a schedule). Idempotent. `204`
 is not a unit of the track.
 
 Progress belongs to the track: the same chapter in two tracks is marked separately.
+
+## `GET /api/stats?trackId=&from=&to=`
+
+**auth** — statistics over all the user's tracks, or one track (`trackId`, a UUID; `404` when it is
+not the user's). The calendar covers `from`–`to` (default: the 35 days ending today; at most 400).
+
+```json
+{
+  "data": {
+    "today": "2026-12-03",
+    "trackId": null,
+    "leafCount": 1079,
+    "completedCount": 309,
+    "activeDays": 83,
+    "completedDays": 80,
+    "partialDays": 2,
+    "skippedDays": 0,
+    "tracks": [
+      {
+        "id": "5b0c…",
+        "title": "תנ״ך בשנה",
+        "leafCount": 929,
+        "completedCount": 243,
+        "daysBehind": 2
+      }
+    ],
+    "calendar": [
+      { "date": "2026-12-01", "status": "partial", "scheduledCount": 6, "completedCount": 3 }
+    ]
+  }
+}
+```
+
+- `activeDays`: dates (in Israel) on which the user marked something — from the time of marking,
+  so marking many past days at once counts as one day. History before marking is not invented.
+- For each scheduled date up to today, over the tracks in scope: `completedDays` — everything
+  scheduled was learned; `partialDays` — part of it; `skippedDays` — a past date with nothing
+  learned. A skipped day is never counted as a learned day.
+- `calendar[].status`: `done`, `partial`, `skipped`, `today`, `upcoming` or `rest` (nothing
+  scheduled).
+- `tracks[].daysBehind`: past days of the track that are not fully learned.
 
 ## Legacy: `GET /api/books`
 

@@ -12,7 +12,7 @@ src/
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
 ├── services/        Business logic: catalogService, profileService, trackService, scheduleService,
-│                    healthService, validateCatalog, scheduleEngine (pure: spread units over days,
+│                    statsService, healthService, validateCatalog, scheduleEngine (pure: spread units over days,
 │                    days behind), hebrewCalendar (1 Tishrei, annual ranges, Israel date, ISO dates)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
 │                    profileRepository, trackRepository, templateRepository, progressRepository,
