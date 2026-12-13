@@ -31,6 +31,7 @@ describe('hebrewCalendar', () => {
   it('accepts only real ISO dates', () => {
     expect(isIsoDate('2026-12-03')).toBe(true);
     expect(isIsoDate('2026-02-30')).toBe(false);
+    expect(isIsoDate('2026-13-01')).toBe(false);
     expect(isIsoDate('2026-2-3')).toBe(false);
     expect(isIsoDate(20261203)).toBe(false);
   });

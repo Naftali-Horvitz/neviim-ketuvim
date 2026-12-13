@@ -34,9 +34,9 @@ export function daysBetween(from: string, to: string): number {
 
 /** True for a real calendar date written as `YYYY-MM-DD`. */
 export function isIsoDate(value: unknown): value is string {
-  return (
-    typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && toIso(toDate(value)) === value
-  );
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const date = toDate(value);
+  return !Number.isNaN(date.getTime()) && toIso(date) === value;
 }
 
 function hebrewParts(iso: string) {
