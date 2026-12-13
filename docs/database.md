@@ -99,6 +99,40 @@ Created by the trigger `on_auth_user_created` (after insert on `auth.users`), ca
 `search_path = ''`, only inserts the new user's own row, and is not executable by API roles. The
 migration also creates profiles for users who signed up before it. See [auth.md](auth.md).
 
+## Tracks (G4)
+
+Migration `20261213000000_create_tracks.sql`, seed `seeds/20_track_templates.sql`, verification
+`tests/verify_tracks.sql`.
+
+### `track_templates`, `track_template_items`
+
+Predefined tracks in the shared catalog: `catalog_key` (stable, e.g. `tanakh.annual`), Hebrew title
+and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `cycle_start`) and
+`position`. Items are catalog units in order. Seeded: **תנ״ך בשנה** (`tanakh`, 929 chapters) and
+**נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters).
+
+### `tracks`
+
+| Column          | Type          | Notes                                       |
+| --------------- | ------------- | ------------------------------------------- |
+| `id`            | `uuid` PK     | Random (appears in URLs)                    |
+| `owner_id`      | `uuid`        | → `auth.users`, `on delete cascade`         |
+| `title`         | `text`        | 1–120 characters                            |
+| `template_id`   | `bigint`      | → `track_templates`, `on delete set null`   |
+| `schedule_kind` | `text`        | `none`, `annual`, `custom`                  |
+| `start_date`    | `date`        | First study day; null only for `none`       |
+| `end_date`      | `date`        | Last study day (inclusive); `>= start_date` |
+| `created_at`    | `timestamptz` |                                             |
+| `updated_at`    | `timestamptz` |                                             |
+
+### `track_items`
+
+The content of a track in learning order: `(track_id, owner_id, unit_id, position)`, primary key
+`(track_id, unit_id)`, unique `(track_id, position)`. A unit may be of any level; a range of
+chapters is one item per chapter. The composite foreign key `(track_id, owner_id)` guarantees the
+denormalized `owner_id` matches the track. "No unit inside another unit of the same track" is
+checked by the backend service (409). Different tracks may share units: progress (G5) is per track.
+
 ## Legacy catalog
 
 ### `books`
@@ -135,6 +169,10 @@ migration also creates profiles for users who signed up before it. See [auth.md]
   content come in a later phase; the catalog changes only through migrations and seeds.
 - `profiles`: `authenticated` reads its own row and may update only `display_name` of its own row
   (`using` + `with check`); no insert/delete; `anon` has no access.
+- `track_templates`, `track_template_items`: `SELECT` for everyone; no writes.
+- `tracks`, `track_items`: `authenticated` only, own rows only (`owner_id = auth.uid()`);
+  `tracks` allows insert/delete and update of `title`/`updated_at` only; `track_items` allows
+  insert (the unit must be visible to the user) and delete; `anon` has no access.
 - Trigger functions use `set search_path = ''` and are not executable by `public`.
 - The backend connects with a privileged role that bypasses RLS; queries on user data run through
   `withUser` so RLS applies ([auth.md](auth.md#running-queries-as-the-user-withuser)).

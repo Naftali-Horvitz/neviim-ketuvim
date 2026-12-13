@@ -15,8 +15,8 @@ Browser ──▶ Frontend (React, Vite) ──/api──▶ Backend (Express) �
 ## Direction
 
 The product is being generalized into **מעקב לימודי**, a multi-user learning tracker: a generic
-content tree (`content_units`), trackers, per-tracker progress, Google sign-in and RLS-enforced user
-data. The layers below stay the same. Details and phases:
+content tree (`content_units`), a list of tracks per user, per-track progress, Google sign-in and
+RLS-enforced user data. The layers below stay the same. Details and phases:
 [design/generic-learning-tracker.md](design/generic-learning-tracker.md).
 
 ## Monorepo layout

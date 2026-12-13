@@ -11,12 +11,14 @@ src/
 ├── auth/            verifyToken (JWKS), requireAuth middleware, withUser (RLS) — see auth.md
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
-├── services/        Business logic: catalogService, profileService, healthService, validateCatalog
+├── services/        Business logic: catalogService, profileService, trackService, healthService,
+│                    validateCatalog, hebrewCalendar (1 Tishrei, annual ranges, ISO date math)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    profileRepository, catalogRepository (legacy books/chapters)
+│                    profileRepository, trackRepository, templateRepository,
+│                    catalogRepository (legacy books/chapters)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
-└── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, unauthorized, notFound, …)
+└── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, unauthorized, notFound, conflict, …)
 scripts/
 ├── db-setup.ts      CLI for `npm run db:setup`
 └── dbSetup.ts       Migration/seed runner (see database.md)

@@ -33,6 +33,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G1      | Generic content tree (`unit_types`, `content_units`) with tree triggers and RLS; full Tanakh seeded (39 books, 929 chapters); local Supabase emulation for RLS tests   |
 | G2      | Generic catalog API: collections, unit with breadcrumbs, children; per-collection stats; shared content types                                                          |
 | G3      | Sign-in with Google (Supabase Auth): `profiles` + sign-up trigger, backend token verification (JWKS), `withUser` (RLS), `GET`/`PATCH /api/me`, sign-in in the frontend |
+| G4      | Tracks and templates: `tracks`, `track_items`, `track_templates` (Tanakh in a year, Nevi'im and Ketuvim in a year), `GET /api/catalog/templates`, `/api/tracks` CRUD   |
 
 ## Adding a new area
 

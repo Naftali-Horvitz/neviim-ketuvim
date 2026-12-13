@@ -161,6 +161,120 @@ Exactly one field, `displayName`: a string, trimmed, 1–80 characters. Returns 
 `400` for invalid JSON, a missing/blank/long name, a non-string or any other field; `413` for an
 oversized body; `401` as above (checked before the body is read).
 
+## `GET /api/catalog/templates`
+
+**public** — predefined tracks, in catalog order.
+
+```json
+{
+  "data": [
+    {
+      "id": 2,
+      "catalogKey": "tanakh.neviim-ketuvim.annual",
+      "titleHe": "נביאים וכתובים בשנה",
+      "descriptionHe": "נביאים וכתובים, מא׳ בתשרי עד כ״ט באלול",
+      "scheduleKind": "annual",
+      "units": [
+        {
+          "id": 3,
+          "catalogKey": "tanakh.neviim",
+          "unitType": "section",
+          "titleHe": "נביאים",
+          "labelHe": null,
+          "leafCount": 380
+        },
+        {
+          "id": 4,
+          "catalogKey": "tanakh.ketuvim",
+          "unitType": "section",
+          "titleHe": "כתובים",
+          "labelHe": null,
+          "leafCount": 362
+        }
+      ],
+      "leafCount": 742
+    }
+  ]
+}
+```
+
+## Tracks
+
+**auth** — the signed-in user's tracks. Responses are never cached. Another user's track answers
+`404`, exactly like a missing one. `trackId` must be a UUID (`400` otherwise).
+
+A track (`GET /api/tracks/:trackId`, and the response of `POST` and `PATCH`):
+
+```json
+{
+  "data": {
+    "id": "5b0c…",
+    "title": "תנ״ך בשנה",
+    "templateKey": "tanakh.annual",
+    "schedule": { "kind": "annual", "startDate": "2026-09-12", "endDate": "2027-10-01" },
+    "leafCount": 929,
+    "createdAt": "2026-12-13T10:00:00.000Z",
+    "units": [
+      {
+        "id": 1,
+        "catalogKey": "tanakh",
+        "unitType": "collection",
+        "titleHe": "תנ״ך",
+        "labelHe": null,
+        "leafCount": 929
+      }
+    ]
+  }
+}
+```
+
+`schedule` is `{ "kind": "none" }`, or `annual` / `custom` with ISO `startDate` and `endDate`
+(inclusive). `units` is the content in learning order; `leafCount` is the number of units that are
+marked as learned (chapters in the Tanakh).
+
+### `GET /api/tracks`
+
+The user's tracks, oldest first, without `units`.
+
+### `POST /api/tracks`
+
+Body (at most 64 KB): a title, a schedule, and **one** source — a template or catalog units.
+
+```json
+{
+  "title": "תנ״ך בשנה",
+  "templateKey": "tanakh.annual",
+  "schedule": { "kind": "annual", "hebrewYear": 5787 }
+}
+```
+
+```json
+{
+  "title": "תהילים א׳–ע׳",
+  "unitIds": [1012, 1013, 1014],
+  "schedule": { "kind": "custom", "startDate": "2026-12-03", "endDate": "2027-01-31" }
+}
+```
+
+- `title`: trimmed, 1–120 characters.
+- `schedule`: `{ "kind": "none" }`; `{ "kind": "annual", "hebrewYear": 5787 }` (1 Tishrei – 29 Elul,
+  computed by the server); or `{ "kind": "custom", "startDate", "endDate" }` (at most 3660 days). A
+  template may be started with a custom schedule (joining mid-year and spreading from today).
+- `unitIds`: 1–1000 distinct catalog unit ids of any level, in learning order. A range of chapters
+  is sent as its chapter ids.
+
+`201` with the new track. `400` for invalid input, an unknown template or unit; `409` when one unit
+contains another (e.g. a book and one of its chapters). Different tracks may contain the same
+content.
+
+### `PATCH /api/tracks/:trackId`
+
+Exactly `{ "title": "…" }`. Returns the track.
+
+### `DELETE /api/tracks/:trackId`
+
+Deletes the track and its content. `204`.
+
 ## Legacy: `GET /api/books`
 
 All 34 books in traditional order (21 Neviim, then 13 Ketuvim).
