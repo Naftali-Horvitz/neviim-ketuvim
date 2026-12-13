@@ -3,6 +3,7 @@ import type { createCatalogController } from '../controllers/catalogController.t
 import type { createHealthController } from '../controllers/healthController.ts';
 import type { createProfileController } from '../controllers/profileController.ts';
 import type { createScheduleController } from '../controllers/scheduleController.ts';
+import type { createStatsController } from '../controllers/statsController.ts';
 import type { createTrackController } from '../controllers/trackController.ts';
 
 type Controllers = {
@@ -10,12 +11,13 @@ type Controllers = {
   health: ReturnType<typeof createHealthController>;
   profile: ReturnType<typeof createProfileController>;
   schedule: ReturnType<typeof createScheduleController>;
+  stats: ReturnType<typeof createStatsController>;
   track: ReturnType<typeof createTrackController>;
 };
 
 /** All REST routes, mounted under /api. */
 export function createApiRouter(
-  { catalog, health, profile, schedule, track }: Controllers,
+  { catalog, health, profile, schedule, stats, track }: Controllers,
   auth: RequestHandler,
 ): Router {
   const router = Router();
@@ -39,6 +41,7 @@ export function createApiRouter(
   router.patch('/tracks/:trackId', auth, json, track.update);
   router.delete('/tracks/:trackId', auth, track.remove);
   router.get('/today', auth, schedule.getToday);
+  router.get('/stats', auth, stats.getStats);
   router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);
   router.put('/tracks/:trackId/days/:date', auth, schedule.markDay);
   router.delete('/tracks/:trackId/days/:date', auth, schedule.unmarkDay);

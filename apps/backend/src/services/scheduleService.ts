@@ -25,14 +25,14 @@ export function parseOptionalDate(value: unknown, name: string): string | undefi
 }
 
 /** A track's leaves laid out on its days. */
-type Plan = {
+export type Plan = {
   header: TrackHeader & { startDate: string; endDate: string };
   leaves: LeafUnit[];
   completed: boolean[];
   days: DayPortion[];
 };
 
-function makePlan(header: TrackHeader, leaves: LeafUnit[]): Plan | null {
+export function makePlan(header: TrackHeader, leaves: LeafUnit[]): Plan | null {
   if (header.scheduleKind === 'none' || !header.startDate || !header.endDate) return null;
   const { startDate, endDate } = header;
   return {

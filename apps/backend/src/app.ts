@@ -6,6 +6,7 @@ import { createCatalogController } from './controllers/catalogController.ts';
 import { createHealthController } from './controllers/healthController.ts';
 import { createProfileController } from './controllers/profileController.ts';
 import { createScheduleController } from './controllers/scheduleController.ts';
+import { createStatsController } from './controllers/statsController.ts';
 import { createTrackController } from './controllers/trackController.ts';
 import { cors } from './middleware/cors.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
@@ -18,6 +19,7 @@ import { createCatalogService } from './services/catalogService.ts';
 import { createHealthService } from './services/healthService.ts';
 import { createProfileService } from './services/profileService.ts';
 import { createScheduleService } from './services/scheduleService.ts';
+import { createStatsService } from './services/statsService.ts';
 import { createTrackService } from './services/trackService.ts';
 import type { Db } from './types/db.ts';
 import { unauthorized } from './types/errors.ts';
@@ -50,6 +52,7 @@ export function createApp({
     health: createHealthController(createHealthService(catalogRepository, logger)),
     profile: createProfileController(createProfileService(db)),
     schedule: createScheduleController(createScheduleService(db, now)),
+    stats: createStatsController(createStatsService(db, now)),
     track: createTrackController(createTrackService(db, createTemplateRepository(db))),
   };
 

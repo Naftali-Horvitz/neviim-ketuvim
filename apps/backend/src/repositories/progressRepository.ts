@@ -75,3 +75,13 @@ export const progressRepository = {
     );
   },
 };
+
+/** Distinct dates in Israel on which progress was marked in the given tracks. */
+export async function countActiveDays(tx: Db, trackIds: string[]): Promise<number> {
+  const { rows } = await tx.query<{ n: number }>(
+    `select count(distinct (completed_at at time zone 'Asia/Jerusalem')::date)::int as n
+     from public.progress where track_id = any($1::uuid[])`,
+    [trackIds],
+  );
+  return rows[0]!.n;
+}
