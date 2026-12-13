@@ -1,0 +1,62 @@
+/**
+ * Date display. Dates from the API are ISO `YYYY-MM-DD` civil dates (Asia/Jerusalem); they are
+ * formatted as UTC midnights so the result never depends on the browser's time zone.
+ */
+
+const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+const TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
+
+/** A number 1–999 in Hebrew letters with geresh / gershayim: 1 → א׳, 15 → ט״ו, 787 → תשפ״ז. */
+export function hebrewNumeral(n: number): string {
+  if (!Number.isInteger(n) || n < 1 || n > 999) throw new RangeError(`Out of range: ${n}`);
+  const rest = n % 100;
+  const tail =
+    rest === 15 ? 'טו' : rest === 16 ? 'טז' : TENS[Math.floor(rest / 10)]! + ONES[rest % 10]!;
+  const letters = HUNDREDS[Math.floor(n / 100)]! + tail;
+  return letters.length === 1 ? `${letters}׳` : `${letters.slice(0, -1)}״${letters.slice(-1)}`;
+}
+
+const HEBREW = new Intl.DateTimeFormat('he-u-ca-hebrew', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+export type HebrewDate = {
+  /** `יום חמישי` */
+  weekday: string;
+  /** `כ״ג` */
+  day: string;
+  /** `כסלו` */
+  month: string;
+  /** `תשפ״ז` */
+  year: string;
+};
+
+export function hebrewDate(iso: string): HebrewDate {
+  const parts = HEBREW.formatToParts(toDate(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    weekday: get('weekday'),
+    day: hebrewNumeral(Number(get('day'))),
+    month: get('month'),
+    year: hebrewNumeral(Number(get('year')) % 1000),
+  };
+}
+
+/** `כ״ג בכסלו`, or `כ״ג בכסלו תשפ״ז` with the year. */
+export function formatHebrewDate(iso: string, { withYear = false } = {}): string {
+  const h = hebrewDate(iso);
+  return `${h.day} ב${h.month}${withYear ? ` ${h.year}` : ''}`;
+}
+
+/** `3.12.2026` */
+export function formatGregorianDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d}.${m}.${y}`;
+}

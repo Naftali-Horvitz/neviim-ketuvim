@@ -104,4 +104,24 @@ describe('api client', () => {
       status: 401,
     });
   });
+
+  it('sends the token, method and query of user endpoints', async () => {
+    const { fetchImpl, calls, inits } = stubFetch(200, { data: { days: [] } });
+    const api = createApiClient('', fetchImpl);
+    await api.getSchedule('tok', 'abc', { from: '2026-12-01', to: undefined });
+    await api.setDay('tok', 'abc', '2026-12-03', false);
+    await api.getStats('tok', {});
+    expect(calls).toEqual([
+      '/api/tracks/abc/schedule?from=2026-12-01',
+      '/api/tracks/abc/days/2026-12-03',
+      '/api/stats',
+    ]);
+    expect(inits.map((i) => i.method)).toEqual(['GET', 'DELETE', 'GET']);
+    expect((inits[0]!.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+  });
+
+  it('returns nothing for 204 No Content', async () => {
+    const fetchImpl: typeof fetch = async () => new Response(null, { status: 204 });
+    await expect(createApiClient('', fetchImpl).deleteTrack('tok', 'abc')).resolves.toBeUndefined();
+  });
 });

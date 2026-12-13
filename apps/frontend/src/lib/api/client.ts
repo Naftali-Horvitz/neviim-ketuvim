@@ -1,9 +1,19 @@
 import type {
   ApiErrorBody,
   CatalogStats,
+  ContentUnit,
+  ContentUnitWithAncestors,
   HealthStatus,
   Profile,
   ProfileUpdate,
+  ScheduleDay,
+  Stats,
+  Today,
+  Track,
+  TrackCreate,
+  TrackSchedule,
+  TrackSummary,
+  TrackTemplate,
 } from '@learning-tracker/shared';
 
 /** Error from the backend API (or from failing to reach it). */
@@ -35,7 +45,7 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
   const root = baseUrl.trim().replace(/\/+$/, '');
 
   type RequestOptions = {
-    method?: 'GET' | 'PATCH';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     /** Access token of the signed-in user (sent as `Authorization: Bearer`). */
     token?: string;
     body?: unknown;
@@ -62,6 +72,7 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
         'NETWORK_ERROR',
       );
     }
+    if (res.status === 204) return undefined as T;
     const json: unknown = await res.json().catch(() => undefined);
     if (!res.ok && !allowStatus.includes(res.status)) {
       if (isErrorBody(json)) throw new ApiError(json.error.message, json.error.code, res.status);
@@ -73,6 +84,12 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     return (json as { data: T }).data;
   }
 
+  const query = (params: Record<string, string | undefined>) => {
+    const entries = Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined);
+    return entries.length ? `?${new URLSearchParams(entries)}` : '';
+  };
+  const track = (id: string) => `/tracks/${encodeURIComponent(id)}`;
+
   return {
     // 503 still carries a health body ("degraded"), so it is not an error here.
     getHealth: () => request<HealthStatus>('/health', { allowStatus: [503] }),
@@ -80,6 +97,39 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     getMe: (token: string) => request<Profile>('/me', { token }),
     updateMe: (token: string, update: ProfileUpdate) =>
       request<Profile>('/me', { method: 'PATCH', token, body: update }),
+
+    // Catalog (public)
+    getCollections: () => request<ContentUnit[]>('/catalog/collections'),
+    getUnit: (id: number) => request<ContentUnitWithAncestors>(`/catalog/units/${id}`),
+    getChildren: (id: number) => request<ContentUnit[]>(`/catalog/units/${id}/children`),
+    searchCatalog: (q: string) =>
+      request<ContentUnitWithAncestors[]>(`/catalog/search${query({ q })}`),
+    getTemplates: () => request<TrackTemplate[]>('/catalog/templates'),
+
+    // Tracks, schedule and statistics (signed in)
+    getTracks: (token: string) => request<TrackSummary[]>('/tracks', { token }),
+    getTrack: (token: string, id: string) => request<Track>(track(id), { token }),
+    createTrack: (token: string, input: TrackCreate) =>
+      request<Track>('/tracks', { method: 'POST', token, body: input }),
+    renameTrack: (token: string, id: string, title: string) =>
+      request<Track>(track(id), { method: 'PATCH', token, body: { title } }),
+    deleteTrack: (token: string, id: string) =>
+      request<void>(track(id), { method: 'DELETE', token }),
+    getSchedule: (token: string, id: string, range: { from?: string; to?: string } = {}) =>
+      request<TrackSchedule>(`${track(id)}/schedule${query(range)}`, { token }),
+    setDay: (token: string, id: string, date: string, completed: boolean) =>
+      request<ScheduleDay>(`${track(id)}/days/${date}`, {
+        method: completed ? 'PUT' : 'DELETE',
+        token,
+      }),
+    setUnit: (token: string, id: string, unitId: number, completed: boolean) =>
+      request<void>(`${track(id)}/progress/${unitId}`, {
+        method: completed ? 'PUT' : 'DELETE',
+        token,
+      }),
+    getToday: (token: string) => request<Today>('/today', { token }),
+    getStats: (token: string, options: { trackId?: string; from?: string; to?: string } = {}) =>
+      request<Stats>(`/stats${query(options)}`, { token }),
   };
 }
 
