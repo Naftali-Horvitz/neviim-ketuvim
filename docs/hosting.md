@@ -1,8 +1,8 @@
 # Hosting
 
 Phase H1 of [daily-learning-and-reading.md](design/daily-learning-and-reading.md): a public HTTPS address
-for the app. **Render** was chosen, starting with the free backend. **Status: prepared, not
-deployed yet.**
+for the app. **Render** was chosen, starting with the free backend. **Status: deployed on 14 December 2026**;
+signing in on a real phone is still to be checked.
 
 ## How it is deployed
 
@@ -22,7 +22,12 @@ deployed yet.**
   `npm run db:setup` before pushing it.
 - **Free backend:** sleeps after 15 minutes without requests. The first screen then waits about a minute.
 
-### Setup (once)
+- **`render.yaml` is not synchronized automatically.** The services were created from it through the Render API,
+  not as a Blueprint. A change in that file must also be made in the Render Dashboard (or through the API).
+- **`package-lock.json` must be complete for Linux.** If the build fails with "Missing: … from lock file", run
+  `npx npm@latest install --package-lock-only` and commit the result.
+
+### Setup from scratch
 
 1. Run `npm run db:setup`, so the database matches the code.
 2. Render Dashboard → New → Blueprint → connect this GitHub repository, branch `main`.
