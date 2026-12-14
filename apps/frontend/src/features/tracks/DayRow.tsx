@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { CheckButton } from '../../components/CheckButton.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { formatGregorianDate, formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
-import { countUnits, portionTitle } from '../../lib/learning.ts';
+import { commonType, countUnits, portionTitle } from '../../lib/learning.ts';
 import { usePreferences } from '../../lib/preferences/preferences.ts';
 
 type DayRowProps = {
@@ -17,9 +17,10 @@ type DayRowProps = {
 };
 
 function statusText({ status, units, completedCount }: ScheduleDay): string {
-  if (status === 'done') return `${countUnits(units.length)} · נלמד`;
+  const amount = countUnits(units.length, commonType(units.map((u) => u.unitType)));
+  if (status === 'done') return `${amount} · נלמד`;
   if (completedCount > 0) return `נלמדו ${completedCount} מתוך ${units.length}`;
-  return countUnits(units.length) + (status === 'missed' ? ' · לא נלמד' : '');
+  return amount + (status === 'missed' ? ' · לא נלמד' : '');
 }
 
 /** A day of the board: marked as a whole, or opened to mark single chapters. */

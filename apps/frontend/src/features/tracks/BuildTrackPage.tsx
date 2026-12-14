@@ -14,7 +14,13 @@ import { loadLibrary, type ShelfGroup } from '../catalog/shelf.ts';
 import { ContentPicker } from './ContentPicker.tsx';
 import { OptionCard } from './OptionCard.tsx';
 import { PacePreview } from './PacePreview.tsx';
-import { countSelected, toSelection, toUnitIds, type Selection } from './selection.ts';
+import {
+  countSelected,
+  selectedType,
+  toSelection,
+  toUnitIds,
+  type Selection,
+} from './selection.ts';
 import { SaveError, SelectionSummary, TitleField } from './TrackForm.tsx';
 import './tracks.css';
 
@@ -24,7 +30,8 @@ const DAYS_MAX = 3660;
 /** Self-build: step 1 chooses the content, step 2 the pace. `?unit=` starts with that content. */
 export function BuildTrackPage() {
   const unitId = Number(useSearchParams()[0].get('unit'));
-  const library = useApiData('library', loadLibrary);
+  const token = useToken();
+  const library = useApiData('library', () => loadLibrary(token));
   if (library.status === 'error')
     return <ErrorState error={library.error} onRetry={library.reload} />;
   if (!library.data) return <LoadingState rows={5} />;
@@ -33,7 +40,10 @@ export function BuildTrackPage() {
 
 function BuildSteps({ library, unitId }: { library: ShelfGroup[]; unitId: number }) {
   const [selection, setSelection] = useState<Selection>(() =>
-    toSelection(library, unitId ? [{ id: unitId, parentId: null, labelHe: null }] : []),
+    toSelection(
+      library,
+      unitId ? [{ id: unitId, parentId: null, labelHe: null, leafType: null }] : [],
+    ),
   );
   const [step, setStep] = useState<'content' | 'pace'>(selection.size > 0 ? 'pace' : 'content');
   const count = countSelected(selection);
@@ -46,7 +56,7 @@ function BuildSteps({ library, unitId }: { library: ShelfGroup[]; unitId: number
       <BackHeader title="בנייה עצמית" subtitle="שלב 1 מתוך 2 · מה לומדים" backTo="/tracks/new" />
       <ContentPicker library={library} selection={selection} onChange={setSelection} />
       <div className="action-bar">
-        <SelectionSummary books={selection.size} units={count} />
+        <SelectionSummary selection={selection} />
         <button
           type="button"
           className="button button--primary"
@@ -120,7 +130,7 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
       <BackHeader title="בנייה עצמית" subtitle="שלב 2 מתוך 2 · קצב" backTo="/tracks/new" />
       <button type="button" className="notice notice--button" onClick={onBack}>
         <Icon name="book" />
-        <SelectionSummary books={selection.size} units={units} />
+        <SelectionSummary selection={selection} />
         <span className="notice__action">שינוי</span>
       </button>
       <OptionCard
@@ -185,7 +195,7 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
         </div>
       </OptionCard>
       {valid ? (
-        <PacePreview units={units} days={days} />
+        <PacePreview units={units} leafType={selectedType(selection)} days={days} />
       ) : (
         <p className="form-error" role="alert">
           בחרו בין יום אחד ל־{DAYS_MAX.toLocaleString('he-IL')} ימים.

@@ -1,0 +1,50 @@
+import type { ContentUnit, UnitProgress } from '@learning-tracker/shared';
+import { Link } from 'react-router';
+import { Icon } from '../../components/Icon.tsx';
+import { BookTile } from '../../components/Rows.tsx';
+import { api } from '../../lib/api/client.ts';
+import { useApiData } from '../../lib/api/useApiData.ts';
+import { useSession } from '../../lib/auth/session.ts';
+import { countUnits, unitNouns } from '../../lib/learning.ts';
+import './catalog.css';
+
+/** A book with its units; those learned in one of the user's tracks are marked. */
+export function BookUnits({ book, units }: { book: ContentUnit; units: ContentUnit[] }) {
+  const { token } = useSession();
+  const progress = useApiData(token ? `unit-progress:${book.id}` : null, () =>
+    api.getUnitProgress(token!, book.id),
+  );
+  const tracks: UnitProgress[] = progress.data ?? [];
+  const learned = new Set(tracks.flatMap((t) => t.completedUnitIds));
+  return (
+    <>
+      <section className="card row">
+        <BookTile />
+        <span className="row__text">
+          <span className="row__title">{book.titleHe}</span>
+          <span className="row__subtitle">{countUnits(book.leafCount, book.leafType)}</span>
+        </span>
+      </section>
+      {tracks.map((t) => (
+        <Link key={t.trackId} to={`/tracks/${t.trackId}`} className="in-track">
+          <Icon name="check" size={20} />
+          <span>
+            במסלול שלך ״{t.title}״ · {t.completedCount} מתוך {t.leafCount} נלמדו
+          </span>
+        </Link>
+      ))}
+      <h2 className="section-title">{unitNouns(book.leafType).plural}</h2>
+      <ul className="chapters">
+        {units.map((c) => (
+          <li
+            key={c.id}
+            className={learned.has(c.id) ? 'chapters__cell chapters__cell--done' : 'chapters__cell'}
+          >
+            {c.labelHe ?? c.titleHe}
+            {learned.has(c.id) && <span className="visually-hidden"> נלמד</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

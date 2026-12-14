@@ -185,9 +185,9 @@ function Task({ track, isNext, busy, onChange }: TaskProps) {
   );
 }
 
-function amount({ day }: DueTrack): string {
+function amount({ day, leafType }: DueTrack): string {
   const partly = day.completedCount > 0 && day.status !== 'done';
-  return countUnits(day.units.length) + (partly ? ` · נלמדו ${day.completedCount}` : '');
+  return countUnits(day.units.length, leafType) + (partly ? ` · נלמדו ${day.completedCount}` : '');
 }
 
 /** One line with tomorrow's portions. An extra: hidden while loading or when it fails. */

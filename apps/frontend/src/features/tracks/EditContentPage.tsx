@@ -19,7 +19,7 @@ export function EditContentPage() {
   const token = useToken();
   const id = useParams().trackId!;
   const data = useApiData(`edit:${id}`, () =>
-    Promise.all([api.getTrack(token, id), loadLibrary()]),
+    Promise.all([api.getTrack(token, id), loadLibrary(token)]),
   );
   if (data.error instanceof ApiError && [400, 404].includes(data.error.status ?? 0)) {
     return <NotFoundPage />;
@@ -47,13 +47,11 @@ function EditForm({ track, library }: { track: Track; library: ShelfGroup[] }) {
   return (
     <div className="page page--narrow">
       <BackHeader title="עריכת ספרים" subtitle={track.title} backTo={`/tracks/${track.id}`} />
-      <p className="hint">
-        הלימוד יחולק מחדש על ימי המסלול. מה שכבר סומן יישמר, חוץ מפרקים שתסירו.
-      </p>
+      <p className="hint">הלימוד יחולק מחדש על ימי המסלול. מה שכבר סומן יישמר, חוץ ממה שתסירו.</p>
       <ContentPicker library={library} selection={selection} onChange={setSelection} />
       {save.failed && <SaveError />}
       <div className="action-bar">
-        <SelectionSummary books={selection.size} units={count} />
+        <SelectionSummary selection={selection} />
         <button
           type="button"
           className="button button--primary"

@@ -81,7 +81,11 @@ function rangeText({ startDate, endDate }: TrackSchedule): string {
   return `${formatHebrewDate(startDate, { withYear: !sameYear })} – ${formatHebrewDate(endDate, { withYear: true })}`;
 }
 
-function ProgressTile({ track }: { track: Pick<Track, 'leafCount' | 'completedCount'> }) {
+function ProgressTile({
+  track,
+}: {
+  track: Pick<Track, 'leafCount' | 'leafType' | 'completedCount'>;
+}) {
   const pct = percent(track.completedCount, track.leafCount);
   return (
     <div className="card tile">
@@ -89,7 +93,8 @@ function ProgressTile({ track }: { track: Pick<Track, 'leafCount' | 'completedCo
       <span className="tile__value">{pct}%</span>
       <ProgressBar value={pct} label="התקדמות במסלול" />
       <span className="tile__label">
-        {track.completedCount.toLocaleString('he-IL')} מתוך {countUnits(track.leafCount)}
+        {track.completedCount.toLocaleString('he-IL')} מתוך{' '}
+        {countUnits(track.leafCount, track.leafType)}
       </span>
     </div>
   );
@@ -214,6 +219,7 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
         {through && (
           <ThroughConfirm
             days={days}
+            leafType={schedule.leafType}
             through={through}
             onCancel={() => setThrough(null)}
             onConfirm={() => {
@@ -229,12 +235,13 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
 
 type ThroughConfirmProps = {
   days: ScheduleDay[];
+  leafType: string | null;
   through: ScheduleDay;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-function ThroughConfirm({ days, through, onCancel, onConfirm }: ThroughConfirmProps) {
+function ThroughConfirm({ days, leafType, through, onCancel, onConfirm }: ThroughConfirmProps) {
   const open = days
     .filter((d) => d.date <= through.date)
     .reduce((sum, d) => sum + d.units.length - d.completedCount, 0);
@@ -242,8 +249,8 @@ function ThroughConfirm({ days, through, onCancel, onConfirm }: ThroughConfirmPr
     <>
       <h2 className="sheet__title">למדתם הכול עד כאן?</h2>
       <p className="sheet__text">
-        יסומנו כנלמדו {countUnits(open)}, מתחילת המסלול ועד {portionTitle(through.units)} (
-        {formatHebrewDate(through.date)}).
+        יסומנו כנלמדו {countUnits(open, leafType)}, מתחילת המסלול ועד {portionTitle(through.units)}{' '}
+        ({formatHebrewDate(through.date)}).
         <br />
         אין ביטול לכל הסימונים יחד, רק יום אחר יום.
       </p>

@@ -3,6 +3,9 @@ import type {
   CatalogStats,
   ContentUnit,
   ContentUnitWithAncestors,
+  CustomBook,
+  CustomBookCreate,
+  CustomBookUpdate,
   HealthStatus,
   Profile,
   ProfileUpdate,
@@ -106,6 +109,18 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     searchCatalog: (q: string) =>
       request<ContentUnitWithAncestors[]>(`/catalog/search${query({ q })}`),
     getTemplates: () => request<TrackTemplate[]>('/catalog/templates'),
+
+    // The user's own books (signed in)
+    getMyBooks: (token: string) => request<CustomBook[]>('/my-books', { token }),
+    getMyBook: (token: string, id: number) => request<CustomBook>(`/my-books/${id}`, { token }),
+    getMyBookUnits: (token: string, id: number) =>
+      request<ContentUnit[]>(`/my-books/${id}/units`, { token }),
+    createMyBook: (token: string, input: CustomBookCreate) =>
+      request<CustomBook>('/my-books', { method: 'POST', token, body: input }),
+    updateMyBook: (token: string, id: number, update: CustomBookUpdate) =>
+      request<CustomBook>(`/my-books/${id}`, { method: 'PATCH', token, body: update }),
+    deleteMyBook: (token: string, id: number) =>
+      request<void>(`/my-books/${id}`, { method: 'DELETE', token }),
 
     // Tracks, schedule and statistics (signed in)
     getTracks: (token: string) => request<TrackSummary[]>('/tracks', { token }),

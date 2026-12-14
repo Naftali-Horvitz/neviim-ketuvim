@@ -1,7 +1,7 @@
 import type { Track } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Icon, type IconName } from '../../components/Icon.tsx';
+import { MenuItem } from '../../components/Menu.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { api } from '../../lib/api/client.ts';
 import { useAction } from '../../lib/api/useAction.ts';
@@ -139,31 +139,5 @@ export function TrackMenu({ track, open, onClose, onChanged }: TrackMenuProps) {
         </>
       )}
     </Sheet>
-  );
-}
-
-type MenuItemProps = {
-  icon: IconName;
-  title: string;
-  text?: string;
-  danger?: boolean;
-  onClick: () => void;
-};
-
-function MenuItem({ icon, title, text, danger, onClick }: MenuItemProps) {
-  return (
-    <button
-      type="button"
-      className={danger ? 'menu__item menu__item--danger' : 'menu__item'}
-      onClick={onClick}
-    >
-      <span className="menu__icon">
-        <Icon name={icon} size={20} />
-      </span>
-      <span className="row__text">
-        <span className="row__title">{title}</span>
-        {text && <span className="row__subtitle">{text}</span>}
-      </span>
-    </button>
   );
 }

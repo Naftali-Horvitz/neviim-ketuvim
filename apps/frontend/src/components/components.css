@@ -496,6 +496,11 @@ a.row:hover {
   overflow-x: auto;
 }
 
+/* In a form all the options are visible. */
+.field .chips {
+  flex-wrap: wrap;
+}
+
 .chip {
   flex: none;
   min-height: 40px;
@@ -597,4 +602,66 @@ a.row:hover {
 .sheet__body > .button,
 .sheet__body > form {
   width: 100%;
+}
+
+/* Sheets: menu and forms */
+.sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: start;
+}
+
+.sheet-form .sheet__title {
+  text-align: center;
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.sheet-actions .button {
+  padding-inline: var(--space-3);
+}
+
+.menu {
+  width: 100%;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-1);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.menu__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--color-tint);
+  color: var(--color-primary);
+}
+
+.menu__item--danger {
+  border-bottom: none;
+  color: var(--color-danger);
+}
+
+.menu__item--danger .menu__icon {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }

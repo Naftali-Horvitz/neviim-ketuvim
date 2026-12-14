@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Chips, SearchField } from '../../components/Controls.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
-import { countUnits } from '../../lib/learning.ts';
-import type { ShelfGroup } from '../catalog/shelf.ts';
+import { useToken } from '../../lib/auth/session.ts';
+import { countUnits, unitNouns } from '../../lib/learning.ts';
+import { loadBookUnits, type ShelfGroup } from '../catalog/shelf.ts';
 import { rangeOf, wholeBook, type BookChoice, type Selection } from './selection.ts';
 
 type ContentPickerProps = {
@@ -15,14 +15,14 @@ type ContentPickerProps = {
   onChange: (selection: Selection) => void;
 };
 
-/** Choosing the books of a track, each whole or as a range of chapters. */
+/** Choosing the books of a track, each whole or as a range of its units. */
 export function ContentPicker({ library, selection, onChange }: ContentPickerProps) {
   const [text, setText] = useState('');
   const [groupId, setGroupId] = useState<number | null>(null);
   const [rangeBook, setRangeBook] = useState<ContentUnit | null>(null);
   const query = text.trim();
   const books = library
-    .filter((g) => groupId === null || g.unit.id === groupId)
+    .filter((g) => groupId === null || g.id === groupId)
     .flatMap((g) => g.books)
     .filter((b) => b.titleHe.includes(query));
 
@@ -42,7 +42,7 @@ export function ContentPicker({ library, selection, onChange }: ContentPickerPro
         onChange={setGroupId}
         options={[
           { value: null, label: 'הכל' },
-          ...library.map((g) => ({ value: g.unit.id, label: g.unit.titleHe })),
+          ...library.map((g) => ({ value: g.id, label: g.title })),
         ]}
       />
       {books.length === 0 && (
@@ -65,8 +65,8 @@ export function ContentPicker({ library, selection, onChange }: ContentPickerPro
                   <span className="row__title">{book.titleHe}</span>
                   <span className="row__subtitle">
                     {choice && !choice.whole
-                      ? `פרקים ${choice.label} · ${countUnits(choice.count)}`
-                      : countUnits(book.leafCount)}
+                      ? `${unitNouns(book.leafType).plural} ${choice.label} · ${countUnits(choice.count, book.leafType)}`
+                      : countUnits(book.leafCount, book.leafType)}
                   </span>
                 </span>
               </label>
@@ -108,13 +108,14 @@ type RangeFormProps = {
 };
 
 function RangeForm({ book, choice, onSave }: RangeFormProps) {
-  const chapters = useApiData(`children:${book.id}`, () => api.getChildren(book.id));
+  const token = useToken();
+  const units = useApiData(`children:${book.id}`, () => loadBookUnits(token, book));
+  const noun = unitNouns(book.leafType).singular;
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
-  if (chapters.status === 'error')
-    return <ErrorState error={chapters.error} onRetry={chapters.reload} />;
-  if (!chapters.data) return <LoadingState rows={1} />;
+  if (units.status === 'error') return <ErrorState error={units.error} onRetry={units.reload} />;
+  if (!units.data) return <LoadingState rows={1} />;
 
-  const all = chapters.data;
+  const all = units.data;
   const chosen = choice && !choice.whole ? choice.unitIds : null;
   const { from, to } = range ?? {
     from: chosen
@@ -142,7 +143,7 @@ function RangeForm({ book, choice, onSave }: RangeFormProps) {
       <h2 className="sheet__title">{book.titleHe}</h2>
       <div className="range">
         <label className="field">
-          מפרק
+          מ{noun}
           <select
             className="input"
             value={from}
@@ -155,7 +156,7 @@ function RangeForm({ book, choice, onSave }: RangeFormProps) {
           </select>
         </label>
         <label className="field">
-          עד פרק
+          עד {noun}
           <select
             className="input"
             value={to}
@@ -169,7 +170,7 @@ function RangeForm({ book, choice, onSave }: RangeFormProps) {
         </label>
       </div>
       <button type="submit" className="button button--primary button--block">
-        בחירת {countUnits(to - from + 1)}
+        בחירת {countUnits(to - from + 1, book.leafType)}
       </button>
     </form>
   );

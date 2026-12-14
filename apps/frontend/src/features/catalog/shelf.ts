@@ -2,7 +2,22 @@ import type { ContentUnit } from '@learning-tracker/shared';
 import { api } from '../../lib/api/client.ts';
 
 /** Books shown together, under a section (`תורה`) or directly under their collection. */
-export type ShelfGroup = { unit: ContentUnit; books: ContentUnit[] };
+export type ShelfGroup = {
+  id: number;
+  parentId: number | null;
+  title: string;
+  books: ContentUnit[];
+};
+
+const groupOf = (unit: ContentUnit, books: ContentUnit[]): ShelfGroup => ({
+  id: unit.id,
+  parentId: unit.parentId,
+  title: unit.titleHe,
+  books,
+});
+
+/** The group of the user's own books: not a unit, so its id is one that no unit has. */
+const MY_BOOKS = { id: 0, parentId: null, title: 'הספרים שלי' };
 
 /**
  * The books below a unit. A collection may have a level of sections above its books
@@ -18,17 +33,19 @@ export async function loadShelf(
     const books = await api.getChildren(first.id);
     if (books[0] && !books[0].isLeaf) {
       const others = await Promise.all(units.slice(1).map((u) => api.getChildren(u.id)));
-      return units.map((section, i) => ({
-        unit: section,
-        books: i === 0 ? books : others[i - 1]!,
-      }));
+      return units.map((section, i) => groupOf(section, i === 0 ? books : others[i - 1]!));
     }
   }
-  return [{ unit, books: units }];
+  return [groupOf(unit, units)];
 }
 
-/** The books of every collection, in catalog order. */
-export async function loadLibrary(): Promise<ShelfGroup[]> {
-  const collections = await api.getCollections();
-  return (await Promise.all(collections.map((c) => loadShelf(c)))).flat();
+/** Everything a track can be built from: the catalog, in order, then the user's own books. */
+export async function loadLibrary(token: string): Promise<ShelfGroup[]> {
+  const [collections, myBooks] = await Promise.all([api.getCollections(), api.getMyBooks(token)]);
+  const groups = (await Promise.all(collections.map((c) => loadShelf(c)))).flat();
+  return myBooks.length > 0 ? [...groups, { ...MY_BOOKS, books: myBooks }] : groups;
 }
+
+/** The units of a book; the user's own books (without a catalog key) are private. */
+export const loadBookUnits = (token: string, book: ContentUnit) =>
+  book.catalogKey === null ? api.getMyBookUnits(token, book.id) : api.getChildren(book.id);

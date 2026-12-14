@@ -1,13 +1,15 @@
 import { countDays, countUnits, splitEvenly } from '../../lib/learning.ts';
 
+type PacePreviewProps = { units: number; leafType: string | null; days: number };
+
 /** How many units a day a plan asks for. */
-export function PacePreview({ units, days }: { units: number; days: number }) {
+export function PacePreview({ units, leafType, days }: PacePreviewProps) {
   const { perDay, extraDays } = splitEvenly(units, days);
-  const daily = (n: number) => (n === 0 ? 'ללא לימוד' : `${countUnits(n)} ביום`);
+  const daily = (n: number) => (n === 0 ? 'ללא לימוד' : `${countUnits(n, leafType)} ביום`);
   return (
     <div className="pace" role="status">
       <span className="pace__total">
-        {countUnits(units)} ב־{countDays(days)}
+        {countUnits(units, leafType)} ב־{countDays(days)}
       </span>
       {extraDays === 0 ? (
         <span className="pace__row">

@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
-import { countDays, countUnits, percent } from '../../lib/learning.ts';
+import { countDays, countUnits, percent, unitNouns } from '../../lib/learning.ts';
 import { NoTracks } from '../common/NoTracks.tsx';
 import { Calendar } from './Calendar.tsx';
 import './stats.css';
@@ -66,7 +66,7 @@ function Summary({ trackId }: { trackId: string | null }) {
             <span className="stats__total-value">
               {s.completedCount.toLocaleString('he-IL')} מתוך {s.leafCount.toLocaleString('he-IL')}
             </span>
-            <span>פרקים</span>
+            <span>{unitNouns(s.leafType).plural}</span>
           </span>
         </section>
         <section className="card stats__days">
@@ -112,7 +112,8 @@ function TrackRow({ track }: { track: Stats['tracks'][number] }) {
       <ProgressBar value={pct} label={track.title} />
       <span className="stats__track-line row__subtitle">
         <span>
-          {track.completedCount.toLocaleString('he-IL')} מתוך {countUnits(track.leafCount)}
+          {track.completedCount.toLocaleString('he-IL')} מתוך{' '}
+          {countUnits(track.leafCount, track.leafType)}
         </span>
         <span className={late ? 'stats__late' : 'stats__on-time'}>
           {late ? `${countDays(track.daysBehind)} להשלמה` : 'בזמן'}

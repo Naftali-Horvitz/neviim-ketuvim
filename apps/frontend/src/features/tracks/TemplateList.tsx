@@ -20,7 +20,7 @@ export function TemplateList() {
             to={`/tracks/new/template/${encodeURIComponent(t.catalogKey)}`}
             lead={<BookTile index={i + 1} />}
             title={t.titleHe}
-            subtitle={`${countUnits(t.leafCount)} · א׳ בתשרי עד כ״ט באלול`}
+            subtitle={`${countUnits(t.leafCount, t.leafType)} · א׳ בתשרי עד כ״ט באלול`}
           />
         ))}
     </div>

@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { percent, portionTitle, splitEvenly } from './learning.ts';
+import { commonType, countUnits, percent, portionTitle, splitEvenly } from './learning.ts';
 
 const unit = (parentTitleHe: string, labelHe: string) => ({
   titleHe: `${parentTitleHe} ${labelHe}`,
   labelHe,
   parentTitleHe,
+});
+
+describe('countUnits', () => {
+  it('names the units by their type', () => {
+    expect(countUnits(1, 'chapter')).toBe('פרק אחד');
+    expect(countUnits(63, 'daf')).toBe('63 דפים');
+    expect(countUnits(5, null)).toBe('5 יחידות לימוד');
+    expect(countUnits(1, 'something-new')).toBe('יחידת לימוד אחת');
+  });
+
+  it('uses a type only when all the units share it', () => {
+    expect(commonType(['daf', 'daf'])).toBe('daf');
+    expect(commonType(['daf', 'chapter'])).toBeNull();
+    expect(commonType([])).toBeNull();
+  });
 });
 
 describe('portionTitle', () => {

@@ -63,7 +63,7 @@ function StartForm({ template }: { template: TrackTemplate }) {
     >
       <BackHeader
         title={template.titleHe}
-        subtitle={`${countUnits(template.leafCount)} · שנת ${hebrewNumeral(year.year % 1000)}`}
+        subtitle={`${countUnits(template.leafCount, template.leafType)} · שנת ${hebrewNumeral(year.year % 1000)}`}
         backTo="/tracks/new"
       />
       {daysPassed > 0 && (
@@ -77,7 +77,7 @@ function StartForm({ template }: { template: TrackTemplate }) {
             checked={plan === 'fixed'}
             onSelect={() => setPlan('fixed')}
             title="להצטרף ללוח הקבוע"
-            text={`מתחילים מהמקום שהלוח נמצא בו היום. ${countUnits(missed)} מהימים שעברו יופיעו להשלמה, ואפשר לסמן מה שכבר למדתם.`}
+            text={`מתחילים מהמקום שהלוח נמצא בו היום. ${countUnits(missed, template.leafType)} מהימים שעברו יופיעו להשלמה, ואפשר לסמן מה שכבר למדתם.`}
           />
           <OptionCard
             name="plan"
@@ -89,6 +89,7 @@ function StartForm({ template }: { template: TrackTemplate }) {
         </>
       )}
       <PacePreview
+        leafType={template.leafType}
         units={template.leafCount}
         days={plan === 'fixed' ? daysPassed + daysLeft : daysLeft}
       />

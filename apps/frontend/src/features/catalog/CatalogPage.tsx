@@ -1,3 +1,4 @@
+import type { ContentUnit } from '@learning-tracker/shared';
 import { useEffect, useState } from 'react';
 import { SearchField } from '../../components/Controls.tsx';
 import { PageHeader } from '../../components/Headers.tsx';
@@ -7,6 +8,7 @@ import { api } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useSession } from '../../lib/auth/session.ts';
 import { countUnits } from '../../lib/learning.ts';
+import { MyBookList } from '../books/MyBookList.tsx';
 import { TemplateList } from '../tracks/TemplateList.tsx';
 
 const SEARCH_DELAY_MS = 250;
@@ -41,23 +43,44 @@ function Collections() {
             to={`/catalog/${c.id}`}
             lead={<BookTile index={i} />}
             title={c.titleHe}
-            subtitle={countUnits(c.leafCount)}
+            subtitle={countUnits(c.leafCount, c.leafType)}
           />
         ))}
       </div>
       {token && (
         <>
+          <h2 className="section-title">הספרים שלי</h2>
+          <MyBookList />
           <h2 className="section-title">תבניות מוכנות</h2>
           <TemplateList />
         </>
       )}
-      <p className="hint">הקטלוג משותף לכל המשתמשים. מסלול שתיצרו ממנו יהיה אישי שלכם.</p>
+      <p className="hint">
+        האוספים משותפים לכל המשתמשים. הספרים שתוסיפו והמסלולים שתיצרו אישיים שלכם.
+      </p>
     </>
   );
 }
 
+type SearchResult = ContentUnit & { path: string[] };
+
+/** The user's own books whose title matches, then the results from the shared catalog. */
+async function search(query: string, token: string | null): Promise<SearchResult[]> {
+  const [myBooks, units] = await Promise.all([
+    token ? api.getMyBooks(token) : [],
+    api.searchCatalog(query),
+  ]);
+  return [
+    ...myBooks
+      .filter((b) => b.titleHe.includes(query))
+      .map((b) => ({ ...b, path: ['הספרים שלי'] })),
+    ...units.map((u) => ({ ...u, path: u.ancestors.map((a) => a.titleHe) })),
+  ];
+}
+
 function SearchResults({ query }: { query: string }) {
-  const results = useApiData(`search:${query}`, () => api.searchCatalog(query));
+  const { token } = useSession();
+  const results = useApiData(`search:${query}`, () => search(query, token));
   if (results.status === 'error')
     return <ErrorState error={results.error} onRetry={results.reload} />;
   if (!results.data) return <LoadingState rows={2} />;
@@ -73,12 +96,10 @@ function SearchResults({ query }: { query: string }) {
       {results.data.map((unit) => (
         <RowLink
           key={unit.id}
-          to={`/catalog/${unit.id}`}
+          to={unit.catalogKey === null ? `/catalog/my-books/${unit.id}` : `/catalog/${unit.id}`}
           lead={<BookTile />}
           title={unit.titleHe}
-          subtitle={[...unit.ancestors.map((a) => a.titleHe), countUnits(unit.leafCount)].join(
-            ' · ',
-          )}
+          subtitle={[...unit.path, countUnits(unit.leafCount, unit.leafType)].join(' · ')}
         />
       ))}
     </div>

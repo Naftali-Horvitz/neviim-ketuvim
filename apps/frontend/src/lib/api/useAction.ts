@@ -4,23 +4,23 @@ import { ApiError } from './client.ts';
 
 /**
  * Runs a change (marking, saving, deleting) and tracks it: `busy` while it runs, `failed` after
- * an error. `run` resolves to true when the change succeeded.
+ * an error, and `conflict` when the server refused because of the data as it is now (409). `run` resolves to true when the change succeeded.
  */
 export function useAction() {
   const { signOut } = useSession();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const run = useCallback(
     async (action: () => Promise<unknown>): Promise<boolean> => {
       setBusy(true);
-      setFailed(false);
+      setError(null);
       try {
         await action();
         return true;
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) void signOut();
-        setFailed(true);
+        setError(err);
         return false;
       } finally {
         setBusy(false);
@@ -29,5 +29,10 @@ export function useAction() {
     [signOut],
   );
 
-  return { busy, failed, run };
+  return {
+    busy,
+    failed: error !== null,
+    conflict: error instanceof ApiError && error.status === 409,
+    run,
+  };
 }

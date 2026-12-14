@@ -24,6 +24,9 @@ export function NewTrackPage() {
           <Icon name="chevronEnd" size={20} />
         </span>
       </Link>
+      <p className="hint">
+        הספר לא בקטלוג? <Link to="/catalog/my-books/new">אפשר להוסיף ספר משלכם</Link>
+      </p>
     </div>
   );
 }

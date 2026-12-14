@@ -114,7 +114,8 @@ function TrackCard({ track }: { track: TodayTrack }) {
       <span className="track-card__text">
         <span className="row__title">{track.title}</span>
         <span className="row__subtitle">
-          {track.completedCount.toLocaleString('he-IL')} מתוך {countUnits(track.leafCount)}
+          {track.completedCount.toLocaleString('he-IL')} מתוך{' '}
+          {countUnits(track.leafCount, track.leafType)}
           {STATUS_NOTE[track.status]}
         </span>
         <ProgressBar value={pct} label={track.title} />

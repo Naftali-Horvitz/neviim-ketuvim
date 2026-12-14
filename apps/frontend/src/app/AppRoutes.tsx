@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { LoadingState } from '../components/States.tsx';
+import { MyBookPage } from '../features/books/MyBookPage.tsx';
+import { NewBookPage } from '../features/books/NewBookPage.tsx';
 import { CatalogPage } from '../features/catalog/CatalogPage.tsx';
 import { UnitPage } from '../features/catalog/UnitPage.tsx';
 import { NotFoundPage } from '../features/common/NotFoundPage.tsx';
@@ -53,6 +55,8 @@ export function AppRoutes() {
         <Route path="today" element={<TodayPage />} />
         <Route path="catalog" element={<CatalogPage />} />
         <Route path="catalog/:unitId" element={<UnitPage />} />
+        <Route path="catalog/my-books/new" element={<NewBookPage />} />
+        <Route path="catalog/my-books/:bookId" element={<MyBookPage />} />
         <Route path="stats" element={<StatsPage />} />
         <Route path="tracks/new" element={<NewTrackPage />} />
         <Route path="tracks/new/template/:templateKey" element={<StartTemplatePage />} />
