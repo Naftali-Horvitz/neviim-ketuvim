@@ -21,6 +21,12 @@ src/
 └── main.tsx        Entry point
 ```
 
+## Installing on a phone
+
+`public/manifest.json` and the icons in `public/icons/` make the app installable on the home screen, where it
+opens without the browser's address bar. There is no service worker yet (it comes with the reminder, H2), so
+the app does not work offline.
+
 ## Routing and layout
 
 `react-router` (pinned exactly). `App` = `BrowserRouter` › `PreferencesProvider` ›
