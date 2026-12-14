@@ -1,4 +1,4 @@
-import type { ScheduleKind, TrackUnit, UnitProgress } from '@learning-tracker/shared';
+import type { ScheduleKind, TrackUnit, UnitProgress, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
 import { LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
 import { TRACK_UNIT_JSON } from './templateRepository.ts';
@@ -11,6 +11,7 @@ export type TrackRow = {
   scheduleKind: ScheduleKind;
   startDate: string | null;
   endDate: string | null;
+  studyDays: Weekday[];
   leafCount: number;
   leafType: string | null;
   completedCount: number;
@@ -24,6 +25,7 @@ export type NewTrack = {
   scheduleKind: ScheduleKind;
   startDate: string | null;
   endDate: string | null;
+  studyDays: Weekday[];
 };
 
 /** A unit as needed to check a track's content: its position in the tree. */
@@ -31,6 +33,7 @@ export type UnitPlacement = { id: number; rootId: number; sortPath: number[] };
 
 const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind as "scheduleKind",
   to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate",
+  to_json(t.study_days) as "studyDays",
   (select coalesce(sum(${LEAF_COUNT}), 0)::int
      from public.track_items i join public.content_units u on u.id = i.unit_id
      where i.track_id = t.id) as "leafCount",
@@ -90,8 +93,9 @@ export const trackRepository = {
 
   async insert(tx: Db, track: NewTrack, unitIds: number[]): Promise<string> {
     const { rows } = await tx.query<{ id: string }>(
-      `insert into public.tracks (owner_id, title, template_id, schedule_kind, start_date, end_date)
-       values ($1, $2, $3, $4, $5, $6) returning id`,
+      `insert into public.tracks 
+         (owner_id, title, template_id, schedule_kind, start_date, end_date, study_days)
+       values ($1, $2, $3, $4, $5, $6, $7::smallint[]) returning id`,
       [
         track.ownerId,
         track.title,
@@ -99,6 +103,7 @@ export const trackRepository = {
         track.scheduleKind,
         track.startDate,
         track.endDate,
+        track.studyDays,
       ],
     );
     const id = rows[0]!.id;
@@ -124,14 +129,12 @@ export const trackRepository = {
     await tx.query(`delete from public.progress where track_id = $1`, [id]);
   },
 
-  /** Moves a track with custom dates so it starts on `startDate`, keeping its length. */
-  async moveCustomDates(tx: Db, id: string, startDate: string): Promise<void> {
-    await tx.query(
-      `update public.tracks
-       set end_date = $2::date + (end_date - start_date), start_date = $2::date
-       where id = $1 and schedule_kind = 'custom'`,
-      [id, startDate],
-    );
+  async setDates(tx: Db, id: string, startDate: string, endDate: string): Promise<void> {
+    await tx.query(`update public.tracks set start_date = $2, end_date = $3 where id = $1`, [
+      id,
+      startDate,
+      endDate,
+    ]);
   },
 
   /** Marks the track as changed and locks its row; false when it is not the user's track. */

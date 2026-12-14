@@ -3,7 +3,7 @@
  * end-to-end with "today" fixed to 3 Dec 2026.
  */
 import type { PGlite } from '@electric-sql/pglite';
-import type { Track, UnitProgress } from '@learning-tracker/shared';
+import type { Stats, Today, Track, TrackSchedule, UnitProgress } from '@learning-tracker/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestAuth, type TestAuth } from './helpers/auth.ts';
 import { startTestServer, type TestServer } from './helpers/server.ts';
@@ -133,6 +133,47 @@ describe('PUT /api/tracks/:trackId/days/:date/through', () => {
   });
 });
 
+describe('a track with chosen study days', () => {
+  it('has no learning, and no delay, on the other days', async () => {
+    // Ruth (4 chapters) on Mondays and Tuesdays. Today, 3 December 2026, is a Thursday.
+    const created = await call<Track>('POST', '/api/tracks', USER_A, {
+      title: 'שני ושלישי',
+      unitIds: [ruth],
+      schedule: {
+        kind: 'custom',
+        startDate: '2026-11-30',
+        endDate: '2026-12-08',
+        studyDays: [1, 2],
+      },
+    });
+    const id = created.body.data.id;
+    const schedule = await call<TrackSchedule>('GET', `/api/tracks/${id}/schedule`, USER_A);
+    expect(schedule.body.data.daysBehind).toBe(2);
+    expect(schedule.body.data.days.map((d) => [d.status, d.units.length])).toEqual([
+      ['missed', 1],
+      ['missed', 1],
+      ['rest', 0],
+      ['rest', 0],
+      ['rest', 0],
+      ['rest', 0],
+      ['rest', 0],
+      ['upcoming', 1],
+      ['upcoming', 1],
+    ]);
+    const today = await call<Today>('GET', '/api/today', USER_A);
+    expect(today.body.data.tracks.find((t) => t.id === id)).toMatchObject({
+      status: 'active',
+      day: { status: 'rest', units: [] },
+    });
+    const stats = await call<Stats>('GET', `/api/stats?trackId=${id}`, USER_A);
+    expect(stats.body.data.skippedDays).toBe(2);
+    // "Learned up to here" on a day without learning marks the days before it.
+    await call('PUT', `/api/tracks/${id}/days/2026-12-03/through`, USER_A);
+    const track = await call<Track>('GET', `/api/tracks/${id}`, USER_A);
+    expect(track.body.data.completedCount).toBe(2);
+  });
+});
+
 describe('POST /api/tracks/:trackId/restart', () => {
   it('clears the progress and moves custom dates to today, keeping the length', async () => {
     await mark(ruthChapters[0]!);
@@ -143,6 +184,32 @@ describe('POST /api/tracks/:trackId/restart', () => {
       kind: 'custom',
       startDate: '2026-12-03',
       endDate: '2026-12-16',
+      studyDays: [0, 1, 2, 3, 4, 5, 6],
+    });
+  });
+
+  it('keeps the study days, and as many of them', async () => {
+    // 1 November 2026 is a Sunday: 10 study days until the 12th. Today is a Thursday.
+    const created = await call<Track>('POST', '/api/tracks', USER_A, {
+      title: 'בלי שישי ושבת',
+      unitIds: [ruth],
+      schedule: {
+        kind: 'custom',
+        startDate: '2026-11-01',
+        endDate: '2026-11-14',
+        studyDays: [4, 0, 1, 2, 3],
+      },
+    });
+    const { body } = await call<Track>(
+      'POST',
+      `/api/tracks/${created.body.data.id}/restart`,
+      USER_A,
+    );
+    expect(body.data.schedule).toEqual({
+      kind: 'custom',
+      startDate: '2026-12-03',
+      endDate: '2026-12-16',
+      studyDays: [0, 1, 2, 3, 4],
     });
   });
 

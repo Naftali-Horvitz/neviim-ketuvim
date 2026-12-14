@@ -128,6 +128,19 @@ describe('tracks RLS', () => {
     ).rejects.toThrow(/permission denied/);
   });
 
+  it('accepts only valid study days, and only for custom dates', async () => {
+    const insert = (kind: string, days: string) =>
+      pg.query(
+        `insert into public.tracks (owner_id, title, schedule_kind, start_date, end_date, study_days)
+         values ($1, 'x', $2, '2026-12-01', '2026-12-31', $3::smallint[])`,
+        [USER_A, kind, days],
+      );
+    for (const days of ['{}', '{7}', '{-1,2}', '{1,null}']) {
+      await expect(insert('custom', days)).rejects.toThrow(/tracks_study_days_valid/);
+    }
+    await expect(insert('annual', '{0,1}')).rejects.toThrow(/tracks_study_days_custom_only/);
+  });
+
   it('rejects dates that do not match the schedule kind', async () => {
     await expect(
       pg.query(

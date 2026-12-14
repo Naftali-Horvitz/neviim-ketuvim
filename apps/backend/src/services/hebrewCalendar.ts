@@ -5,6 +5,8 @@
  * Dates are handled as UTC midnights, so arithmetic never crosses a DST change.
  */
 
+import type { Weekday } from '@learning-tracker/shared';
+
 const HEBREW = new Intl.DateTimeFormat('en-u-ca-hebrew', {
   timeZone: 'UTC',
   year: 'numeric',
@@ -31,6 +33,9 @@ export function addDays(iso: string, days: number): string {
 export function daysBetween(from: string, to: string): number {
   return Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
 }
+
+/** Day of the week: 0 = Sunday … 6 = Saturday. */
+export const weekdayOf = (iso: string) => toDate(iso).getUTCDay() as Weekday;
 
 /** True for a real calendar date written as `YYYY-MM-DD`. */
 export function isIsoDate(value: unknown): value is string {

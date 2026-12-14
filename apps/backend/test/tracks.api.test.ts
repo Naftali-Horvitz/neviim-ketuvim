@@ -98,6 +98,7 @@ describe('POST /api/tracks', () => {
       kind: 'custom',
       startDate: '2026-12-03',
       endDate: '2027-10-01',
+      studyDays: [0, 1, 2, 3, 4, 5, 6],
     });
     expect(body.data!.leafCount).toBe(742);
   });
@@ -181,6 +182,36 @@ describe('POST /api/tracks', () => {
         title: 'x',
         templateKey: 'tanakh.annual',
         schedule: { kind: 'custom', startDate: '2026-12-03', endDate: '2026-12-02' },
+      },
+    ],
+    ...(
+      [
+        ['no study days', { studyDays: [] }],
+        ['an unknown study day', { studyDays: [0, 7] }],
+        ['a repeated study day', { studyDays: [1, 1] }],
+        ['study days that are not a list', { studyDays: 'all' }],
+        // 4–5 December 2026 are a Friday and a Saturday.
+        ['a range without a study day', { endDate: '2026-12-05', studyDays: [0, 1] }],
+      ] as const
+    ).map(([name, schedule]): [string, unknown] => [
+      name,
+      {
+        title: 'x',
+        templateKey: 'tanakh.annual',
+        schedule: {
+          kind: 'custom',
+          startDate: '2026-12-04',
+          endDate: '2026-12-31',
+          ...schedule,
+        },
+      },
+    ]),
+    [
+      'study days of an annual plan',
+      {
+        title: 'x',
+        templateKey: 'tanakh.annual',
+        schedule: { kind: 'annual', hebrewYear: 5787, studyDays: [0] },
       },
     ],
     [

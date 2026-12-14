@@ -34,12 +34,12 @@ export type Plan = {
 
 export function makePlan(header: TrackHeader, leaves: LeafUnit[]): Plan | null {
   if (header.scheduleKind === 'none' || !header.startDate || !header.endDate) return null;
-  const { startDate, endDate } = header;
+  const { startDate, endDate, studyDays } = header;
   return {
     header: { ...header, startDate, endDate },
     leaves,
     completed: leaves.map((l) => l.completed),
-    days: buildDays(leaves.length, startDate, endDate),
+    days: buildDays(leaves.length, startDate, endDate, studyDays),
   };
 }
 

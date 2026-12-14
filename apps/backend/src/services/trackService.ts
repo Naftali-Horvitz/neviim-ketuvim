@@ -8,6 +8,7 @@ import type {
   TrackTemplate,
   TrackUpdate,
   UnitProgress,
+  Weekday,
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
 import { withUser } from '../auth/withUser.ts';
@@ -27,6 +28,7 @@ import {
   MAX_HEBREW_YEAR,
   MIN_HEBREW_YEAR,
 } from './hebrewCalendar.ts';
+import { ALL_DAYS, countStudyDays, dateOfStudyDay } from './scheduleEngine.ts';
 
 export const TITLE_MAX = 120;
 export const UNITS_MAX = 1000;
@@ -50,6 +52,18 @@ function parseTitle(value: unknown): string {
   return title;
 }
 
+/** The days of the week, ascending; every day when not given. */
+function parseStudyDays(value: unknown): Weekday[] {
+  if (value === undefined) return [...ALL_DAYS];
+  const valid =
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((d) => ALL_DAYS.includes(d)) &&
+    new Set(value).size === value.length;
+  if (!valid) throw badRequest('studyDays must be 1-7 different days, 0 (Sunday) to 6 (Saturday)');
+  return ALL_DAYS.filter((d) => value.includes(d));
+}
+
 function parseSchedule(value: unknown): ScheduleInput {
   if (!isObject(value)) throw badRequest('schedule must be an object');
   switch (value.kind) {
@@ -69,7 +83,7 @@ function parseSchedule(value: unknown): ScheduleInput {
       return { kind: 'annual', hebrewYear: year as number };
     }
     case 'custom': {
-      checkKeys(value, ['kind', 'startDate', 'endDate'], 'schedule');
+      checkKeys(value, ['kind', 'startDate', 'endDate', 'studyDays'], 'schedule');
       const { startDate, endDate } = value;
       if (!isIsoDate(startDate) || !isIsoDate(endDate)) {
         throw badRequest('startDate and endDate must be dates (YYYY-MM-DD)');
@@ -78,7 +92,11 @@ function parseSchedule(value: unknown): ScheduleInput {
       if (days < 1) throw badRequest('endDate must not be before startDate');
       if (days > SCHEDULE_DAYS_MAX)
         throw badRequest(`A schedule may span at most ${SCHEDULE_DAYS_MAX} days`);
-      return { kind: 'custom', startDate, endDate };
+      const studyDays = parseStudyDays(value.studyDays);
+      if (countStudyDays(startDate, endDate, studyDays) === 0) {
+        throw badRequest('There is no study day between startDate and endDate');
+      }
+      return { kind: 'custom', startDate, endDate, studyDays };
     }
     default:
       throw badRequest('schedule.kind must be none, annual or custom');
@@ -132,6 +150,7 @@ export function parseTrackUpdate(body: unknown): TrackUpdate {
 /** The dates a schedule input stands for. */
 export function resolveSchedule(input: ScheduleInput): Schedule {
   if (input.kind === 'annual') return { kind: 'annual', ...annualRange(input.hebrewYear) };
+  if (input.kind === 'custom') return { ...input, studyDays: input.studyDays ?? [...ALL_DAYS] };
   return input;
 }
 
@@ -155,11 +174,18 @@ export function assertNoOverlap(units: UnitPlacement[]): void {
   }
 }
 
-function toSummary({ scheduleKind, startDate, endDate, ...row }: TrackRow): TrackSummary {
-  const schedule: Schedule =
-    scheduleKind === 'none'
-      ? { kind: 'none' }
-      : { kind: scheduleKind, startDate: startDate!, endDate: endDate! };
+function toSummary({
+  scheduleKind,
+  startDate,
+  endDate,
+  studyDays,
+  ...row
+}: TrackRow): TrackSummary {
+  const dates = { startDate: startDate!, endDate: endDate! };
+  let schedule: Schedule;
+  if (scheduleKind === 'none') schedule = { kind: 'none' };
+  else if (scheduleKind === 'annual') schedule = { kind: 'annual', ...dates };
+  else schedule = { kind: 'custom', ...dates, studyDays };
   return { ...row, schedule };
 }
 
@@ -223,6 +249,7 @@ export function createTrackService(
             scheduleKind: schedule.kind,
             startDate: schedule.kind === 'none' ? null : schedule.startDate,
             endDate: schedule.kind === 'none' ? null : schedule.endDate,
+            studyDays: schedule.kind === 'custom' ? schedule.studyDays : [...ALL_DAYS],
           },
           unitIds,
         );
@@ -249,14 +276,18 @@ export function createTrackService(
 
     /**
      * Starts over: clears the progress. A track with custom dates restarts today with the same
-     * number of days; an annual plan keeps its dates (they belong to the Hebrew year).
+     * number of study days; an annual plan keeps its dates (they belong to the Hebrew year).
      */
     restart(user: AuthUser, id: string): Promise<Track> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
         if (!(await repo.touch(tx, id))) throw notFound('Track not found');
         await repo.clearProgress(tx, id);
-        await repo.moveCustomDates(tx, id, today);
+        const track = await get(tx, id);
+        if (track.schedule.kind !== 'custom') return track;
+        const { startDate, endDate, studyDays } = track.schedule;
+        const count = countStudyDays(startDate, endDate, studyDays);
+        await repo.setDates(tx, id, today, dateOfStudyDay(today, count, studyDays));
         return get(tx, id);
       });
     },

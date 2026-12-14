@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildDays,
+  countStudyDays,
+  dateOfStudyDay,
   daysBehind,
   isDayComplete,
   portionOfDay,
@@ -46,6 +48,38 @@ describe('portionOfDay (D11)', () => {
     expect(s.filter((x) => x === 3)).toHaveLength(159);
     expect(s.filter((x) => x === 2)).toHaveLength(226);
     expect(portionOfDay(82, 929, 385)).toEqual({ from: 246, to: 249 });
+  });
+});
+
+describe('study days (D22)', () => {
+  const SUN_TO_THU = [0, 1, 2, 3, 4] as const;
+
+  it('spreads the units only over the chosen days of the week', () => {
+    // 2026-12-03 is a Thursday.
+    const days = buildDays(8, '2026-12-03', '2026-12-07', SUN_TO_THU);
+    expect(days.map((d) => [d.date.slice(-2), d.to - d.from])).toEqual([
+      ['03', 3],
+      ['04', 0],
+      ['05', 0],
+      ['06', 3],
+      ['07', 2],
+    ]);
+    // Days without learning are never "behind", and the order of the units is kept.
+    expect(days.map((d) => d.from)).toEqual([0, 3, 3, 3, 6]);
+    expect(daysBehind(days, Array(8).fill(false), '2026-12-06')).toBe(1);
+  });
+
+  it('counts study days and finds the date of the last one', () => {
+    expect(countStudyDays('2026-12-03', '2026-12-07', SUN_TO_THU)).toBe(3);
+    expect(countStudyDays('2026-12-04', '2026-12-05', SUN_TO_THU)).toBe(0);
+    expect(dateOfStudyDay('2026-12-04', 1, SUN_TO_THU)).toBe('2026-12-06');
+    for (const count of [1, 5, 30, 61]) {
+      for (const start of ['2026-12-03', '2026-12-05', '2026-12-06']) {
+        const end = dateOfStudyDay(start, count, SUN_TO_THU);
+        expect(countStudyDays(start, end, SUN_TO_THU)).toBe(count);
+      }
+    }
+    expect(dateOfStudyDay('2026-12-03', 30, [0, 1, 2, 3, 4, 5, 6])).toBe('2027-01-01');
   });
 });
 

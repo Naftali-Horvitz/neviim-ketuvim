@@ -1,4 +1,4 @@
-import type { LeafUnit, ScheduleKind } from '@learning-tracker/shared';
+import type { LeafUnit, ScheduleKind, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
 
 /** What the schedule needs to know about a track. */
@@ -8,10 +8,12 @@ export type TrackHeader = {
   scheduleKind: ScheduleKind;
   startDate: string | null;
   endDate: string | null;
+  studyDays: Weekday[];
 };
 
 const HEADER = `t.id, t.title, t.schedule_kind as "scheduleKind",
-  to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate"`;
+  to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate",
+  to_json(t.study_days) as "studyDays"`;
 
 /**
  * SQL for schedules and progress. Always called with the transaction from withUser, so RLS

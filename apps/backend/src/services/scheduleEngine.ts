@@ -3,10 +3,14 @@
  *
  * A track's leaves (the units that are marked as learned) are spread over its days:
  * with N leaves and D days, q = ⌊N/D⌋ and r = N mod D; the first r days get q + 1 leaves
- * and the others get q (D11: 8 leaves in 3 days → 3, 3, 2). Every day of the range counts
- * (D10); when N < D the last days have no leaves. The schedule never re-plans (D12).
+ * and the others get q (D11: 8 leaves in 3 days → 3, 3, 2). D counts the study days: those of
+ * the range that fall on the chosen days of the week (D22; every day by default). The other days
+ * stay in the schedule without leaves. When N < D the last study days have no leaves. The schedule never re-plans (D12).
  */
-import { addDays, daysBetween } from './hebrewCalendar.ts';
+import type { Weekday } from '@learning-tracker/shared';
+import { addDays, daysBetween, weekdayOf } from './hebrewCalendar.ts';
+
+export const ALL_DAYS: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /** One day of a schedule: its 0-based index, date and leaf range `[from, to)`. */
 export type DayPortion = { index: number; date: string; from: number; to: number };
@@ -19,14 +23,53 @@ export function portionOfDay(index: number, leafCount: number, dayCount: number)
   return { from, to: from + (index < r ? q + 1 : q) };
 }
 
-/** Every day from `startDate` to `endDate` (inclusive) with its portion of `leafCount` leaves. */
-export function buildDays(leafCount: number, startDate: string, endDate: string): DayPortion[] {
-  const dayCount = daysBetween(startDate, endDate) + 1;
-  return Array.from({ length: dayCount }, (_, index) => ({
-    index,
-    date: addDays(startDate, index),
-    ...portionOfDay(index, leafCount, dayCount),
-  }));
+/** Number of study days from `startDate` to `endDate` (inclusive). */
+export function countStudyDays(
+  startDate: string,
+  endDate: string,
+  studyDays: readonly Weekday[],
+): number {
+  const total = daysBetween(startDate, endDate) + 1;
+  let count = Math.floor(total / 7) * studyDays.length;
+  for (let i = total - (total % 7); i < total; i++) {
+    if (studyDays.includes(weekdayOf(addDays(startDate, i)))) count++;
+  }
+  return count;
+}
+
+/** The date of study day number `count` (1-based), counting from `startDate`. */
+export function dateOfStudyDay(
+  startDate: string,
+  count: number,
+  studyDays: readonly Weekday[],
+): string {
+  let date = startDate;
+  for (let left = count; ; date = addDays(date, 1)) {
+    if (studyDays.includes(weekdayOf(date)) && --left === 0) return date;
+  }
+}
+
+/**
+ * Every day from `startDate` to `endDate` (inclusive) with its portion of `leafCount` leaves.
+ * A day that is not a study day gets an empty portion.
+ */
+export function buildDays(
+  leafCount: number,
+  startDate: string,
+  endDate: string,
+  studyDays: readonly Weekday[] = ALL_DAYS,
+): DayPortion[] {
+  const studyDayCount = countStudyDays(startDate, endDate, studyDays);
+  let studied = 0;
+  let next = 0;
+  return Array.from({ length: daysBetween(startDate, endDate) + 1 }, (_, index) => {
+    const date = addDays(startDate, index);
+    const portion = studyDays.includes(weekdayOf(date))
+      ? portionOfDay(studied++, leafCount, studyDayCount)
+      : { from: next, to: next };
+    next = portion.to;
+    return { index, date, ...portion };
+  });
 }
 
 /** True when the day has leaves and all of them are completed. */

@@ -9,17 +9,29 @@ import type { ContentUnitRef } from './content.ts';
  */
 export type ScheduleKind = 'none' | 'annual' | 'custom';
 
+/** A day of the week: 0 = Sunday … 6 = Saturday. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 /** Dates are ISO `YYYY-MM-DD` civil dates (Asia/Jerusalem). */
 export type Schedule =
   | { kind: 'none' }
   | { kind: 'annual'; startDate: string; endDate: string }
-  | { kind: 'custom'; startDate: string; endDate: string };
+  | {
+      kind: 'custom';
+      startDate: string;
+      endDate: string;
+      /** Days of the week with learning, ascending. The other days of the range have no units. */
+      studyDays: Weekday[];
+    };
 
-/** Schedule as sent when creating a track; the server computes the dates of an annual plan. */
+/**
+ * Schedule as sent when creating a track; the server computes the dates of an annual plan.
+ * Without `studyDays`, every day is a study day.
+ */
 export type ScheduleInput =
   | { kind: 'none' }
   | { kind: 'annual'; hebrewYear: number }
-  | { kind: 'custom'; startDate: string; endDate: string };
+  | { kind: 'custom'; startDate: string; endDate: string; studyDays?: Weekday[] };
 
 /** A catalog unit inside a track or template, with the number of leaves below it. */
 export type TrackUnit = ContentUnitRef & {
