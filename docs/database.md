@@ -17,11 +17,16 @@ supabase/
 ├── migrations/
 │   ├── 20261125000000_create_catalog.sql         Legacy books/chapters
 │   ├── 20261208000000_create_content_units.sql   unit_types, content_units, tree triggers, RLS
-│   └── 20261208120000_create_profiles.sql        profiles + sign-up trigger, RLS
+│   ├── 20261208120000_create_profiles.sql        profiles + sign-up trigger, RLS
+│   ├── 20261213000000_create_tracks.sql          Templates, tracks, track_items, RLS
+│   ├── 20261214000000_create_progress.sql        progress, RLS
+│   ├── 20261215000000_allow_track_restart.sql    Updating a track's dates
+│   └── 20261216000000_allow_custom_content.sql   Users write their own content units
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 00_legacy_catalog.sql                     Legacy: 34 books, 742 chapters
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
-│   └── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
+│   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
+│   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, …)
 ├── tests/                                        Read-only checks; every row must pass
 │   ├── verify_catalog.sql                        Legacy catalog (13 checks)
 │   └── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)

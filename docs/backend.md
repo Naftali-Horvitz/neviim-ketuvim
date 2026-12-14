@@ -11,11 +11,11 @@ src/
 ├── auth/            verifyToken (JWKS), requireAuth middleware, withUser (RLS) — see auth.md
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
-├── services/        Business logic: catalogService, profileService, trackService, scheduleService, customContentService,
-│                    statsService, healthService, validateCatalog, scheduleEngine (pure: spread units over days,
+├── services/        Business logic: catalogService, profileService, trackService, scheduleService,
+│                    customContentService (private books), statsService, healthService, validateCatalog, scheduleEngine (pure: spread units over days,
 │                    days behind), hebrewCalendar (1 Tishrei, annual ranges, Israel date, ISO dates)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    profileRepository, trackRepository, templateRepository, progressRepository,
+│                    customContentRepository, profileRepository, trackRepository, templateRepository, progressRepository,
 │                    catalogRepository (legacy books/chapters)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
