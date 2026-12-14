@@ -8,6 +8,49 @@ import { createTestDatabase, readSql, runSeeds } from './helpers/testDb.ts';
 
 type Chapter = { catalog_key: string; title_he: string; label_he: string; sefaria_ref: string };
 
+/** The product specification, used only to verify the seed (the app reads the database). */
+const EXPECTED_BOOKS: [section: string, title: string, chapters: number][] = [
+  ['torah', 'בראשית', 50],
+  ['torah', 'שמות', 40],
+  ['torah', 'ויקרא', 27],
+  ['torah', 'במדבר', 36],
+  ['torah', 'דברים', 34],
+  ['neviim', 'יהושע', 24],
+  ['neviim', 'שופטים', 21],
+  ['neviim', 'שמואל א', 31],
+  ['neviim', 'שמואל ב', 24],
+  ['neviim', 'מלכים א', 22],
+  ['neviim', 'מלכים ב', 25],
+  ['neviim', 'ישעיהו', 66],
+  ['neviim', 'ירמיהו', 52],
+  ['neviim', 'יחזקאל', 48],
+  ['neviim', 'הושע', 14],
+  ['neviim', 'יואל', 4],
+  ['neviim', 'עמוס', 9],
+  ['neviim', 'עובדיה', 1],
+  ['neviim', 'יונה', 4],
+  ['neviim', 'מיכה', 7],
+  ['neviim', 'נחום', 3],
+  ['neviim', 'חבקוק', 3],
+  ['neviim', 'צפניה', 3],
+  ['neviim', 'חגי', 2],
+  ['neviim', 'זכריה', 14],
+  ['neviim', 'מלאכי', 3],
+  ['ketuvim', 'תהילים', 150],
+  ['ketuvim', 'משלי', 31],
+  ['ketuvim', 'איוב', 42],
+  ['ketuvim', 'שיר השירים', 8],
+  ['ketuvim', 'רות', 4],
+  ['ketuvim', 'איכה', 5],
+  ['ketuvim', 'קהלת', 12],
+  ['ketuvim', 'אסתר', 10],
+  ['ketuvim', 'דניאל', 12],
+  ['ketuvim', 'עזרא', 10],
+  ['ketuvim', 'נחמיה', 13],
+  ['ketuvim', 'דברי הימים א', 29],
+  ['ketuvim', 'דברי הימים ב', 36],
+];
+
 let pg: PGlite;
 
 /** Tanakh chapters in full tree order, with their 1-based sequence. */
@@ -79,15 +122,18 @@ describe('Tanakh catalog', () => {
     expect((await chapter('tanakh.samuel-1.31'))?.sefaria_ref).toBe('I Samuel 31');
   });
 
-  it('keeps the legacy book slugs in the catalog keys', async () => {
-    const { rows } = await pg.query<{ slug: string }>('select slug from public.books');
-    const keys = (
-      await pg.query<{ catalog_key: string }>(
-        `select catalog_key from public.content_units where unit_type = 'book'`,
-      )
-    ).rows.map((r) => r.catalog_key);
-    expect(rows).toHaveLength(34);
-    for (const { slug } of rows) expect(keys).toContain(`tanakh.${slug}`);
+  it('has the expected books, order and chapter counts', async () => {
+    const { rows } = await pg.query<{ section: string; title: string; chapters: number }>(
+      `select s.catalog_key as section, b.title_he as title, count(c.id)::int as chapters
+       from public.content_units b
+       join public.content_units s on s.id = b.parent_id
+       join public.content_units c on c.parent_id = b.id
+       where b.unit_type = 'book' and b.owner_id is null
+       group by b.id, s.catalog_key order by b.sort_path`,
+    );
+    expect(rows.map((r) => [r.section.replace('tanakh.', ''), r.title, r.chapters])).toEqual(
+      EXPECTED_BOOKS,
+    );
   });
 
   it('is idempotent: seeding again changes nothing', async () => {

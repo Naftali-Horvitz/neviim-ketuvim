@@ -59,9 +59,5 @@ export function createApiRouter(
   router.patch('/my-books/:bookId', auth, json, customContent.update);
   router.delete('/my-books/:bookId', auth, customContent.remove);
   router.get('/my-books/:bookId/units', auth, customContent.listUnits);
-  // Legacy (removed in G10)
-  router.get('/books', catalog.listBooks);
-  router.get('/books/:bookId/chapters', catalog.listChaptersOfBook);
-  router.get('/chapters/:sequence', catalog.getChapterBySequence);
   return router;
 }

@@ -12,7 +12,6 @@ import { createTrackController } from './controllers/trackController.ts';
 import { cors } from './middleware/cors.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
-import { createCatalogRepository } from './repositories/catalogRepository.ts';
 import { createContentRepository } from './repositories/contentRepository.ts';
 import { createTemplateRepository } from './repositories/templateRepository.ts';
 import { createApiRouter } from './routes/index.ts';
@@ -46,13 +45,10 @@ export function createApp({
   verifyToken = rejectAllTokens,
   now = () => new Date(),
 }: AppDeps): Express {
-  const catalogRepository = createCatalogRepository(db);
   const controllers = {
-    catalog: createCatalogController(
-      createCatalogService(catalogRepository, createContentRepository(db)),
-    ),
+    catalog: createCatalogController(createCatalogService(createContentRepository(db))),
     customContent: createCustomContentController(createCustomContentService(db)),
-    health: createHealthController(createHealthService(catalogRepository, logger)),
+    health: createHealthController(createHealthService(db, logger)),
     profile: createProfileController(createProfileService(db)),
     schedule: createScheduleController(createScheduleService(db, now)),
     stats: createStatsController(createStatsService(db, now)),

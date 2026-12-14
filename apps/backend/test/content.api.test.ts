@@ -201,7 +201,7 @@ describe('GET /api/catalog/units/:unitId/children', () => {
 });
 
 describe('GET /api/catalog/stats', () => {
-  it('returns statistics per shared collection, plus the legacy totals', async () => {
+  it('returns statistics per shared collection', async () => {
     const stats = await getData<CatalogStats>('/api/catalog/stats');
     expect(stats).toEqual({
       collections: [
@@ -214,10 +214,6 @@ describe('GET /api/catalog/stats', () => {
           unitTypeCounts: { book: 39, chapter: 929, collection: 1, section: 3 },
         },
       ],
-      totalBooks: 34,
-      neviimBooks: 21,
-      ketuvimBooks: 13,
-      totalChapters: 742,
     });
   });
 });

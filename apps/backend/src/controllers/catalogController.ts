@@ -19,20 +19,6 @@ export function createCatalogController(service: CatalogService) {
       send(res, await service.listChildren(parsePositiveInt(req.params.unitId, 'unitId')));
     },
 
-    async listBooks(_req: Request, res: Response) {
-      send(res, await service.listBooks());
-    },
-
-    async listChaptersOfBook(req: Request<{ bookId: string }>, res: Response) {
-      const bookId = parsePositiveInt(req.params.bookId, 'bookId');
-      send(res, await service.listChaptersOfBook(bookId));
-    },
-
-    async getChapterBySequence(req: Request<{ sequence: string }>, res: Response) {
-      const sequence = parsePositiveInt(req.params.sequence, 'sequence');
-      send(res, await service.getChapterBySequence(sequence));
-    },
-
     async search(req: Request, res: Response) {
       send(res, await service.search(parseSearchText(req.query.q)));
     },

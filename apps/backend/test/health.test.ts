@@ -52,13 +52,13 @@ describe('HTTP behaviour', () => {
 
   it('does not allow writes', async () => {
     server = await startTestServer({ db: workingDb });
-    const res = await server.request('/api/books', { method: 'POST', body: '{}' });
+    const res = await server.request('/api/catalog/collections', { method: 'POST', body: '{}' });
     expect(res.status).toBe(404);
   });
 
   it('returns a generic 500 when a query fails unexpectedly', async () => {
     server = await startTestServer({ db: brokenDb });
-    const res = await server.get('/api/books');
+    const res = await server.get('/api/catalog/collections');
     expect(res.status).toBe(500);
     const text = await res.text();
     expect(JSON.parse(text)).toEqual({
@@ -85,7 +85,7 @@ describe('CORS', () => {
 
   it('answers preflight requests with 204', async () => {
     server = await startTestServer({ db: workingDb, corsOrigins: [origin] });
-    const res = await server.request('/api/books', {
+    const res = await server.request('/api/catalog/collections', {
       method: 'OPTIONS',
       headers: { Origin: origin, 'Access-Control-Request-Method': 'GET' },
     });

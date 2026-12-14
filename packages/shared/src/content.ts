@@ -47,3 +47,6 @@ export type CollectionStats = {
   /** Number of units of each type, e.g. `{ section: 3, book: 39, chapter: 929 }`. */
   unitTypeCounts: Record<string, number>;
 };
+
+/** `GET /api/catalog/stats`. */
+export type CatalogStats = { collections: CollectionStats[] };

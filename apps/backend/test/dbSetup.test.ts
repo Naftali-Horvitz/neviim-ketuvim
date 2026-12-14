@@ -50,7 +50,14 @@ describe('setupDatabase', () => {
       checks: expect.any(Number) as number,
     });
     expect(result.checks).toBeGreaterThan(10);
-    expect(await count(db, 'select count(*)::int as n from public.chapters')).toBe(742);
+    // The legacy catalog is created and dropped again by the migrations.
+    for (const table of ['books', 'chapters']) {
+      const { rows } = await db.query(`select to_regclass('public.${table}') as t`);
+      expect(rows).toEqual([{ t: null }]);
+    }
+    expect(
+      await count(db, 'select count(*)::int as n from public.content_units where is_leaf'),
+    ).toBe(929);
     expect(
       (
         await db.query<{ version: string }>(
@@ -65,7 +72,9 @@ describe('setupDatabase', () => {
     await setupDatabase(runner, SUPABASE_DIR);
     const again = await setupDatabase(runner, SUPABASE_DIR);
     expect(again).toMatchObject({ applied: [], skipped: MIGRATIONS });
-    expect(await count(db, 'select count(*)::int as n from public.chapters')).toBe(742);
+    expect(
+      await count(db, 'select count(*)::int as n from public.content_units where is_leaf'),
+    ).toBe(929);
   });
 
   it('rolls back everything if verification fails', async () => {
@@ -73,11 +82,13 @@ describe('setupDatabase', () => {
     tmp = mkdtempSync(join(tmpdir(), 'dbsetup-'));
     cpSync(SUPABASE_DIR, tmp, { recursive: true });
     writeFileSync(
-      join(tmp, 'seeds', '00_legacy_catalog.sql'),
-      "insert into public.books values (1,'joshua','יהושע','neviim',1,24);",
+      join(tmp, 'tests', 'verify_failing.sql'),
+      "select 'always fails' as check_name, '1' as expected, '2' as actual, false as passed;",
     );
     await expect(setupDatabase(runner, tmp)).rejects.toThrow(/Catalog verification failed/);
-    expect((await db.query(`select to_regclass('public.books') as t`)).rows).toEqual([{ t: null }]);
+    expect((await db.query(`select to_regclass('public.content_units') as t`)).rows).toEqual([
+      { t: null },
+    ]);
     expect(
       (await db.query(`select to_regclass('supabase_migrations.schema_migrations') as t`)).rows,
     ).toEqual([{ t: null }]);

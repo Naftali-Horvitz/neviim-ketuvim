@@ -3,8 +3,7 @@ import { createSupabaseTokenVerifier } from './auth/verifyToken.ts';
 import { createDatabase } from './config/database.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
 import { createLogger } from './config/logger.ts';
-import { createCatalogRepository } from './repositories/catalogRepository.ts';
-import { validateCatalog } from './services/validateCatalog.ts';
+import { createContentRepository } from './repositories/contentRepository.ts';
 
 function start() {
   let config;
@@ -32,19 +31,18 @@ function start() {
     void checkCatalog();
   });
 
-  /** Startup sanity check: logs a warning if the DB catalog is unreachable or inconsistent. */
+  /** Startup sanity check: logs a warning if the DB catalog is unreachable or empty. */
   async function checkCatalog() {
     try {
-      const repo = createCatalogRepository(db);
-      const [books, chapters] = await Promise.all([repo.findAllBooks(), repo.findAllChapters()]);
-      const issues = validateCatalog(books, chapters);
-      if (issues.length === 0) {
-        logger.info(`Catalog OK: ${books.length} books, ${chapters.length} chapters`);
+      const collections = await createContentRepository(db).getCollectionStats();
+      if (collections.length === 0) {
+        logger.error('The catalog is empty. Run: npm run db:setup');
       } else {
-        logger.error('Catalog validation failed', { issues });
+        const summary = collections.map((c) => `${c.catalogKey} (${c.leafCount} units)`);
+        logger.info(`Catalog OK: ${summary.join(', ')}`);
       }
     } catch (err) {
-      logger.warn('Could not verify catalog (database unreachable?)', {
+      logger.warn('Could not verify catalog (database unreachable, or db:setup not run?)', {
         error: err instanceof Error ? err.message : String(err),
       });
     }

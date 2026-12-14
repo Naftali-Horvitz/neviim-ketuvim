@@ -12,7 +12,7 @@ function stubFetch(status: number, body: unknown) {
   return { fetchImpl, calls, inits };
 }
 
-const stats = { totalBooks: 34, neviimBooks: 21, ketuvimBooks: 13, totalChapters: 742 };
+const stats = { collections: [] };
 
 describe('api client', () => {
   it('calls the backend /api path and unwraps data', async () => {

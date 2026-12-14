@@ -6,8 +6,8 @@
  *   supabase/seeds/*.sql        run every time, in filename order (must be idempotent)
  *   supabase/tests/verify_*.sql read-only checks; every row must have passed = true
  *
- * Non-destructive: it only runs the repository's migration/seed files, which create
- * objects and insert rows idempotently. It never drops or deletes anything.
+ * It only runs the repository's migration and seed files. They never touch user data; the only
+ * objects ever dropped are the legacy books/chapters tables (20261218000000_drop_legacy_catalog).
  *
  * Applied migrations are recorded in `supabase_migrations.schema_migrations`,
  * the same table the Supabase CLI uses, so the CLI sees them as applied.

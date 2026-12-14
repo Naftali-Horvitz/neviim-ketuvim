@@ -6,7 +6,7 @@
 --   tanakh.<book>.<n>         chapter     (929 chapters)
 --
 -- catalog_key values are stable and must never change: user data will refer to them.
--- Book slugs match the legacy books.slug. sefaria_ref uses Sefaria's English names.
+-- sefaria_ref uses Sefaria's English names.
 --
 -- Idempotent: every insert skips keys that already exist. Safe to run more than once.
 -- =====================================================================
