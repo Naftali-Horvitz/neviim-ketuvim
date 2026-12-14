@@ -15,6 +15,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | [shared.md](shared.md)             | `packages/shared` — API contract types                                                |
 | [testing.md](testing.md)           | Test strategy, what is and isn't covered                                              |
 | [docker.md](docker.md)             | Running the stack with Docker Compose                                                 |
+| [hosting.md](hosting.md)           | Hosting options, prices and recommendation (H1)                                       |
 | [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                       |
 
 ## Design documents
