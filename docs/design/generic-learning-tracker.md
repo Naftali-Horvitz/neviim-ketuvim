@@ -28,7 +28,7 @@ with Supabase Auth. The frontend never talks to PostgreSQL.
 | D7  | User data is accessed by the backend **through RLS** (`set local role authenticated` + JWT claims), not by bypassing it.                                                                                                    |
 | D8  | ~~A tracker contains tracks.~~ Revised in G4: a user has **one list of tracks** (no tracker container). Tracks run in parallel; content inside a track is learned in sequence.                                              |
 | D9  | Fixed annual plans run from **1 Tishrei** of a Hebrew year until the next 1 Tishrei (last study day: 29 Elul).                                                                                                              |
-| D10 | Learning happens **every day**, including Shabbat and holidays.                                                                                                                                                             |
+| D10 | Learning happens **every day**, including Shabbat and holidays, unless the user chooses other study days (D22).                                                                                                             |
 | D11 | Units are spread **evenly** over the days: each day gets ⌊N/D⌋ or ⌈N/D⌉ units; the **first** N mod D days get the extra unit (8 units in 3 days: 3, 3, 2). The track ends exactly on its last day.                          |
 | D12 | The schedule is **fixed**: it never re-plans. The app shows how many days the user is behind. Any day (past, today or future) can be marked as learned.                                                                     |
 | D13 | A user can choose the **duration of each track** (week, month, 3 months, year, or an end date) — in the first version, in a simple form.                                                                                    |
@@ -40,6 +40,7 @@ with Supabase Auth. The frontend never talks to PostgreSQL.
 | D19 | A track can contain whole units of any level or a **range** (e.g. Psalms 1–70), stored as one item per unit of the range.                                                                                                   |
 | D20 | The catalog shows only content that exists (no "coming soon" entries).                                                                                                                                                      |
 | D21 | Daily reminder: in the browser (later), possibly WhatsApp after that. No study-time estimates and no streaks for now.                                                                                                       |
+| D22 | In a **custom** schedule the user chooses the days of the week (e.g. without Friday and Shabbat). Units are spread only over those days; "30 days" means 30 study days. Annual plans stay fixed, every day.                 |
 
 ## 1. Product requirements
 
@@ -218,7 +219,9 @@ Key points:
 Pure TypeScript functions in the backend, no stored daily rows. Inputs: the ordered leaf units of a
 track, `start_date`, `end_date`, the user's completed units.
 
-- **Days:** `D = end_date − start_date + 1` (every day counts, D10).
+- **Days:** `D` = the number of study days from `start_date` to `end_date`: every day (D10), or those on
+  the chosen days of the week (`tracks.study_days`, D22). The other days stay in the board without units
+  and never count as behind.
 - **Even spread (D11):** with `N` units, `q = ⌊N/D⌋`, `r = N mod D`: the first `r` days get `q + 1`
   units and the rest get `q`. The last unit falls on the last day.
   If `N < D`, some days have no units (shown as "no study").

@@ -40,6 +40,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G8      | All screens: home, today (mark + "well done"), catalog with search and book pages, new track (template with the mid-year choice, or self-build with ranges and pace), track board and menu, statistics, settings; API to edit content, start over and show a unit's progress |
 | G8.1    | "Learned up to here": mark everything from the start of a track through a chosen day (`PUT /api/tracks/:id/days/:date/through`)                                                                                                                                              |
 | G9      | Private books ("a new book with N chapters"): `/api/my-books`, "הספרים שלי" in the catalog, search and content picker; unit types in the API (`leafType`), so texts say פרקים / דפים / סימנים / עמודים / שיעורים                                                             |
+| G9.1    | Study days: a custom schedule can skip days of the week (e.g. Friday and Shabbat); the preview shows the end date                                                                                                                                                            |
 
 ## Adding a new area
 

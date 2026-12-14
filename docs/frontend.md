@@ -43,7 +43,7 @@ Screens inside the shell:
 | `/catalog/my-books/:bookId`         | A private book: its units and progress; menu to edit or delete it                  |
 | `/tracks/new`                       | Template or self-build                                                             |
 | `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                                     |
-| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace; `unit` preselects                |
+| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace and study days; `unit` preselects |
 | `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, "learned up to here", menu |
 | `/tracks/:trackId/edit`             | Edit the content                                                                   |
 | `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                            |
@@ -57,6 +57,10 @@ content of different types is counted in general "יחידות לימוד". A ne
 The user's own books (`features/books`) appear in the catalog screen, in its search, and in the content
 picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
 loaded from `/my-books/:id/units`, because the catalog endpoints serve only shared content.
+
+Both screens that create a custom schedule use `StudyDaysField` (days of the week, with quick choices
+such as "בלי שישי ושבת"). `features/tracks/studyDays.ts` computes the end date and the number of study
+days for the preview, like the server's `scheduleEngine`.
 
 ## Session and data loading
 
@@ -119,7 +123,7 @@ also proxies `/api` to the backend.
 - `lib/api/client.test.ts` — URL building, unwrapping, error mapping, unreachable backend, access
   token only on authenticated calls, PUT/POST/DELETE bodies, 204 responses.
 - `lib/learning.test.ts`, `lib/preferences/preferences.test.ts`,
-  `features/tracks/selection.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
+  `features/tracks/selection.test.ts`, `features/tracks/studyDays.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.

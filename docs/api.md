@@ -272,7 +272,10 @@ Body (at most 64 KB): a title, a schedule, and **one** source — a template or 
 
 - `title`: trimmed, 1–120 characters.
 - `schedule`: `{ "kind": "none" }`; `{ "kind": "annual", "hebrewYear": 5787 }` (1 Tishrei – 29 Elul,
-  computed by the server); or `{ "kind": "custom", "startDate", "endDate" }` (at most 3660 days). A
+  computed by the server); or `{ "kind": "custom", "startDate", "endDate", "studyDays" }` (at most 3660 days). `studyDays`
+  (optional, default every day) are the days of the week with learning, 0 = Sunday … 6 = Saturday, e.g.
+  `[0,1,2,3,4]` without Friday and Saturday; the range must include at least one of them. The units are
+  spread only over these days; the others appear in the board with status `rest`. A
   template may be started with a custom schedule (joining mid-year and spreading from today).
 - `unitIds`: 1–1000 distinct catalog unit ids of any level, in learning order. A range of chapters
   is sent as its chapter ids.
@@ -294,7 +297,7 @@ is kept; progress on removed units is deleted. The days are laid out again over 
 ### `POST /api/tracks/:trackId/restart`
 
 Starts over: deletes the track's progress and returns the track. A `custom` schedule moves to start
-today with the same number of days; an `annual` schedule keeps its dates.
+today with the same study days and as many of them; an `annual` schedule keeps its dates.
 
 ### `GET /api/catalog/units/:unitId/progress`
 

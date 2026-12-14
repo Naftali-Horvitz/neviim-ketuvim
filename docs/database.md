@@ -21,7 +21,8 @@ supabase/
 │   ├── 20261213000000_create_tracks.sql          Templates, tracks, track_items, RLS
 │   ├── 20261214000000_create_progress.sql        progress, RLS
 │   ├── 20261215000000_allow_track_restart.sql    Updating a track's dates
-│   └── 20261216000000_allow_custom_content.sql   Users write their own content units
+│   ├── 20261216000000_allow_custom_content.sql   Users write their own content units
+│   └── 20261217000000_add_study_days.sql         Study days of custom schedules
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 00_legacy_catalog.sql                     Legacy: 34 books, 742 chapters
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
@@ -125,17 +126,18 @@ and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `c
 
 ### `tracks`
 
-| Column          | Type          | Notes                                       |
-| --------------- | ------------- | ------------------------------------------- |
-| `id`            | `uuid` PK     | Random (appears in URLs)                    |
-| `owner_id`      | `uuid`        | → `auth.users`, `on delete cascade`         |
-| `title`         | `text`        | 1–120 characters                            |
-| `template_id`   | `bigint`      | → `track_templates`, `on delete set null`   |
-| `schedule_kind` | `text`        | `none`, `annual`, `custom`                  |
-| `start_date`    | `date`        | First study day; null only for `none`       |
-| `end_date`      | `date`        | Last study day (inclusive); `>= start_date` |
-| `created_at`    | `timestamptz` |                                             |
-| `updated_at`    | `timestamptz` |                                             |
+| Column          | Type          | Notes                                                                                                  |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------------------ |
+| `id`            | `uuid` PK     | Random (appears in URLs)                                                                               |
+| `owner_id`      | `uuid`        | → `auth.users`, `on delete cascade`                                                                    |
+| `title`         | `text`        | 1–120 characters                                                                                       |
+| `template_id`   | `bigint`      | → `track_templates`, `on delete set null`                                                              |
+| `schedule_kind` | `text`        | `none`, `annual`, `custom`                                                                             |
+| `start_date`    | `date`        | First study day; null only for `none`                                                                  |
+| `end_date`      | `date`        | Last study day (inclusive); `>= start_date`                                                            |
+| `study_days`    | `smallint[]`  | Days of the week with learning, 0 = Sunday … 6 = Saturday; default all. Other values only for `custom` |
+| `created_at`    | `timestamptz` |                                                                                                        |
+| `updated_at`    | `timestamptz` |                                                                                                        |
 
 ### `track_items`
 
