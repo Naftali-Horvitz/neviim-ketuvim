@@ -19,9 +19,10 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 
 ## Design documents
 
-| Document                                                                 | Status   |
-| ------------------------------------------------------------------------ | -------- |
-| [design/generic-learning-tracker.md](design/generic-learning-tracker.md) | Approved |
+| Document                                                                     | Status   |
+| ---------------------------------------------------------------------------- | -------- |
+| [design/generic-learning-tracker.md](design/generic-learning-tracker.md)     | Approved |
+| [design/daily-learning-and-reading.md](design/daily-learning-and-reading.md) | Proposed |
 
 ## Feature log
 
