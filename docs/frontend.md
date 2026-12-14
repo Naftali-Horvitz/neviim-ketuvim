@@ -34,18 +34,18 @@ src/
 
 Screens inside the shell:
 
-| Path                                | Screen                                                                 |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `/`                                 | Overview: daily card, most overdue track, all tracks                   |
-| `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow        |
-| `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters |
-| `/tracks/new`                       | Template or self-build                                                 |
-| `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                         |
-| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace; `unit` preselects    |
-| `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, menu           |
-| `/tracks/:trackId/edit`             | Edit the content                                                       |
-| `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                |
-| `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                    |
+| Path                                | Screen                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `/`                                 | Overview: daily card, most overdue track, all tracks                               |
+| `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow                    |
+| `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters             |
+| `/tracks/new`                       | Template or self-build                                                             |
+| `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                                     |
+| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace; `unit` preselects                |
+| `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, "learned up to here", menu |
+| `/tracks/:trackId/edit`             | Edit the content                                                                   |
+| `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                            |
+| `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                |
 
 The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
 the level above them, if there is one. The word `פרקים` is set in one place (`countUnits`); a

@@ -281,6 +281,7 @@ ISO `YYYY-MM-DD`; responses include the Hebrew date string where useful.
 | `GET /api/catalog/units/:unitId/progress`              | Where a unit appears in the user's tracks (G8)                                |
 | `GET /api/tracks/:trackId/schedule?from=&to=`          | Daily board: date, Hebrew date, amount, from, to, completed; days behind (G5) |
 | `PUT` / `DELETE /api/tracks/:trackId/days/:date`       | Mark / unmark a whole day (G5)                                                |
+| `PUT /api/tracks/:trackId/days/:date/through`          | Mark everything through a day (G8)                                            |
 | `PUT` / `DELETE /api/tracks/:trackId/progress/:unitId` | Mark / unmark one unit (G5)                                                   |
 | `GET /api/today`                                       | Today's portion of every track (G5)                                           |
 | `GET /api/stats?trackId=&month=`                       | Days with learning, fully completed days, skipped days, month calendar (G6)   |

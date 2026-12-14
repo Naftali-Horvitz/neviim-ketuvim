@@ -369,6 +369,11 @@ The daily board: `today`, `startDate`, `endDate`, `dayCount`, `leafCount`, `comp
 Marks / unmarks every unit of one day. Any day of the schedule may be marked: past, today or ahead
 of time. Idempotent. Returns the day. `400` for a date outside the schedule.
 
+### `PUT /api/tracks/:trackId/days/:date/through`
+
+Marks every unit from the start of the track through `date` (inclusive); units already marked stay
+as they are. `204`. A date outside the schedule → `400`.
+
 ### `PUT` / `DELETE /api/tracks/:trackId/progress/:unitId`
 
 Marks / unmarks one unit (also in a track without a schedule). Idempotent. `204`. `404` when the unit

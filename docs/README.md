@@ -38,6 +38,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G6      | Statistics (`GET /api/stats`: learning days, completed / partial / skipped days, calendar, per track) and catalog search (`GET /api/catalog/search`)                                                                                                                         |
 | G7      | UI foundation: new design tokens (light + dark), Heebo, routing (react-router), app shell (5 tabs / side menu), landing page and sign-in sheet, shared components and states, `useApiData`, full API client                                                                  |
 | G8      | All screens: home, today (mark + "well done"), catalog with search and book pages, new track (template with the mid-year choice, or self-build with ranges and pace), track board and menu, statistics, settings; API to edit content, start over and show a unit's progress |
+| G8.1    | "Learned up to here": mark everything from the start of a track through a chosen day (`PUT /api/tracks/:id/days/:date/through`)                                                                                                                                              |
 
 ## Adding a new area
 
