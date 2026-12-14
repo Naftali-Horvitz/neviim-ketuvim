@@ -7,34 +7,60 @@ React 19 + TypeScript + Vite, in `apps/frontend`. Hebrew, RTL, responsive.
 ```text
 src/
 ├── app/            App root, routes (AppRoutes), signed-in shell (AppShell), public layout, nav items
-├── components/     Shared UI: Icon, ProgressBar/ProgressRing, PageHeader/BackHeader,
+├── components/     Shared UI: Icon, ProgressBar/ProgressRing, PageHeader/BackHeader, Sheet (dialog),
+│                   CheckButton, RowLink/BookTile, CatchUpCard, SearchField/Chips/Segmented,
 │                   Loading/Error/Empty states, BooksArt, GoogleLogo, components.css
-├── features/       Screens, one folder per area: landing (+ sign-in sheet), profile, common
-├── lib/api/        REST client (client.ts) and the useApiData hook
+├── features/       Screens, one folder per area: landing, home, today, catalog, tracks, stats,
+│                   profile, settings, common
+├── lib/api/        REST client (client.ts), useApiData (loading) and useAction (changes)
 ├── lib/auth/       Sign-in (supabase-js), SessionProvider + useSession/useToken
-├── lib/dates.ts    Hebrew / Gregorian date formatting (Intl, Hebrew calendar)
+├── lib/preferences/ Theme and Gregorian date (kept in localStorage, per device)
+├── lib/dates.ts    Hebrew / Gregorian dates, month and year ranges, "today" in Israel (Intl)
+├── lib/learning.ts Portion titles (`שמואל א ט״ו–י״ז`), counts, percents, even-spread preview
 ├── styles/         tokens.css (design tokens, light + dark) + global.css
 └── main.tsx        Entry point
 ```
 
 ## Routing and layout
 
-`react-router` (pinned exactly). `App` = `BrowserRouter` › `SessionProvider` › `AppRoutes`.
+`react-router` (pinned exactly). `App` = `BrowserRouter` › `PreferencesProvider` ›
+`SessionProvider` › `AppRoutes`.
 
-- **Signed out:** `/` landing page, `/catalog/*` open catalog (inside `PublicLayout`, with a
+- **Signed out:** `/` landing page, `/catalog` and `/catalog/:unitId` open catalog (inside `PublicLayout`, with a
   "התחברות" button that opens the Google sign-in sheet); anything else redirects to `/`.
 - **Signed in:** `AppShell` with five destinations (`app/nav.ts`): בית `/`, היום `/today`,
   קטלוג `/catalog`, סטטיסטיקות `/stats`, פרופיל `/profile`. Mobile: bottom tab bar; desktop
   (≥ 900px): side menu. Unknown paths show a not-found page.
-- Screens not built yet render `UpcomingPage` (G8 replaces them).
+
+Screens inside the shell:
+
+| Path                                | Screen                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `/`                                 | Overview: daily card, most overdue track, all tracks                   |
+| `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow        |
+| `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters |
+| `/tracks/new`                       | Template or self-build                                                 |
+| `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                         |
+| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace; `unit` preselects    |
+| `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, menu           |
+| `/tracks/:trackId/edit`             | Edit the content                                                       |
+| `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                |
+| `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                    |
+
+The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
+the level above them, if there is one. The word `פרקים` is set in one place (`countUnits`); a
+collection learned by another unit (daf, siman…) will need the API to return the unit type.
 
 ## Session and data loading
 
 - `SessionProvider` owns the Supabase session; screens read it with `useSession()` and pass
   `useToken()` to authenticated API calls.
-- `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'success', data, error, reload }`.
+- `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`.
   Changing `key` reloads; a 401 signs the user out. Screens render `LoadingState`, `ErrorState`
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
+  Data is also reloaded when the user returns to the app on a new day.
+- `useAction()` runs a change: `busy` disables the controls, `failed` shows an error. After a
+  successful change the screen reloads its data, so progress always comes from the server.
 
 ## Data access
 
@@ -83,6 +109,8 @@ also proxies `/api` to the backend.
 
 - `lib/api/client.test.ts` — URL building, unwrapping, error mapping, unreachable backend, access
   token only on authenticated calls, PUT/POST/DELETE bodies, 204 responses.
+- `lib/learning.test.ts`, `lib/preferences/preferences.test.ts`,
+  `features/tracks/selection.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.

@@ -42,6 +42,10 @@ Supabase-like access tokens with a locally generated ES256 key and returns a mat
 
 - `lib/api/client.test.ts` — API client with a stubbed `fetch`.
 - `lib/dates.test.ts` — Hebrew / Gregorian date formatting.
+- `lib/learning.test.ts` — portion titles, even-spread preview, percents.
+- `lib/preferences/preferences.test.ts` — reading stored display settings.
+- `features/tracks/selection.test.ts` — books and ranges ↔ a track's unit ids.
+- `features/today/todayTracks.test.ts` — what is due today, tracks to catch up.
 - `app/AppRoutes.test.tsx` — routes per session state, rendered with `react-dom/server` and a
   `MemoryRouter` (no DOM library needed).
 

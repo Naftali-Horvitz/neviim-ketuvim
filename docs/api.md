@@ -280,6 +280,23 @@ content.
 
 Exactly `{ "title": "…" }`. Returns the track.
 
+### `PUT /api/tracks/:trackId/content`
+
+Body: exactly `{ "unitIds": [...] }`, the whole new content in learning order (same rules as in
+`POST`: 1–1000 ids, no repeats, no overlap → `409`). Returns the track. Progress on units that stay
+is kept; progress on removed units is deleted. The days are laid out again over the same dates.
+
+### `POST /api/tracks/:trackId/restart`
+
+Starts over: deletes the track's progress and returns the track. A `custom` schedule moves to start
+today with the same number of days; an `annual` schedule keeps its dates.
+
+### `GET /api/catalog/units/:unitId/progress`
+
+Signed in. The user's tracks that contain the unit (or part of it):
+`[{ trackId, title, leafCount, completedCount, completedUnitIds }]`, counting only the unit's
+leaves that are in the track. Empty when no track contains it.
+
 ### `DELETE /api/tracks/:trackId`
 
 Deletes the track and its content. `204`.

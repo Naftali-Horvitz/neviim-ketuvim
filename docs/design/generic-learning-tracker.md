@@ -276,7 +276,9 @@ ISO `YYYY-MM-DD`; responses include the Hebrew date string where useful.
 | `GET /api/tracks`                                      | The user's tracks (G4)                                                        |
 | `POST /api/tracks`                                     | `{ title, templateKey, schedule }` or `{ title, unitIds, schedule }` (G4)     |
 | `GET` / `PATCH` / `DELETE /api/tracks/:trackId`        | One track; `PATCH` renames (G4)                                               |
-| `PUT` / `DELETE /api/tracks/:trackId/items/…`          | Edit content (G8)                                                             |
+| `PUT /api/tracks/:trackId/content`                     | Replace the content; progress on removed units is deleted (G8)                |
+| `POST /api/tracks/:trackId/restart`                    | Start over: clears progress, custom dates move to today (G8)                  |
+| `GET /api/catalog/units/:unitId/progress`              | Where a unit appears in the user's tracks (G8)                                |
 | `GET /api/tracks/:trackId/schedule?from=&to=`          | Daily board: date, Hebrew date, amount, from, to, completed; days behind (G5) |
 | `PUT` / `DELETE /api/tracks/:trackId/days/:date`       | Mark / unmark a whole day (G5)                                                |
 | `PUT` / `DELETE /api/tracks/:trackId/progress/:unitId` | Mark / unmark one unit (G5)                                                   |
@@ -302,7 +304,7 @@ The approved mockup (design canvas, December 2026) defines the screens:
 | New track  | Template (with the mid-year choice, D18) or self-build: choose units/ranges, then the pace (until 29 Elul / until a date / N days) and a name. |
 | Track view | Progress, gold "behind" card, daily board with "all days / to catch up"; menu: rename, edit content, start over, delete (with confirmation).   |
 | Statistics | All tracks or one: overall progress, days with learning, fully completed days, skipped days, month calendar, progress per track.               |
-| Profile    | Name, sign-out; settings: display name, light/dark, Gregorian date next to the Hebrew date, daily reminder (D21).                              |
+| Profile    | Name, sign-out; settings: display name, light/dark, Gregorian date next to the Hebrew date (kept on the device). Daily reminder: later (D21).  |
 | States     | Consistent loading, empty, error and success states. RTL throughout.                                                                           |
 
 Implementation: `react-router` (new dependency) with protected routes; `supabase-js` only for auth;
