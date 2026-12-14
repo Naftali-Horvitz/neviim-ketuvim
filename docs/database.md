@@ -189,10 +189,9 @@ inserts the rows of its units. Rows are only inserted or deleted, never updated.
   (`using` + `with check`); no insert/delete; `anon` has no access.
 - `track_templates`, `track_template_items`: `SELECT` for everyone; no writes.
 - `tracks`, `track_items`: `authenticated` only, own rows only (`owner_id = auth.uid()`);
-  `tracks` allows insert/delete and update of `title`/`updated_at` only; `track_items` allows
+  `tracks` allows insert/delete and update of `title`, `updated_at`, `start_date` and `end_date`
+  only (the dates, for starting over: `20261215000000_allow_track_restart.sql`); `track_items` allows
   insert (the unit must be visible to the user) and delete; `anon` has no access.
-- `tracks` updates are limited by column: `title`, `updated_at`, and (migration
-  `20261215000000_allow_track_restart.sql`) `start_date`, `end_date` for starting a track over.
 - `progress`: `authenticated` only, own rows only; insert (the unit must be visible) and delete;
   no update; `anon` has no access.
 - Trigger functions use `set search_path = ''` and are not executable by `public`.

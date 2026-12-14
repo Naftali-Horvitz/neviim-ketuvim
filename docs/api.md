@@ -226,6 +226,7 @@ A track (`GET /api/tracks/:trackId`, and the response of `POST` and `PATCH`):
     "units": [
       {
         "id": 1,
+        "parentId": null,
         "catalogKey": "tanakh",
         "unitType": "collection",
         "titleHe": "תנ״ך",
