@@ -48,6 +48,7 @@ export function createApiRouter(
   router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);
   router.put('/tracks/:trackId/days/:date', auth, schedule.markDay);
   router.delete('/tracks/:trackId/days/:date', auth, schedule.unmarkDay);
+  router.put('/tracks/:trackId/days/:date/through', auth, schedule.markThrough);
   router.put('/tracks/:trackId/progress/:unitId', auth, schedule.markUnit);
   router.delete('/tracks/:trackId/progress/:unitId', auth, schedule.unmarkUnit);
   // Legacy (removed in G10)

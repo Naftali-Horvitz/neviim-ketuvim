@@ -108,6 +108,31 @@ describe('PUT /api/tracks/:trackId/content', () => {
   });
 });
 
+describe('PUT /api/tracks/:trackId/days/:date/through', () => {
+  // 14 chapters in 14 days: one a day from 1 November.
+  const through = (date: string, userId: string | null = USER_A) =>
+    call('PUT', `/api/tracks/${track}/days/${date}/through`, userId);
+  const completed = async () =>
+    (await call<Track>('GET', `/api/tracks/${track}`, USER_A)).body.data.completedCount;
+
+  it('marks everything through the day, keeping what was already marked', async () => {
+    await mark(ruthChapters[0]!);
+    expect((await through('2026-11-03')).status).toBe(204);
+    expect(await completed()).toBe(3);
+    // An earlier day never unmarks.
+    expect((await through('2026-11-01')).status).toBe(204);
+    expect(await completed()).toBe(3);
+  });
+
+  it('rejects other users and dates outside the schedule', async () => {
+    expect((await through('2026-11-03', USER_B)).status).toBe(404);
+    expect((await through('2026-11-03', null)).status).toBe(401);
+    expect((await through('2026-11-15')).status).toBe(400);
+    expect((await through('x')).status).toBe(400);
+    expect(await completed()).toBe(0);
+  });
+});
+
 describe('POST /api/tracks/:trackId/restart', () => {
   it('clears the progress and moves custom dates to today, keeping the length', async () => {
     await mark(ruthChapters[0]!);

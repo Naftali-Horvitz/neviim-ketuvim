@@ -43,6 +43,12 @@ export function createScheduleController(service: ScheduleService) {
       send(res, await service.getSchedule(currentUser(res), trackId, from, to));
     },
 
+    async markThrough(req: DayRequest, res: Response) {
+      const trackId = parseUuid(req.params.trackId, 'trackId');
+      await service.markThrough(currentUser(res), trackId, parseDate(req.params.date));
+      res.status(204).end();
+    },
+
     markDay: setDay(true),
     unmarkDay: setDay(false),
     markUnit: setUnit(true),

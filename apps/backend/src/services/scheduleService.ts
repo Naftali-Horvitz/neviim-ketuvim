@@ -124,6 +124,16 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
       });
     },
 
+    /** Marks everything from the start of the track through the given day (inclusive). */
+    markThrough(user: AuthUser, trackId: string, date: string): Promise<void> {
+      return withUser(db, user, async (tx) => {
+        const plan = await loadPlan(tx, trackId);
+        const day = findDay(plan, date);
+        const ids = plan.leaves.slice(0, day.to).map((l) => l.id);
+        await repo.mark(tx, trackId, user.id, ids);
+      });
+    },
+
     /** Marks (or unmarks) one leaf of the track. Works also for tracks without a schedule. */
     setUnit(user: AuthUser, trackId: string, unitId: number, completed: boolean): Promise<void> {
       return withUser(db, user, async (tx) => {
