@@ -3,6 +3,7 @@ import { requireAuth } from './auth/requireAuth.ts';
 import type { TokenVerifier } from './auth/verifyToken.ts';
 import { silentLogger, type Logger } from './config/logger.ts';
 import { createCatalogController } from './controllers/catalogController.ts';
+import { createCustomContentController } from './controllers/customContentController.ts';
 import { createHealthController } from './controllers/healthController.ts';
 import { createProfileController } from './controllers/profileController.ts';
 import { createScheduleController } from './controllers/scheduleController.ts';
@@ -17,6 +18,7 @@ import { createTemplateRepository } from './repositories/templateRepository.ts';
 import { createApiRouter } from './routes/index.ts';
 import { createCatalogService } from './services/catalogService.ts';
 import { createHealthService } from './services/healthService.ts';
+import { createCustomContentService } from './services/customContentService.ts';
 import { createProfileService } from './services/profileService.ts';
 import { createScheduleService } from './services/scheduleService.ts';
 import { createStatsService } from './services/statsService.ts';
@@ -49,6 +51,7 @@ export function createApp({
     catalog: createCatalogController(
       createCatalogService(catalogRepository, createContentRepository(db)),
     ),
+    customContent: createCustomContentController(createCustomContentService(db)),
     health: createHealthController(createHealthService(catalogRepository, logger)),
     profile: createProfileController(createProfileService(db)),
     schedule: createScheduleController(createScheduleService(db, now)),

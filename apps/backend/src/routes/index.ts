@@ -1,5 +1,6 @@
 import express, { Router, type RequestHandler } from 'express';
 import type { createCatalogController } from '../controllers/catalogController.ts';
+import type { createCustomContentController } from '../controllers/customContentController.ts';
 import type { createHealthController } from '../controllers/healthController.ts';
 import type { createProfileController } from '../controllers/profileController.ts';
 import type { createScheduleController } from '../controllers/scheduleController.ts';
@@ -8,6 +9,7 @@ import type { createTrackController } from '../controllers/trackController.ts';
 
 type Controllers = {
   catalog: ReturnType<typeof createCatalogController>;
+  customContent: ReturnType<typeof createCustomContentController>;
   health: ReturnType<typeof createHealthController>;
   profile: ReturnType<typeof createProfileController>;
   schedule: ReturnType<typeof createScheduleController>;
@@ -17,7 +19,7 @@ type Controllers = {
 
 /** All REST routes, mounted under /api. */
 export function createApiRouter(
-  { catalog, health, profile, schedule, stats, track }: Controllers,
+  { catalog, customContent, health, profile, schedule, stats, track }: Controllers,
   auth: RequestHandler,
 ): Router {
   const router = Router();
@@ -51,6 +53,12 @@ export function createApiRouter(
   router.put('/tracks/:trackId/days/:date/through', auth, schedule.markThrough);
   router.put('/tracks/:trackId/progress/:unitId', auth, schedule.markUnit);
   router.delete('/tracks/:trackId/progress/:unitId', auth, schedule.unmarkUnit);
+  router.get('/my-books', auth, customContent.list);
+  router.post('/my-books', auth, json, customContent.create);
+  router.get('/my-books/:bookId', auth, customContent.get);
+  router.patch('/my-books/:bookId', auth, json, customContent.update);
+  router.delete('/my-books/:bookId', auth, customContent.remove);
+  router.get('/my-books/:bookId/units', auth, customContent.listUnits);
   // Legacy (removed in G10)
   router.get('/books', catalog.listBooks);
   router.get('/books/:bookId/chapters', catalog.listChaptersOfBook);
