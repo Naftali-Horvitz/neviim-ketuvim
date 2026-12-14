@@ -37,7 +37,7 @@ export function DayRow({ day, isToday, busy, onDay, onUnit, onThrough }: DayRowP
           <span className="day__month">{isToday ? 'היום' : date.month}</span>
         </span>
         {day.units.length === 0 ? (
-          <span className="day__text day__status">אין לימוד ביום הזה</span>
+          <span className="day__text day__status">{date.weekday} · אין לימוד</span>
         ) : (
           <>
             <button

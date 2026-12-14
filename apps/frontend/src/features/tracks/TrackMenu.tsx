@@ -98,7 +98,7 @@ export function TrackMenu({ track, open, onClose, onChanged }: TrackMenuProps) {
           <h2 className="sheet__title">להתחיל מחדש את ״{track.title}״?</h2>
           <p className="sheet__text">
             {track.schedule.kind === 'custom'
-              ? 'כל הסימונים במסלול יימחקו, והלוח יתחיל מהיום באותו מספר ימים. אי אפשר לשחזר את הסימונים.'
+              ? 'כל הסימונים במסלול יימחקו, והלוח יתחיל מהיום באותו מספר ימי לימוד. אי אפשר לשחזר את הסימונים.'
               : 'כל הסימונים במסלול יימחקו, ואי אפשר לשחזר אותם. תאריכי הלוח לא ישתנו.'}
           </p>
           {action.failed && <SaveError />}

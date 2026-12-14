@@ -1,4 +1,4 @@
-import type { ScheduleInput, TrackTemplate } from '@learning-tracker/shared';
+import type { ScheduleInput, TrackTemplate, Weekday } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { BackHeader } from '../../components/Headers.tsx';
@@ -13,6 +13,8 @@ import { countDays, countUnits, splitEvenly } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { OptionCard } from './OptionCard.tsx';
 import { PacePreview } from './PacePreview.tsx';
+import { ALL_DAYS, countStudyDays } from './studyDays.ts';
+import { StudyDaysField } from './StudyDaysField.tsx';
 import { SaveError, TitleField } from './TrackForm.tsx';
 import './tracks.css';
 
@@ -32,6 +34,7 @@ function StartForm({ template }: { template: TrackTemplate }) {
   const navigate = useNavigate();
   const create = useAction();
   const [plan, setPlan] = useState<'fixed' | 'fromToday'>('fixed');
+  const [studyDays, setStudyDays] = useState<Weekday[]>(ALL_DAYS);
   const [title, setTitle] = useState(template.titleHe);
 
   const today = todayIso();
@@ -40,11 +43,14 @@ function StartForm({ template }: { template: TrackTemplate }) {
   const daysLeft = daysBetween(today, year.end) + 1;
   const missed = splitEvenly(template.leafCount, daysPassed + daysLeft).unitsBefore(daysPassed);
 
+  const days =
+    plan === 'fixed' ? daysPassed + daysLeft : countStudyDays(today, year.end, studyDays);
+
   const submit = async () => {
     const schedule: ScheduleInput =
       plan === 'fixed'
         ? { kind: 'annual', hebrewYear: year.year }
-        : { kind: 'custom', startDate: today, endDate: year.end };
+        : { kind: 'custom', startDate: today, endDate: year.end, studyDays };
     let id = '';
     const ok = await create.run(async () => {
       const input = { title: title.trim(), templateKey: template.catalogKey, schedule };
@@ -88,17 +94,26 @@ function StartForm({ template }: { template: TrackTemplate }) {
           />
         </>
       )}
-      <PacePreview
-        leafType={template.leafType}
-        units={template.leafCount}
-        days={plan === 'fixed' ? daysPassed + daysLeft : daysLeft}
-      />
+      {plan === 'fromToday' && <StudyDaysField value={studyDays} onChange={setStudyDays} />}
+      {days > 0 ? (
+        <PacePreview
+          leafType={template.leafType}
+          units={template.leafCount}
+          days={days}
+          hasDaysOff={plan === 'fromToday' && studyDays.length < 7}
+          endDate={year.end}
+        />
+      ) : (
+        <p className="form-error" role="alert">
+          לא נשאר יום לימוד עד סוף השנה. בחרו ימים נוספים.
+        </p>
+      )}
       <TitleField value={title} onChange={setTitle} />
       {create.failed && <SaveError />}
       <button
         type="submit"
         className="button button--primary"
-        disabled={create.busy || !title.trim()}
+        disabled={create.busy || days === 0 || !title.trim()}
       >
         {create.busy ? 'יוצרים…' : 'יצירת מסלול'}
       </button>

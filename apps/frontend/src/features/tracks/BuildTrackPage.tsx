@@ -1,3 +1,4 @@
+import type { Weekday } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BackHeader } from '../../components/Headers.tsx';
@@ -21,6 +22,8 @@ import {
   toUnitIds,
   type Selection,
 } from './selection.ts';
+import { ALL_DAYS, countStudyDays, dateOfStudyDay } from './studyDays.ts';
+import { StudyDaysField } from './StudyDaysField.tsx';
 import { SaveError, SelectionSummary, TitleField } from './TrackForm.tsx';
 import './tracks.css';
 
@@ -87,15 +90,21 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
   const [pace, setPace] = useState<'year' | 'date' | 'days'>('days');
   const [dayCount, setDayCount] = useState(Math.min(units, 30));
   const [endDate, setEndDate] = useState(addDays(today, 29));
+  const [studyDays, setStudyDays] = useState<Weekday[]>(ALL_DAYS);
   /** Null until the user changes the suggested name. */
   const [typedTitle, setTypedTitle] = useState<string | null>(null);
 
-  const days = {
-    year: daysBetween(today, yearEnd) + 1,
-    date: endDate ? daysBetween(today, endDate) + 1 : 0,
-    days: dayCount,
+  const daysOk = dayCount >= 1 && dayCount <= DAYS_MAX;
+  /** The last day; null while the number of days or the date is missing or out of range. */
+  const lastDay = {
+    year: yearEnd,
+    date: endDate || null,
+    days: daysOk ? dateOfStudyDay(today, dayCount, studyDays) : null,
   }[pace];
-  const valid = days >= 1 && days <= DAYS_MAX;
+  const span = lastDay ? daysBetween(today, lastDay) + 1 : 0;
+  const inRange = span >= 1 && span <= DAYS_MAX;
+  const days = lastDay && inRange ? countStudyDays(today, lastDay, studyDays) : 0;
+  const hasDaysOff = studyDays.length < 7;
   const firstBook = library.flatMap((g) => g.books).find((b) => selection.has(b.id))!;
   const suggested =
     firstBook.titleHe +
@@ -104,16 +113,17 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
       : selection.size === 2
         ? ' ועוד ספר'
         : '') +
-    (pace === 'days' ? ` ב־${countDays(days)}` : '');
+    (pace === 'days' && daysOk ? ` ב־${countDays(dayCount)}` : '');
   const title = typedTitle ?? suggested;
 
   const submit = async () => {
+    if (!lastDay) return;
     let id = '';
     const ok = await create.run(async () => {
       ({ id } = await api.createTrack(token, {
         title: title.trim(),
         unitIds: toUnitIds(library, selection),
-        schedule: { kind: 'custom', startDate: today, endDate: addDays(today, days - 1) },
+        schedule: { kind: 'custom', startDate: today, endDate: lastDay, studyDays },
       }));
     });
     if (ok) void navigate(`/tracks/${id}`, { replace: true });
@@ -162,7 +172,7 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
         checked={pace === 'days'}
         onSelect={() => setPace('days')}
         title="מספר ימים"
-        text="מתחילים היום"
+        text={hasDaysOff ? 'מתחילים היום, וסופרים רק ימי לימוד' : 'מתחילים היום'}
       >
         <div className="stepper">
           <button
@@ -194,11 +204,20 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
           </button>
         </div>
       </OptionCard>
-      {valid ? (
-        <PacePreview units={units} leafType={selectedType(selection)} days={days} />
+      <StudyDaysField value={studyDays} onChange={setStudyDays} />
+      {lastDay && days > 0 ? (
+        <PacePreview
+          units={units}
+          leafType={selectedType(selection)}
+          days={days}
+          hasDaysOff={hasDaysOff}
+          endDate={lastDay}
+        />
       ) : (
         <p className="form-error" role="alert">
-          בחרו בין יום אחד ל־{DAYS_MAX.toLocaleString('he-IL')} ימים.
+          {inRange
+            ? 'אין אף יום לימוד עד התאריך הזה. בחרו תאריך מאוחר יותר או ימים נוספים.'
+            : `הלוח יכול להימשך בין יום אחד ל־${DAYS_MAX.toLocaleString('he-IL')} ימים.`}
         </p>
       )}
       <TitleField value={title} onChange={setTypedTitle} />
@@ -206,7 +225,7 @@ function PaceStep({ library, selection, onBack }: PaceStepProps) {
       <button
         type="submit"
         className="button button--primary"
-        disabled={create.busy || !valid || !title.trim()}
+        disabled={create.busy || days === 0 || !title.trim()}
       >
         {create.busy ? 'יוצרים…' : 'יצירת מסלול'}
       </button>

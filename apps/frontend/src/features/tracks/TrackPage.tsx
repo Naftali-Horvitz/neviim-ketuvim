@@ -15,6 +15,7 @@ import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
 import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
+import { describeStudyDays } from './studyDays.ts';
 import { SaveError } from './TrackForm.tsx';
 import { TrackMenu } from './TrackMenu.tsx';
 import './tracks.css';
@@ -58,6 +59,9 @@ export function TrackPage() {
           </button>
         }
       />
+      {track.schedule.kind === 'custom' && track.schedule.studyDays.length < 7 && (
+        <p className="hint">לומדים {describeStudyDays(track.schedule.studyDays)}</p>
+      )}
       {schedule ? (
         <Board key={schedule.startDate} schedule={schedule} reload={data.reload} />
       ) : (
