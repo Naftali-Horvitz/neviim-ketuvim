@@ -108,9 +108,10 @@ with Supabase Auth. The frontend never talks to PostgreSQL.
 - Home: all tracks with progress and "behind by X days", and a summary of today.
 - **Today:** the portion of every track for today, marked directly from the list.
 
-**Custom content** (later phase)
+**Custom content** (G9)
 
-- Users create their own books/structures (private), including "new book with N chapters".
+- Users create their own books/structures (private), including "new book with N chapters". G9 covers books with one
+  level of units; deeper private structures can be added later (the database already supports them).
 
 **Privacy**
 
@@ -286,10 +287,12 @@ ISO `YYYY-MM-DD`; responses include the Hebrew date string where useful.
 | `GET /api/today`                                       | Today's portion of every track (G5)                                           |
 | `GET /api/stats?trackId=&month=`                       | Days with learning, fully completed days, skipped days, month calendar (G6)   |
 | `GET /api/catalog/search?q=`                           | Search units by title (G6, public)                                            |
-| `POST /api/units`, `PATCH` / `DELETE /api/units/:id`   | Custom content (later phase)                                                  |
+| `GET` / `POST /api/my-books`                           | Private books (G9)                                                            |
+| `GET` / `PATCH` / `DELETE /api/my-books/:bookId`       | One private book; `/units` lists its units (G9)                               |
 
 Status codes: `400` invalid input, `401` missing/invalid token, `404` not found **or not owned**
-(indistinguishable, so other users' resources are not revealed), `409` overlap inside a track.
+(indistinguishable, so other users' resources are not revealed), `409` overlap inside a track, or
+removing private content that a track uses.
 
 ## 6. Frontend features
 

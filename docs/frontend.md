@@ -10,7 +10,7 @@ src/
 ├── components/     Shared UI: Icon, ProgressBar/ProgressRing, PageHeader/BackHeader, Sheet (dialog),
 │                   CheckButton, RowLink/BookTile, CatchUpCard, SearchField/Chips/Segmented,
 │                   Loading/Error/Empty states, BooksArt, GoogleLogo, components.css
-├── features/       Screens, one folder per area: landing, home, today, catalog, tracks, stats,
+├── features/       Screens, one folder per area: landing, home, today, catalog, books, tracks, stats,
 │                   profile, settings, common
 ├── lib/api/        REST client (client.ts), useApiData (loading) and useAction (changes)
 ├── lib/auth/       Sign-in (supabase-js), SessionProvider + useSession/useToken
@@ -39,6 +39,8 @@ Screens inside the shell:
 | `/`                                 | Overview: daily card, most overdue track, all tracks                               |
 | `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow                    |
 | `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters             |
+| `/catalog/my-books/new`             | Adding a private book: name, division, number of units                             |
+| `/catalog/my-books/:bookId`         | A private book: its units and progress; menu to edit or delete it                  |
 | `/tracks/new`                       | Template or self-build                                                             |
 | `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                                     |
 | `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace; `unit` preselects                |
@@ -48,8 +50,13 @@ Screens inside the shell:
 | `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                |
 
 The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
-the level above them, if there is one. The word `פרקים` is set in one place (`countUnits`); a
-collection learned by another unit (daf, siman…) will need the API to return the unit type.
+the level above them, if there is one. The names of the units (פרקים, דפים, סימנים…) are set in
+one place (`unitNouns` / `countUnits` in `lib/learning.ts`), by the `leafType` that the API returns;
+content of different types is counted in general "יחידות לימוד". A new unit type needs a line there.
+
+The user's own books (`features/books`) appear in the catalog screen, in its search, and in the content
+picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
+loaded from `/my-books/:id/units`, because the catalog endpoints serve only shared content.
 
 ## Session and data loading
 
@@ -60,13 +67,14 @@ collection learned by another unit (daf, siman…) will need the API to return t
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
   `ErrorState` mentions the internet connection only for `NETWORK_ERROR`.
   Data is also reloaded when the user returns to the app on a new day.
-- `useAction()` runs a change: `busy` disables the controls, `failed` shows an error. After a
+- `useAction()` runs a change: `busy` disables the controls, `failed` shows an error, and
+  `conflict` tells that the server refused (409), for screens that explain why. After a
   successful change the screen reloads its data, so progress always comes from the server.
 
 ## Data access
 
 - All data comes from the backend through `src/lib/api/client.ts` (catalog, search, templates,
-  tracks, schedule, marking, today, stats, me). Add new endpoints there. `204` responses return
+  my books, tracks, schedule, marking, today, stats, me). Add new endpoints there. `204` responses return
   `undefined`.
 - Responses are unwrapped from `{ data }`; failures throw `ApiError` with `code` and `status`.
   Network failures use code `NETWORK_ERROR`; non-JSON error responses `HTTP_ERROR`.
@@ -111,7 +119,7 @@ also proxies `/api` to the backend.
 - `lib/api/client.test.ts` — URL building, unwrapping, error mapping, unreachable backend, access
   token only on authenticated calls, PUT/POST/DELETE bodies, 204 responses.
 - `lib/learning.test.ts`, `lib/preferences/preferences.test.ts`,
-  `features/tracks/selection.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
+  `features/tracks/selection.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.

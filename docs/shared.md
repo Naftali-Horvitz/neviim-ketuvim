@@ -6,6 +6,7 @@ the backend (to produce responses) and the frontend (to consume them).
 ```text
 src/
 ├── content.ts   ContentUnit, ContentUnitRef, ContentUnitWithAncestors, CollectionStats
+├── customContent.ts  CustomBook, CustomBookCreate, CustomBookUpdate, CustomUnitType
 ├── catalog.ts   CatalogStats; legacy BookSection, Book, Chapter, ChapterWithBook
 ├── api.ts       ApiSuccess<T>, ApiErrorBody, ApiErrorCode, HealthStatus
 └── index.ts     Re-exports

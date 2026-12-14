@@ -33,7 +33,8 @@ supabase/
 ### `unit_types`
 
 Lookup of unit kinds: `code` (PK, `^[a-z][a-z_]*$`) and `name_he`. Seeded values: `collection`,
-`section`, `book`, `order`, `tractate`, `chapter`, `mishnah`, `daf`, `siman`, `seif`, `custom`.
+`section`, `book`, `order`, `tractate`, `chapter`, `mishnah`, `daf`, `siman`, `seif`, `page`,
+`lesson`, `custom`.
 (The design's `chelek` was folded into `section`, which covers both "חלק" and Torah/Nevi'im/Ketuvim.)
 
 ### `content_units`
@@ -70,6 +71,12 @@ Rules enforced by constraints and triggers:
 - Deleting a unit deletes its subtree; a parent whose last child is deleted becomes a leaf again.
 
 Indexes: `(root_id, sort_path)` for ordered reads of a tree, `owner_id` (partial), `unit_type`.
+
+### Private books
+
+A book that a user adds (`/api/my-books`) is a root unit of type `book` with `owner_id` = the user, no
+`catalog_key`, and one level of leaves (chapters, dapim, simanim, pages or lessons). The tree supports
+deeper custom structures; the API does not create them yet.
 
 ### Tanakh catalog (`seeds/10_tanakh.sql`)
 
@@ -183,8 +190,10 @@ inserts the rows of its units. Rows are only inserted or deleted, never updated.
 - `unit_types`, `books`, `chapters`: `SELECT` for `anon` and `authenticated`.
 - `content_units`: `anon` reads shared units (`owner_id is null`); `authenticated` reads shared
   units and its own (`owner_id = auth.uid()`). Nobody can read another user's custom content.
-- The API roles have **only** `SELECT` on the G1 tables (everything else revoked). Writes for custom
-  content come in a later phase; the catalog changes only through migrations and seeds.
+- `authenticated` may insert, update and delete its **own** units only
+  (`20261216000000_allow_custom_content.sql`), and only the columns it needs: update is limited to
+  `title_he` and `is_leaf` (the tree triggers run with the user's privileges). Shared units match no
+  write policy: the catalog changes only through migrations and seeds. `anon` has only `SELECT`.
 - `profiles`: `authenticated` reads its own row and may update only `display_name` of its own row
   (`using` + `with check`); no insert/delete; `anon` has no access.
 - `track_templates`, `track_template_items`: `SELECT` for everyone; no writes.

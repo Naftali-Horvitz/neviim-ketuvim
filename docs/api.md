@@ -8,14 +8,14 @@
 Base path: `/api`. All responses are JSON.
 
 - Success: `{ "data": <payload> }`
-- Error: `{ "error": { "code": "BAD_REQUEST" | "UNAUTHORIZED" | "NOT_FOUND" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR", "message": "..." } }`
+- Error: `{ "error": { "code": "BAD_REQUEST" | "UNAUTHORIZED" | "NOT_FOUND" | "CONFLICT" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR", "message": "..." } }`
 
 Endpoints marked **auth** need `Authorization: Bearer <Supabase access token>` (see
 [auth.md](auth.md)); without a valid token they return `401 UNAUTHORIZED`. Their responses are
 sent with `Cache-Control: private, no-store`.
 
 Types: `packages/shared/src` (`ContentUnit`, `ContentUnitWithAncestors`, `CollectionStats`,
-`Profile`, `ProfileUpdate`,
+`Profile`, `ProfileUpdate`, `CustomBook`, `CustomBookCreate`, `CustomBookUpdate`,
 `CatalogStats`, `HealthStatus`; legacy `Book`, `Chapter`, `ChapterWithBook`).
 Path parameters must be positive integers written without leading zeros, signs or decimals
 (`12` ✓ — `012`, `+12`, `1.5`, `-1`, `abc` ✗ → `400`).
@@ -39,7 +39,7 @@ Backend and database status. `200` when the database answers, `503` otherwise. N
 
 ## Catalog (content tree)
 
-Only **shared** units are served; private custom content is never returned (`404`, as if it did not
+Only **shared** units are served here (a user's own books: [My books](#my-books)); private custom content is never returned (`404`, as if it did not
 exist). Unit ids may differ between environments — use `catalogKey` (`tanakh.joshua.1`) as the
 stable identifier.
 
@@ -59,12 +59,16 @@ A unit (`ContentUnit`):
   "depth": 3,
   "isLeaf": true,
   "leafCount": 1,
+  "leafType": "chapter",
   "sefariaRef": "Psalms 119"
 }
 ```
 
 `isLeaf` marks the units that are learned (chapters in Tanakh); `leafCount` is the number of leaves in
 the unit's subtree (`50` for Genesis, `929` for Tanakh).
+`leafType` is the unit type of those leaves (`chapter`, `daf`, `siman`, …), or `null` when they are of
+different types. Tracks, templates, schedules, today and statistics report it next to their
+`leafCount` as well, so that a client can say "63 dapim" instead of "63 chapters".
 
 ### `GET /api/catalog/collections`
 
@@ -302,6 +306,31 @@ leaves that are in the track. Empty when no track contains it.
 
 Deletes the track and its content. `204`.
 
+## My books
+
+**auth**: private books that the user adds, e.g. "a new book with 20 chapters". A book is a root unit
+of the content tree owned by the user, with one level of leaves. It has the shape of a catalog unit
+(`ContentUnit`) with `catalogKey: null`. Its id, or the ids of its units, can be used in
+`POST /api/tracks` and `PUT /api/tracks/:trackId/content` like those of the catalog. Books of other
+users, and catalog units, answer `404`.
+
+| Endpoint                          | Purpose                                                    |
+| --------------------------------- | ---------------------------------------------------------- |
+| `GET /api/my-books`               | The user's books, in the order they were added             |
+| `POST /api/my-books`              | Body `{ title, unitType, unitCount }`. `201` with the book |
+| `GET /api/my-books/:bookId`       | One book                                                   |
+| `GET /api/my-books/:bookId/units` | Its units, in order                                        |
+| `PATCH /api/my-books/:bookId`     | Body with `title` and / or `unitCount`. Returns the book   |
+| `DELETE /api/my-books/:bookId`    | `204`                                                      |
+
+- `title`: 1–120 characters. `unitCount`: 1–900. `unitType`: `chapter`, `daf`, `siman`, `page` or
+  `lesson`; it cannot be changed later. At most 100 books per user (`409`).
+- The server names the units: Hebrew numerals (`א׳`, `ב׳`, …), starting at `ב׳` for `daf`; digits for
+  `page` and `lesson`. Renaming the book renames its units.
+- `unitCount` adds or removes units at the end. Progress on removed units is deleted. A track that
+  holds the whole book follows the change; `409` when a track lists a removed unit one by one.
+- `DELETE` answers `409` while a track contains the book or part of it.
+
 ## Schedule and progress
 
 **auth** — days are civil dates in Israel (`Asia/Jerusalem`); a new day starts at midnight. The
@@ -346,6 +375,7 @@ Today's portion of every track of the user, in creation order:
         "title": "תנ״ך בשנה",
         "status": "active",
         "leafCount": 929,
+        "leafType": "chapter",
         "completedCount": 243,
         "daysBehind": 2,
         "day": { "…": "a day" }
@@ -360,8 +390,8 @@ Today's portion of every track of the user, in creation order:
 
 ### `GET /api/tracks/:trackId/schedule?from=&to=`
 
-The daily board: `today`, `startDate`, `endDate`, `dayCount`, `leafCount`, `completedCount`,
-`daysBehind` and `days` — every day, or only those between the optional `from` and `to`
+The daily board: `today`, `startDate`, `endDate`, `dayCount`, `leafCount`, `leafType`,
+`completedCount`, `daysBehind` and `days` — every day, or only those between the optional `from` and `to`
 (`YYYY-MM-DD`). `400` for a track without a schedule or an invalid date.
 
 ### `PUT` / `DELETE /api/tracks/:trackId/days/:date`
@@ -392,6 +422,7 @@ not the user's). The calendar covers `from`–`to` (default: the 35 days ending 
     "today": "2026-12-03",
     "trackId": null,
     "leafCount": 1079,
+    "leafType": "chapter",
     "completedCount": 309,
     "activeDays": 83,
     "completedDays": 80,
@@ -402,6 +433,7 @@ not the user's). The calendar covers `from`–`to` (default: the 35 days ending 
         "id": "5b0c…",
         "title": "תנ״ך בשנה",
         "leafCount": 929,
+        "leafType": "chapter",
         "completedCount": 243,
         "daysBehind": 2
       }
