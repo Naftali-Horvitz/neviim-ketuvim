@@ -25,16 +25,16 @@ behind, Heebo. Every phase is checked against these rules before it is merged.
 
 ### What changes on each screen
 
-| Screen     | Change                                                                           | What stays                             |
-| ---------- | -------------------------------------------------------------------------------- | -------------------------------------- |
-| Home       | Nothing                                                                          | Everything                             |
-| Today      | Tapping the portion's name opens the text, when there is one                     | The list, the check mark, "כל הכבוד!"  |
-| Catalog    | Three short areas: daily tracks, books, my books. Search also finds online books | Search field on top, cards, book pages |
-| New track  | Joining a daily track is one screen with one button                              | Template and self-build flows          |
-| Track view | A daily track shows progress in the current tractate or book                     | Board, "behind" card, menu             |
-| Statistics | Nothing                                                                          | Everything                             |
-| Settings   | One row: "תזכורת יומית", off by default, with a time                             | Existing rows                          |
-| Reading    | New screen, opened from a portion; no tab of its own                             | —                                      |
+| Screen     | Change                                                                            | What stays                             |
+| ---------- | --------------------------------------------------------------------------------- | -------------------------------------- |
+| Home       | Nothing                                                                           | Everything                             |
+| Today      | Tapping the portion's name opens the text, when there is one                      | The list, the check mark, "כל הכבוד!"  |
+| Catalog    | Three short areas: daily tracks, books, my books. Search also finds online books  | Search field on top, cards, book pages |
+| New track  | Joining a daily track is one screen with one button; counting level in self-build | Template and self-build flows          |
+| Track view | A daily track shows progress in the current tractate or book                      | Board, "behind" card, menu             |
+| Statistics | Nothing                                                                           | Everything                             |
+| Settings   | One row: "תזכורת יומית", off by default, with a time                              | Existing rows                          |
+| Reading    | New screen, opened from a portion; no tab of its own                              | —                                      |
 
 ### New screens
 
@@ -68,18 +68,40 @@ Catalog                        Join a daily track           Reading
 Counts were taken from the Sefaria API on 14 December 2026 and must be verified against a second source
 before seeding.
 
-| Collection     | Structure                                     | Size                                         |
-| -------------- | --------------------------------------------- | -------------------------------------------- |
-| Mishnah        | Order → Tractate → Chapter → Mishnah          | 63 tractates, 525 chapters, 4,192 mishnayot  |
-| Talmud Bavli   | Order → Tractate → Daf → Amud                 | 37 tractates, about 5,350 amudim             |
-| Shulchan Aruch | Part → Siman → Se'if                          | 4 parts, 1,705 simanim, about 13,400 se'ifim |
-| Mishneh Torah  | Book → Halakhot → Chapter                     | to be counted in its phase                   |
-| Others         | Kitzur Shulchan Aruch, Chofetz Chaim, Tanya … | with their daily track                       |
+**Rule: every book is stored with its full hierarchy**, down to its smallest unit (decision P6).
 
-**Two levels of units.** A tractate can be divided by chapters or by mishnayot, a siman by se'ifim, a daf
-by amudim. The smallest unit is what is stored and marked. A track also keeps the level by which it is
-divided and counted, so the screen says "דף כ״ז" and not "two amudim". The new-track form shows this
-choice only for content that has two levels, with a default already selected.
+| Collection     | Hierarchy                                      | Also divided by        | Size                                         |
+| -------------- | ---------------------------------------------- | ---------------------- | -------------------------------------------- |
+| Mishnah        | Order → Tractate → Chapter → Mishnah           | —                      | 63 tractates, 525 chapters, 4,192 mishnayot  |
+| Talmud Bavli   | Order → Tractate → Daf → Amud                  | Chapters (מאימתי …)    | 37 tractates, about 5,350 amudim             |
+| Tanakh         | Section → Book → Chapter → Verse (verses: new) | Weekly parasha (Torah) | 39 books, 929 chapters, about 23,200 verses  |
+| Shulchan Aruch | Part → Siman → Se'if                           | Topics (הלכות ציצית …) | 4 parts, 1,705 simanim, about 13,400 se'ifim |
+| Mishneh Torah  | Book → Halakhot → Chapter → Halakhah           | —                      | to be counted in its phase                   |
+| Others         | All the levels the book has                    | As the book has        | with their daily track                       |
+
+**The user chooses what to learn and how.**
+
+- **What:** any node at any level, or a range: all of Seder Zeraim, tractate Berakhot, chapter 1, or a
+  single mishnah. The existing content picker already works this way; it gets more levels.
+- **Pace:** the worldwide daily cycle (section 3), or the user's own pace (until a date, N days, chosen
+  days of the week), exactly as today.
+- **Counting level:** by which unit the content is divided and marked, for example chapters or
+  mishnayot. One choice in the new-track form, with a default already selected: mishnah, daf, chapter in
+  Tanakh, se'if. It is shown only when the content has more than one level.
+
+**Progress is stored at the track's counting level**, not at the smallest unit. Today a track always uses
+the leaves of the tree. `tracks.study_level` replaces that, and existing tracks keep "chapter", so adding
+verses to the Tanakh does not touch their marks. A test must prove this on a database with existing marks.
+
+**Chapters in the Talmud.** A chapter often starts in the middle of an amud: chapter 2 of Berakhot starts
+inside 13a. A chapter therefore cannot be a plain parent of whole pages. It is stored as a second division
+of the tractate: a named range with an exact start and end. The tractate page shows one switch,
+"דפים / פרקים". Choosing a chapter takes its pages, including a page it shares with its neighbour; a
+track with both chapters contains that page once. Parashot and Shulchan Aruch topics use the same
+mechanism.
+
+**On the screen** only one level is open at a time (order, then tractate, then chapter), as in the catalog
+today. The deep hierarchy never appears as one long tree.
 
 Known special cases: Daf Yomi includes Shekalim (from the Yerushalmi) and Kinnim and Middot, which are
 not among the 37 tractates; some first and last pages have only one amud.
@@ -137,21 +159,29 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
   database afterwards.
 - **Every text version has its own license**, stored with the text and shown under it:
 
-  | Text                         | Versions found (Hebrew)                                                        |
-  | ---------------------------- | ------------------------------------------------------------------------------ |
-  | Tanakh                       | Public domain                                                                  |
-  | Mishnah                      | Public domain (Romm, Vilna). The Kehati edition is copyrighted and is not used |
-  | Talmud Bavli                 | CC-BY-NC (vocalized, William Davidson edition) or CC-BY-SA (Wikisource)        |
-  | Rashi on the Talmud          | Public domain                                                                  |
-  | Shulchan Aruch, Orach Chayim | Public domain                                                                  |
-  | Mishneh Torah                | CC-BY-NC or CC-BY-SA                                                           |
-  | Mishnah Berurah              | Unknown; Sefaria says to treat unknown as CC-BY-NC                             |
-  | Peninei Halakhah             | CC-BY-NC                                                                       |
+  | Text                            | Can be shown in a paid app               | Cannot be shown without permission         |
+  | ------------------------------- | ---------------------------------------- | ------------------------------------------ |
+  | Tanakh                          | Public domain, with vowels and te'amim   | —                                          |
+  | Mishnah                         | Public domain (Romm, Vilna)              | Kehati (copyright), Torat Emet (NC)        |
+  | Talmud Bavli                    | Wikisource (CC-BY-SA)                    | William Davidson edition, with vowels (NC) |
+  | Rashi on the Talmud             | Public domain                            | —                                          |
+  | Shulchan Aruch, 4 parts         | Public domain                            | Torat Emet (NC)                            |
+  | Mishneh Torah                   | Wikisource (CC-BY-SA)                    | Torat Emet (NC)                            |
+  | Chofetz Chaim, Arukh HaShulchan | CC-BY-SA                                 | —                                          |
+  | Yerushalmi                      | CC-BY                                    | —                                          |
+  | Kitzur Shulchan Aruch           | One public domain version, to be checked | Torat Emet (NC)                            |
+  | Mishnah Berurah                 | —                                        | License unknown: treated as non-commercial |
+  | Tanya, Peninei Halakhah         | —                                        | NC: needs permission from the publisher    |
 
-- An allow-list decides which licenses may be shown. Copyrighted text is never fetched.
+  Checked on sample passages, not on whole books. A track whose text cannot be shown still works in full:
+  schedule, marks and reminder. Only the text is missing.
+
+- **The app will charge a symbolic fee (P1)**, so only public domain, CC0, CC-BY and CC-BY-SA are allowed.
+  An allow-list in the backend enforces it; any other license, including an unknown one, is not fetched.
+- CC-BY-SA requires credit, and sharing a modified text under the same license. The text is shown as is.
 - The Sefaria name and logo are trademarks; they offer a "powered by" badge for projects like this one.
 - **Not checked yet:** Sefaria's terms-of-use page could not be read automatically. It must be read, and
-  if storing the text is unclear, Sefaria asked, before the reading phase begins.
+  if storing the text or using the API in a paid app is unclear, Sefaria asked, before H6 (book search).
 
 ## 6. The user's own content
 
@@ -170,7 +200,8 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
 - The permission is requested only after the user turns the reminder on, never on entering the app.
 - The server sends at the chosen time (Asia/Jerusalem) and skips a user with nothing left for today. A
   per-day record prevents duplicates; an expired subscription is deleted.
-- Open decision for the user: whether to send on Shabbat and holidays. Recommended default: no.
+- **Nothing is sent on Shabbat and holidays (P4)**, by the calendar in Israel, from the afternoon before
+  until after nightfall. On Fridays and holiday eves a reminder set for the evening is sent at noon instead.
 - WhatsApp comes later: it needs a business account, approved messages and a payment per message.
 - **Needs a public HTTPS address** and a server that is always on.
 
@@ -178,43 +209,43 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
 
 All through new migrations; nothing existing is removed.
 
-| Addition                                                              | For                                      |
-| --------------------------------------------------------------------- | ---------------------------------------- |
-| `unit_types`: `amud`, `portion`                                       | Talmud; portions that do not match units |
-| `tracks.schedule_kind = 'fixed_cycle'`, `tracks.study_level`          | Daily tracks; counting by daf or chapter |
-| `template_days` (template, date or day number, first unit, last unit) | Cycle dates as data                      |
-| `source_books` (source, key, Hebrew title, imported unit)             | Book search                              |
-| `unit_texts` (unit, version, license, attribution, text, fetched at)  | Reading                                  |
-| `user_texts` and a private storage bucket                             | The user's own content                   |
-| `push_subscriptions`, `reminder_settings`, `reminder_log`             | Reminder                                 |
+| Addition                                                                        | For                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `unit_types`: `amud`, `verse`, `halakhah`, `portion`                            | Full hierarchy; portions that do not match units |
+| `tracks.schedule_kind = 'fixed_cycle'`, `tracks.study_level`                    | Daily tracks; counting by daf or chapter         |
+| `template_days` (template, date or day number, first unit, last unit)           | Cycle dates as data                              |
+| `unit_divisions` (tractate or book, name, position, exact first and last point) | Talmud chapters, parashot, topics                |
+| `source_books` (source, key, Hebrew title, imported unit)                       | Book search                                      |
+| `unit_texts` (unit, version, license, attribution, text, fetched at)            | Reading                                          |
+| `user_texts` and a private storage bucket                                       | The user's own content                           |
+| `push_subscriptions`, `reminder_settings`, `reminder_log`                       | Reminder                                         |
 
 ## 9. Phases
 
 One branch each, with tests and documentation, and a stop for approval after each one.
 
-| #   | Scope                                                                     | The user gets                           | Depends on        |
-| --- | ------------------------------------------------------------------------- | --------------------------------------- | ----------------- |
-| H0  | Mockup of the new and changed screens (mobile, desktop, dark)             | Sees and corrects before any code       | This plan         |
-| H1  | Mishnah and Talmud Bavli in the catalog; dividing by two levels           | Tracks on any tractate                  | H0                |
-| H2  | Fixed-cycle engine, joining screen, wave 1                                | Daf Yomi, Mishnah Yomit, 929 …          | H1                |
-| H3  | Shulchan Aruch, Mishneh Torah, wave 2                                     | Rambam, Halakhah Yomit; siman and se'if | H2                |
-| H4  | Public address (hosting, HTTPS, Google sign-in settings), installable app | The app on the phone                    | Choice of hosting |
-| H5  | Browser reminder                                                          | Daily reminder                          | H4                |
-| H6  | Book search and import                                                    | Any book by name                        | H1                |
-| H7  | Reading screen, texts from Sefaria                                        | Learning inside the app                 | Terms check       |
-| H8  | The user's own text (TXT / DOCX), then PDF                                | Any content                             | H7                |
-| H9  | Wave 3                                                                    | All the classic daily tracks            | H2, H3            |
-
-H4–H5 can move ahead of H1 once hosting is chosen.
+| #   | Scope                                                                                   | The user gets                           | Depends on             |
+| --- | --------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------- |
+| H0  | Mockup of the new and changed screens (mobile, desktop, dark)                           | Sees and corrects before any code       | This plan              |
+| H1  | Public address (hosting, HTTPS, Google sign-in settings), installable app               | The app on the phone                    | Choice of hosting      |
+| H2  | Browser reminder                                                                        | Daily reminder                          | H1                     |
+| H3  | Full hierarchy and counting level; Mishnah, Talmud Bavli, verses in Tanakh              | Any order, tractate, chapter or mishnah | H0                     |
+| H4  | Fixed-cycle engine, joining screen, wave 1                                              | Daf Yomi, Mishnah Yomit, 929 …          | H3                     |
+| H5  | Shulchan Aruch, Mishneh Torah, wave 2                                                   | Rambam, Halakhah Yomit; siman and se'if | H4                     |
+| H6  | Book search and import                                                                  | Any book by name                        | H3, terms check        |
+| H7  | Reading screen, texts from Sefaria                                                      | Learning inside the app                 | Terms check            |
+| H8  | The user's own text (TXT / DOCX), then PDF                                              | Any content                             | H7                     |
+| H9  | Wave 3                                                                                  | All the classic daily tracks            | H4, H5                 |
+| H10 | Symbolic payment, with its own short design (what is free, provider, receipts, privacy) | —                                       | Before a public launch |
 
 ## 10. Raised in the past, and where it belongs
 
 | Item                                                                    | Place                                            |
 | ----------------------------------------------------------------------- | ------------------------------------------------ |
-| Shulchan Aruch, a single siman with its se'ifim (Yossi's example)       | H3                                               |
+| Shulchan Aruch, a single siman with its se'ifim (Yossi's example)       | H5                                               |
 | Repeated learning / rounds (D2)                                         | After H9; the database is ready                  |
-| Notice of how many days are missing                                     | One extra line in the reminder (H5)              |
-| WhatsApp reminder (D21)                                                 | After H5                                         |
+| Notice of how many days are missing                                     | One extra line in the reminder (H2)              |
+| WhatsApp reminder (D21)                                                 | After H2                                         |
 | Changing study days or the end date of an existing track                | After H9; keeps what was already marked          |
 | Private books with parts and chapters                                   | With H8                                          |
 | Units table with "remaining only" (in the original design, never built) | Drop: the daily board and "to catch up" cover it |
@@ -222,17 +253,18 @@ H4–H5 can move ahead of H1 once hosting is chosen.
 | Sharing tracks, user-published templates                                | After H9, with its own design                    |
 | Streaks, study-time estimates                                           | Not planned (D21)                                |
 
-## 11. Decisions needed
+## 11. Decisions
 
-| #   | Question                                                           | Recommendation                                            |
-| --- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| Q1  | Will the app ever be commercial (payment or ads)?                  | Decide before H7: if so, all CC-BY-NC texts are ruled out |
-| Q2  | Order: catalog first or reminder first?                            | Catalog first; the reminder needs hosting                 |
-| Q3  | Joining a daily track in the middle of its cycle                   | From today; earlier portions are not counted              |
-| Q4  | Is an imported book visible to everyone?                           | Yes, shared; the user's own content is always private     |
-| Q5  | A reminder on Shabbat and holidays?                                | No                                                        |
-| Q6  | Hosting                                                            | Options and prices are compared at the start of H4        |
-| Q7  | Is a daily track missing from the waves, or should one come first? | The waves as listed                                       |
+| #   | Decision                                                                                                | Status   |
+| --- | ------------------------------------------------------------------------------------------------------- | -------- |
+| P1  | The app will charge a symbolic fee: non-commercial texts are not used                                   | Decided  |
+| P2  | The reminder comes first, and therefore the public address before it                                    | Decided  |
+| P3  | A book imported from an online source is shared with everyone; the user's own content is always private | Decided  |
+| P4  | No reminder on Shabbat and holidays                                                                     | Decided  |
+| P5  | Learning by the worldwide cycle or at the user's own pace                                               | Decided  |
+| P6  | Every book has its full hierarchy, and a track can be made from any level of it                         | Decided  |
+| P7  | Joining a daily track in the middle of its cycle: from today, earlier portions are not counted          | Proposed |
+| P8  | Hosting: options and prices are compared at the start of H1                                             | Open     |
 
 ## Sources
 
