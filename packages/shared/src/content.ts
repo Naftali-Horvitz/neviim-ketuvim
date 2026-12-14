@@ -3,8 +3,8 @@
 /** One unit of the shared content tree (collection, section, book, chapter, …). */
 export type ContentUnit = {
   id: number;
-  /** Stable key, e.g. `tanakh.joshua.1`. */
-  catalogKey: string;
+  /** Stable key, e.g. `tanakh.joshua.1`; null for a user's own content. */
+  catalogKey: string | null;
   parentId: number | null;
   rootId: number;
   /** Code from unit types, e.g. `book`, `chapter`, `daf`. */
@@ -21,6 +21,11 @@ export type ContentUnit = {
   isLeaf: boolean;
   /** Number of leaves in this unit's subtree (1 for a leaf). */
   leafCount: number;
+  /**
+   * Type of the units that are marked as learned (`chapter`, `daf`, …), or null when they are
+   * of different types.
+   */
+  leafType: string | null;
   /** Sefaria reference, e.g. `Joshua 1`. */
   sefariaRef: string | null;
 };

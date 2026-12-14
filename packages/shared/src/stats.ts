@@ -21,6 +21,8 @@ export type TrackStats = {
   id: string;
   title: string;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
   completedCount: number;
   daysBehind: number;
 };
@@ -31,6 +33,8 @@ export type Stats = {
   /** The track the statistics are limited to, or null for all tracks. */
   trackId: string | null;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
   completedCount: number;
   /** Dates on which the user marked something as learned (when it was marked). */
   activeDays: number;

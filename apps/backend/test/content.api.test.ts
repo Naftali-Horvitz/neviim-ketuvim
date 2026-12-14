@@ -80,6 +80,7 @@ describe('GET /api/catalog/collections', () => {
         depth: 0,
         isLeaf: false,
         leafCount: 929,
+        leafType: 'chapter',
         sefariaRef: 'Tanakh',
       },
     ]);

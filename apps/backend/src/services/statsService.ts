@@ -6,7 +6,7 @@ import type { Db } from '../types/db.ts';
 import { badRequest, notFound } from '../types/errors.ts';
 import { addDays, daysBetween, jerusalemDate } from './hebrewCalendar.ts';
 import { daysBehind } from './scheduleEngine.ts';
-import { makePlan, type Plan } from './scheduleService.ts';
+import { leafTypeOf, makePlan, type Plan } from './scheduleService.ts';
 
 /** Longest calendar range in one request. */
 export const CALENDAR_DAYS_MAX = 400;
@@ -71,6 +71,7 @@ export function createStatsService(db: Db, now: () => Date = () => new Date()) {
             id: header.id,
             title: header.title,
             leafCount: trackLeaves.length,
+            leafType: leafTypeOf(trackLeaves),
             completedCount: trackLeaves.filter((l) => l.completed).length,
             daysBehind: plan ? daysBehind(plan.days, plan.completed, today) : 0,
           };
@@ -103,6 +104,7 @@ export function createStatsService(db: Db, now: () => Date = () => new Date()) {
           today,
           trackId: options.trackId ?? null,
           leafCount: tracks.reduce((n, t) => n + t.leafCount, 0),
+          leafType: leafTypeOf([...leaves.values()].flat()),
           completedCount: tracks.reduce((n, t) => n + t.completedCount, 0),
           activeDays: ids.length > 0 ? await countActiveDays(tx, ids) : 0,
           completedDays,

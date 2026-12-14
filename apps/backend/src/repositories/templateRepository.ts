@@ -1,16 +1,22 @@
 import type { TrackTemplate, TrackUnit } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { LEAF_COUNT } from './contentRepository.ts';
+import { LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
 
 /** JSON of a catalog unit (alias `u`) as a TrackUnit. Shared by templates and tracks. */
 export const TRACK_UNIT_JSON = `json_build_object('id', u.id, 'parentId', u.parent_id, 'catalogKey', u.catalog_key,
-  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he, 'leafCount', ${LEAF_COUNT})`;
+  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he, 'leafCount', ${LEAF_COUNT}, 'leafType', ${LEAF_TYPE})`;
 
-type TemplateRow = Omit<TrackTemplate, 'leafCount'>;
+type TemplateRow = Omit<TrackTemplate, 'leafCount' | 'leafType'>;
+
+/** The type shared by all of them, or null. */
+export function commonType(types: (string | null)[]): string | null {
+  return new Set(types).size === 1 ? types[0]! : null;
+}
 
 const withLeafCount = (row: TemplateRow): TrackTemplate => ({
   ...row,
   leafCount: row.units.reduce((sum: number, unit: TrackUnit) => sum + unit.leafCount, 0),
+  leafType: commonType(row.units.map((unit) => unit.leafType)),
 });
 
 /** Track templates: shared, read-only data (the backend's own connection is fine here). */

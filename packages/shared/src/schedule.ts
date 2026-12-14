@@ -3,6 +3,8 @@
 /** A leaf of a track: the unit that is marked as learned (a chapter, a daf, …). */
 export type LeafUnit = {
   id: number;
+  /** Code from unit types, e.g. `chapter`. */
+  unitType: string;
   /** Full title, e.g. `שמואל א ט״ו`. */
   titleHe: string;
   /** Label within the parent, e.g. `ט״ו`. */
@@ -37,6 +39,8 @@ export type TrackSchedule = {
   endDate: string;
   dayCount: number;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
   completedCount: number;
   daysBehind: number;
   /** Every day of the schedule, or the days between `from` and `to` when given. */
@@ -54,6 +58,8 @@ export type TodayTrack = {
   title: string;
   status: TodayTrackStatus;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
   completedCount: number;
   daysBehind: number;
   /** Today's portion; null unless the status is `active`. */

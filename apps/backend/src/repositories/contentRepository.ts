@@ -17,10 +17,16 @@ import type { Db } from '../types/db.ts';
 export const LEAF_COUNT = `(select count(*)::int from public.content_units l
   where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
 
-const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
+// The type of those leaves, or null when they are of different types.
+export const LEAF_TYPE = `(select case when min(l.unit_type) = max(l.unit_type) then min(l.unit_type) end
+  from public.content_units l
+  where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
+
+/** Columns of a ContentUnit (alias `u`). */
+export const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
   u.parent_id::int as "parentId", u.root_id::int as "rootId", u.unit_type as "unitType",
   u.title_he as "titleHe", u.label_he as "labelHe", u.number, u.position, u.depth::int as depth,
-  u.is_leaf as "isLeaf", ${LEAF_COUNT} as "leafCount", u.sefaria_ref as "sefariaRef"`;
+  u.is_leaf as "isLeaf", ${LEAF_COUNT} as "leafCount", ${LEAF_TYPE} as "leafType", u.sefaria_ref as "sefariaRef"`;
 
 // The unit's ancestors (alias `u`), collection first, as JSON.
 const ANCESTORS = `coalesce((

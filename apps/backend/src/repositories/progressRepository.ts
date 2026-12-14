@@ -39,7 +39,7 @@ export const progressRepository = {
    */
   async findLeaves(tx: Db, trackIds: string[]): Promise<Map<string, LeafUnit[]>> {
     const { rows } = await tx.query<LeafUnit & { trackId: string }>(
-      `select i.track_id as "trackId", l.id::int as id, l.title_he as "titleHe",
+      `select i.track_id as "trackId", l.id::int as id, l.unit_type as "unitType", l.title_he as "titleHe",
          l.label_he as "labelHe", p.title_he as "parentTitleHe",
          exists (select 1 from public.progress pr
                  where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed

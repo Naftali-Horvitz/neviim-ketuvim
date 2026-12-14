@@ -59,6 +59,12 @@ function toDay(plan: Plan, day: DayPortion, today: string): ScheduleDay {
   };
 }
 
+/** The type of all the leaves, or null when there are several (or none). */
+export function leafTypeOf(leaves: LeafUnit[]): string | null {
+  const type = leaves[0]?.unitType ?? null;
+  return leaves.every((l) => l.unitType === type) ? type : null;
+}
+
 const countCompleted = (leaves: LeafUnit[]) => leaves.filter((l) => l.completed).length;
 
 /** Daily boards, "today" and marking progress. Every query runs as the user (RLS). */
@@ -95,6 +101,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
           endDate: plan.header.endDate,
           dayCount: plan.days.length,
           leafCount: plan.leaves.length,
+          leafType: leafTypeOf(plan.leaves),
           completedCount: countCompleted(plan.leaves),
           daysBehind: daysBehind(plan.days, plan.completed, today),
           days: days.map((d) => toDay(plan, d, today)),
@@ -159,6 +166,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
             id: header.id,
             title: header.title,
             leafCount: trackLeaves.length,
+            leafType: leafTypeOf(trackLeaves),
             completedCount: countCompleted(trackLeaves),
           };
           const plan = makePlan(header, trackLeaves);

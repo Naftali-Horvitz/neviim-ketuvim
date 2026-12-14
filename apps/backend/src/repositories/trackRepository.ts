@@ -1,6 +1,6 @@
 import type { ScheduleKind, TrackUnit, UnitProgress } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { LEAF_COUNT } from './contentRepository.ts';
+import { LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
 import { TRACK_UNIT_JSON } from './templateRepository.ts';
 
 /** A track row as stored; the service turns it into the API shape. */
@@ -12,6 +12,7 @@ export type TrackRow = {
   startDate: string | null;
   endDate: string | null;
   leafCount: number;
+  leafType: string | null;
   completedCount: number;
   createdAt: string;
 };
@@ -33,6 +34,10 @@ const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind
   (select coalesce(sum(${LEAF_COUNT}), 0)::int
      from public.track_items i join public.content_units u on u.id = i.unit_id
      where i.track_id = t.id) as "leafCount",
+  (select case when bool_and(x.type is not null) and min(x.type) = max(x.type) then min(x.type) end
+     from (select ${LEAF_TYPE} as type
+           from public.track_items i join public.content_units u on u.id = i.unit_id
+           where i.track_id = t.id) x) as "leafType",
   (select count(*)::int from public.progress p where p.track_id = t.id and p.round = 1) as "completedCount",
   to_char(t.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`;
 

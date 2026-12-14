@@ -26,6 +26,8 @@ export type TrackUnit = ContentUnitRef & {
   parentId: number | null;
   labelHe: string | null;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
 };
 
 export type TrackTemplate = {
@@ -38,6 +40,8 @@ export type TrackTemplate = {
   units: TrackUnit[];
   /** Total number of leaves (the units that are marked as learned), e.g. 929. */
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
 };
 
 /** A track in the user's list. */
@@ -48,6 +52,8 @@ export type TrackSummary = {
   templateKey: string | null;
   schedule: Schedule;
   leafCount: number;
+  /** Type of the leaves, or null when they are of different types. */
+  leafType: string | null;
   /** Number of leaves marked as learned. */
   completedCount: number;
   createdAt: string;
