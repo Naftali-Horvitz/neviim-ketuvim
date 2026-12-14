@@ -34,7 +34,9 @@ describe('AppRoutes', () => {
 
   it('keeps the catalog open when signed out, and redirects other screens', () => {
     expect(render('/catalog', { status: 'signed-out' })).toContain('קטלוג ספרים');
-    expect(render('/stats', { status: 'signed-out' })).not.toContain('סטטיסטיקות');
+    for (const path of ['/stats', '/tracks/new', '/settings']) {
+      expect(render(path, { status: 'signed-out' })).not.toMatch(/סטטיסטיקות|בנייה עצמית|הגדרות/);
+    }
   });
 
   it('shows the app with five destinations when signed in, marking the current one', () => {
@@ -46,6 +48,11 @@ describe('AppRoutes', () => {
       /href="\/today"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/today"/,
     );
     expect(html).not.toContain('התחילו עכשיו');
+  });
+
+  it('opens the new-track and settings screens when signed in', () => {
+    expect(render('/tracks/new', signedIn)).toContain('בנייה עצמית');
+    expect(render('/settings', signedIn)).toContain('תאריך לועזי');
   });
 
   it('shows a not-found page for unknown paths when signed in', () => {

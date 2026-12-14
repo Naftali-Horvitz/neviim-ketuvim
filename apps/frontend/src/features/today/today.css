@@ -1,0 +1,119 @@
+.today-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-tint);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-soft);
+}
+
+.today-summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.today-summary__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.today-summary .progress-bar {
+  height: 8px;
+  background: var(--color-border-strong);
+}
+
+.next-up {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.next-up__track {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.next-up__portion {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: var(--line-height-tight);
+}
+
+.next-up .button {
+  margin-top: var(--space-3);
+}
+
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.task--now {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.task__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.task__portion {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.task--done .task__portion {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.task__tag {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-success-text);
+}
+
+.tomorrow {
+  text-align: center;
+}
+
+.success-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin-top: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-success);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgb(34 165 91 / 0.3);
+}

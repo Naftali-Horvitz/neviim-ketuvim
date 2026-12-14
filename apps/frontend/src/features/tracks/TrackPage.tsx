@@ -1,0 +1,205 @@
+import type { Track, TrackSchedule } from '@learning-tracker/shared';
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { Segmented } from '../../components/Controls.tsx';
+import { BackHeader } from '../../components/Headers.tsx';
+import { Icon } from '../../components/Icon.tsx';
+import { ProgressBar } from '../../components/Progress.tsx';
+import { ErrorState, LoadingState } from '../../components/States.tsx';
+import { api, ApiError } from '../../lib/api/client.ts';
+import { useAction } from '../../lib/api/useAction.ts';
+import { useApiData } from '../../lib/api/useApiData.ts';
+import { useToken } from '../../lib/auth/session.ts';
+import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
+import { countDays, countUnits, percent } from '../../lib/learning.ts';
+import { NotFoundPage } from '../common/NotFoundPage.tsx';
+import { DayRow } from './DayRow.tsx';
+import { SaveError } from './TrackForm.tsx';
+import { TrackMenu } from './TrackMenu.tsx';
+import './tracks.css';
+
+const DAYS_BEFORE = 3;
+const DAYS_AFTER = 14;
+const DAYS_MORE = 30;
+
+/** One track: progress, days to catch up and the daily board. */
+export function TrackPage() {
+  const token = useToken();
+  const id = useParams().trackId!;
+  const data = useApiData(`track:${id}`, async () => {
+    const track = await api.getTrack(token, id);
+    const schedule = track.schedule.kind === 'none' ? null : await api.getSchedule(token, id);
+    return { track, schedule };
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  if (data.error instanceof ApiError && [400, 404].includes(data.error.status ?? 0)) {
+    return <NotFoundPage />;
+  }
+  if (data.status === 'error') return <ErrorState onRetry={data.reload} />;
+  if (!data.data) return <LoadingState rows={5} />;
+  const { track, schedule } = data.data;
+
+  return (
+    <div className="page page--narrow">
+      <BackHeader
+        title={track.title}
+        subtitle={schedule ? rangeText(schedule) : undefined}
+        backTo="/"
+        actions={
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="אפשרויות מסלול"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Icon name="more" />
+          </button>
+        }
+      />
+      {schedule ? (
+        <Board key={schedule.startDate} schedule={schedule} reload={data.reload} />
+      ) : (
+        <>
+          <ProgressTile track={track} />
+          <p className="hint">למסלול הזה אין לוח ימים.</p>
+        </>
+      )}
+      <TrackMenu
+        track={track}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onChanged={data.reload}
+      />
+    </div>
+  );
+}
+
+function rangeText({ startDate, endDate }: TrackSchedule): string {
+  const sameYear = hebrewDate(startDate).year === hebrewDate(endDate).year;
+  return `${formatHebrewDate(startDate, { withYear: !sameYear })} – ${formatHebrewDate(endDate, { withYear: true })}`;
+}
+
+function ProgressTile({ track }: { track: Pick<Track, 'leafCount' | 'completedCount'> }) {
+  const pct = percent(track.completedCount, track.leafCount);
+  return (
+    <div className="card tile">
+      <span className="tile__label">התקדמות</span>
+      <span className="tile__value">{pct}%</span>
+      <ProgressBar value={pct} label="התקדמות במסלול" />
+      <span className="tile__label">
+        {track.completedCount.toLocaleString('he-IL')} מתוך {countUnits(track.leafCount)}
+      </span>
+    </div>
+  );
+}
+
+function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchUp: () => void }) {
+  if (schedule.daysBehind > 0) {
+    return (
+      <button type="button" className="tile tile--late" onClick={onCatchUp}>
+        <span className="tile__label">
+          <Icon name="clock" size={16} /> פיגור
+        </span>
+        <span className="tile__value">{countDays(schedule.daysBehind)}</span>
+        <span className="tile__action">להשלמה ←</span>
+      </button>
+    );
+  }
+  return (
+    <div className="tile tile--on-time">
+      <span className="tile__label">
+        <Icon name="check" size={16} /> מצב
+      </span>
+      <span className="tile__value">
+        {schedule.completedCount === schedule.leafCount ? 'הושלם' : 'בזמן'}
+      </span>
+      <span className="tile__label">אין ימים להשלמה</span>
+    </div>
+  );
+}
+
+/** The daily board: the days around today (more on request), or only the days to catch up. */
+function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => void }) {
+  const token = useToken();
+  const mark = useAction();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'behind' ? 'behind' : 'all';
+  const setView = (next: 'behind' | 'all') =>
+    setParams(next === 'behind' ? { view: 'behind' } : {}, { replace: true });
+
+  const { days, today } = schedule;
+  const [range, setRange] = useState(() => {
+    const next = days.findIndex((d) => d.date >= today);
+    const anchor = next === -1 ? days.length - 1 : next;
+    return {
+      from: Math.max(0, anchor - DAYS_BEFORE),
+      to: Math.min(days.length, anchor + DAYS_AFTER),
+    };
+  });
+  const missed = days.filter((d) => d.status === 'missed');
+  const shown = view === 'behind' ? missed : days.slice(range.from, range.to);
+
+  const change = async (action: () => Promise<unknown>) => {
+    if (await mark.run(action)) reload();
+  };
+
+  return (
+    <>
+      <section className="tiles">
+        <ProgressTile track={schedule} />
+        <StatusTile schedule={schedule} onCatchUp={() => setView('behind')} />
+      </section>
+      <Segmented
+        label="הימים המוצגים"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'all', label: 'כל הימים' },
+          { value: 'behind', label: `להשלמה (${missed.length})` },
+        ]}
+      />
+      {mark.failed && <SaveError />}
+      {view === 'all' && range.from > 0 && (
+        <button
+          type="button"
+          className="button button--quiet button--small"
+          onClick={() => setRange({ ...range, from: Math.max(0, range.from - DAYS_MORE) })}
+        >
+          ימים קודמים
+        </button>
+      )}
+      {shown.length > 0 ? (
+        <ol className="card list">
+          {shown.map((day) => (
+            <DayRow
+              key={day.date}
+              day={day}
+              isToday={day.date === today}
+              busy={mark.busy}
+              onDay={(done) =>
+                void change(() => api.setDay(token, schedule.trackId, day.date, done))
+              }
+              onUnit={(unitId, done) =>
+                void change(() => api.setUnit(token, schedule.trackId, unitId, done))
+              }
+            />
+          ))}
+        </ol>
+      ) : (
+        <p className="hint" role="status">
+          הכול מעודכן, אין ימים להשלמה. <Link to="/today">ללימוד של היום</Link>
+        </p>
+      )}
+      {view === 'all' && range.to < days.length && (
+        <button
+          type="button"
+          className="button button--quiet button--small"
+          onClick={() => setRange({ ...range, to: Math.min(days.length, range.to + DAYS_MORE) })}
+        >
+          ימים נוספים
+        </button>
+      )}
+    </>
+  );
+}

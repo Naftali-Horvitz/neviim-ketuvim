@@ -1,0 +1,64 @@
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapters__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.chapters__cell--done {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.in-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+  text-decoration: none;
+}
+
+/* Stays reachable above the bottom bar while a long list scrolls. */
+.new-track-link {
+  position: sticky;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  margin-top: var(--space-2);
+}
+
+.public .new-track-link {
+  bottom: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .new-track-link {
+    bottom: var(--space-6);
+    align-self: center;
+    min-width: 320px;
+  }
+
+  .shelf {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .shelf .row:nth-child(2) {
+    border-top: none;
+  }
+}

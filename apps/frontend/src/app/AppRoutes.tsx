@@ -1,9 +1,19 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { LoadingState } from '../components/States.tsx';
+import { CatalogPage } from '../features/catalog/CatalogPage.tsx';
+import { UnitPage } from '../features/catalog/UnitPage.tsx';
 import { NotFoundPage } from '../features/common/NotFoundPage.tsx';
-import { UpcomingPage } from '../features/common/UpcomingPage.tsx';
+import { HomePage } from '../features/home/HomePage.tsx';
 import { LandingPage } from '../features/landing/LandingPage.tsx';
 import { ProfilePage } from '../features/profile/ProfilePage.tsx';
+import { SettingsPage } from '../features/settings/SettingsPage.tsx';
+import { StatsPage } from '../features/stats/StatsPage.tsx';
+import { TodayPage } from '../features/today/TodayPage.tsx';
+import { BuildTrackPage } from '../features/tracks/BuildTrackPage.tsx';
+import { EditContentPage } from '../features/tracks/EditContentPage.tsx';
+import { NewTrackPage } from '../features/tracks/NewTrackPage.tsx';
+import { StartTemplatePage } from '../features/tracks/StartTemplatePage.tsx';
+import { TrackPage } from '../features/tracks/TrackPage.tsx';
 import { useSession } from '../lib/auth/session.ts';
 import { AppShell } from './AppShell.tsx';
 import { PublicLayout } from './PublicLayout.tsx';
@@ -28,7 +38,8 @@ export function AppRoutes() {
       <Routes>
         <Route index element={<LandingPage />} />
         <Route element={<PublicLayout />}>
-          <Route path="catalog/*" element={<UpcomingPage title="קטלוג ספרים" icon="book" />} />
+          <Route path="catalog" element={<CatalogPage />} />
+          <Route path="catalog/:unitId" element={<UnitPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -38,10 +49,17 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<UpcomingPage title="בית" icon="home" />} />
-        <Route path="today" element={<UpcomingPage title="היום" icon="today" />} />
-        <Route path="catalog/*" element={<UpcomingPage title="קטלוג ספרים" icon="book" />} />
-        <Route path="stats" element={<UpcomingPage title="סטטיסטיקות" icon="stats" />} />
+        <Route index element={<HomePage />} />
+        <Route path="today" element={<TodayPage />} />
+        <Route path="catalog" element={<CatalogPage />} />
+        <Route path="catalog/:unitId" element={<UnitPage />} />
+        <Route path="stats" element={<StatsPage />} />
+        <Route path="tracks/new" element={<NewTrackPage />} />
+        <Route path="tracks/new/template/:templateKey" element={<StartTemplatePage />} />
+        <Route path="tracks/new/build" element={<BuildTrackPage />} />
+        <Route path="tracks/:trackId" element={<TrackPage />} />
+        <Route path="tracks/:trackId/edit" element={<EditContentPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

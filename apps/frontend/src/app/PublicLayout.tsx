@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { Icon } from '../components/Icon.tsx';
+import type { PublicOutlet } from '../features/catalog/NewTrackLink.tsx';
 import { SignInSheet } from '../features/landing/SignInSheet.tsx';
 
 /** Layout of public screens (the open catalog) for signed-out visitors. */
@@ -24,7 +25,7 @@ export function PublicLayout() {
         </button>
       </header>
       <main className="public__main">
-        <Outlet />
+        <Outlet context={{ openSignIn: () => setSigningIn(true) } satisfies PublicOutlet} />
       </main>
       <SignInSheet open={signingIn} onClose={() => setSigningIn(false)} />
     </div>
