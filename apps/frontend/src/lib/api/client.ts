@@ -129,6 +129,8 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
         method: completed ? 'PUT' : 'DELETE',
         token,
       }),
+    markThrough: (token: string, id: string, date: string) =>
+      request<void>(`${track(id)}/days/${date}/through`, { method: 'PUT', token }),
     setUnit: (token: string, id: string, unitId: number, completed: boolean) =>
       request<void>(`${track(id)}/progress/${unitId}`, {
         method: completed ? 'PUT' : 'DELETE',

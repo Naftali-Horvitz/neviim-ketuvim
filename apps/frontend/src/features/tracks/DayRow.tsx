@@ -1,6 +1,7 @@
 import type { ScheduleDay } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { CheckButton } from '../../components/CheckButton.tsx';
+import { Icon } from '../../components/Icon.tsx';
 import { formatGregorianDate, formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
 import { countUnits, portionTitle } from '../../lib/learning.ts';
 import { usePreferences } from '../../lib/preferences/preferences.ts';
@@ -11,6 +12,8 @@ type DayRowProps = {
   busy: boolean;
   onDay: (completed: boolean) => void;
   onUnit: (unitId: number, completed: boolean) => void;
+  /** Marks everything up to this day; absent when no earlier day is left to learn. */
+  onThrough?: () => void;
 };
 
 function statusText({ status, units, completedCount }: ScheduleDay): string {
@@ -20,7 +23,7 @@ function statusText({ status, units, completedCount }: ScheduleDay): string {
 }
 
 /** A day of the board: marked as a whole, or opened to mark single chapters. */
-export function DayRow({ day, isToday, busy, onDay, onUnit }: DayRowProps) {
+export function DayRow({ day, isToday, busy, onDay, onUnit, onThrough }: DayRowProps) {
   const [open, setOpen] = useState(false);
   const { gregorian } = usePreferences().preferences;
   const date = hebrewDate(day.date);
@@ -59,21 +62,34 @@ export function DayRow({ day, isToday, busy, onDay, onUnit }: DayRowProps) {
         )}
       </div>
       {open && (
-        <ul className="day__units">
-          {day.units.map((unit) => (
-            <li key={unit.id}>
-              <label className="day__unit">
-                <input
-                  type="checkbox"
-                  checked={unit.completed}
-                  disabled={busy}
-                  onChange={(e) => onUnit(unit.id, e.target.checked)}
-                />
-                {unit.titleHe}
-              </label>
-            </li>
-          ))}
-        </ul>
+        <div className="day__details">
+          <ul className="day__units">
+            {day.units.map((unit) => (
+              <li key={unit.id}>
+                <label className="day__unit">
+                  <input
+                    type="checkbox"
+                    checked={unit.completed}
+                    disabled={busy}
+                    onChange={(e) => onUnit(unit.id, e.target.checked)}
+                  />
+                  {unit.titleHe}
+                </label>
+              </li>
+            ))}
+          </ul>
+          {onThrough && (
+            <button
+              type="button"
+              className="button button--outline button--small"
+              disabled={busy}
+              onClick={onThrough}
+            >
+              <Icon name="check" size={18} strokeWidth={2.6} />
+              למדתי עד כאן
+            </button>
+          )}
+        </div>
       )}
     </li>
   );

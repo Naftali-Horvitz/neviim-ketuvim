@@ -332,9 +332,13 @@
   color: var(--color-text-soft);
 }
 
+.day__details {
+  padding: 0 64px var(--space-3) var(--space-4);
+}
+
 .day__units {
-  margin: 0;
-  padding: 0 64px var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-1);
+  padding: 0;
   list-style: none;
 }
 

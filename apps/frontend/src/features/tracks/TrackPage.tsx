@@ -1,9 +1,10 @@
-import type { Track, TrackSchedule } from '@learning-tracker/shared';
+import type { ScheduleDay, Track, TrackSchedule } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Segmented } from '../../components/Controls.tsx';
 import { BackHeader } from '../../components/Headers.tsx';
 import { Icon } from '../../components/Icon.tsx';
+import { Sheet } from '../../components/Sheet.tsx';
 import { ProgressBar } from '../../components/Progress.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api, ApiError } from '../../lib/api/client.ts';
@@ -11,7 +12,7 @@ import { useAction } from '../../lib/api/useAction.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
-import { countDays, countUnits, percent } from '../../lib/learning.ts';
+import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
 import { SaveError } from './TrackForm.tsx';
@@ -137,7 +138,10 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
       to: Math.min(days.length, anchor + DAYS_AFTER),
     };
   });
+  /** The day chosen with "learned up to here", until it is confirmed. */
+  const [through, setThrough] = useState<ScheduleDay | null>(null);
   const missed = days.filter((d) => d.status === 'missed');
+  const firstOpen = days.find((d) => d.units.length > 0 && d.status !== 'done');
   const shown = view === 'behind' ? missed : days.slice(range.from, range.to);
 
   const change = async (action: () => Promise<unknown>) => {
@@ -160,6 +164,11 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
         ]}
       />
       {mark.failed && <SaveError />}
+      {view === 'behind' && missed.length > 1 && (
+        <p className="hint">
+          כבר למדתם חלק מהימים? לחצו על היום האחרון שלמדתם ובחרו ״למדתי עד כאן״.
+        </p>
+      )}
       {view === 'all' && range.from > 0 && (
         <button
           type="button"
@@ -180,6 +189,7 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
               onDay={(done) =>
                 void change(() => api.setDay(token, schedule.trackId, day.date, done))
               }
+              onThrough={firstOpen && firstOpen.date < day.date ? () => setThrough(day) : undefined}
               onUnit={(unitId, done) =>
                 void change(() => api.setUnit(token, schedule.trackId, unitId, done))
               }
@@ -200,6 +210,51 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
           ימים נוספים
         </button>
       )}
+      <Sheet open={through !== null} onClose={() => setThrough(null)} label="למדתי עד כאן">
+        {through && (
+          <ThroughConfirm
+            days={days}
+            through={through}
+            onCancel={() => setThrough(null)}
+            onConfirm={() => {
+              setThrough(null);
+              void change(() => api.markThrough(token, schedule.trackId, through.date));
+            }}
+          />
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+type ThroughConfirmProps = {
+  days: ScheduleDay[];
+  through: ScheduleDay;
+  onCancel: () => void;
+  onConfirm: () => void;
+};
+
+function ThroughConfirm({ days, through, onCancel, onConfirm }: ThroughConfirmProps) {
+  const open = days
+    .filter((d) => d.date <= through.date)
+    .reduce((sum, d) => sum + d.units.length - d.completedCount, 0);
+  return (
+    <>
+      <h2 className="sheet__title">למדתם הכול עד כאן?</h2>
+      <p className="sheet__text">
+        יסומנו כנלמדו {countUnits(open)}, מתחילת המסלול ועד {portionTitle(through.units)} (
+        {formatHebrewDate(through.date)}).
+        <br />
+        אין ביטול לכל הסימונים יחד, רק יום אחר יום.
+      </p>
+      <div className="sheet-actions">
+        <button type="button" className="button button--primary" onClick={onConfirm}>
+          סימון הכול
+        </button>
+        <button type="button" className="button button--quiet" onClick={onCancel}>
+          ביטול
+        </button>
+      </div>
     </>
   );
 }
