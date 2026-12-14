@@ -2,10 +2,12 @@ import type {
   Schedule,
   ScheduleInput,
   Track,
+  TrackContentUpdate,
   TrackCreate,
   TrackSummary,
   TrackTemplate,
   TrackUpdate,
+  UnitProgress,
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
 import { withUser } from '../auth/withUser.ts';
@@ -21,6 +23,7 @@ import {
   annualRange,
   daysBetween,
   isIsoDate,
+  jerusalemDate,
   MAX_HEBREW_YEAR,
   MIN_HEBREW_YEAR,
 } from './hebrewCalendar.ts';
@@ -98,7 +101,10 @@ export function parseTrackCreate(body: unknown): TrackCreate {
     return { title, schedule, templateKey: body.templateKey };
   }
   checkKeys(body, ['title', 'schedule', 'unitIds'], 'body');
-  const { unitIds } = body;
+  return { title, schedule, unitIds: parseUnitIds(body.unitIds) };
+}
+
+function parseUnitIds(unitIds: unknown): number[] {
   if (!Array.isArray(unitIds) || unitIds.length < 1 || unitIds.length > UNITS_MAX) {
     throw badRequest(`unitIds must be an array of 1-${UNITS_MAX} unit ids`);
   }
@@ -106,7 +112,14 @@ export function parseTrackCreate(body: unknown): TrackCreate {
     throw badRequest('unitIds must contain positive integers');
   }
   if (new Set(unitIds).size !== unitIds.length) throw badRequest('unitIds must not repeat');
-  return { title, schedule, unitIds: unitIds as number[] };
+  return unitIds as number[];
+}
+
+/** Validates a `PUT /api/tracks/:trackId/content` body: exactly `{ unitIds }`. */
+export function parseTrackContent(body: unknown): TrackContentUpdate {
+  if (!isObject(body)) throw badRequest('Body must be a JSON object');
+  checkKeys(body, ['unitIds'], 'body');
+  return { unitIds: parseUnitIds(body.unitIds) };
 }
 
 /** Validates a `PATCH /api/tracks/:trackId` body: exactly `{ title }`. */
@@ -151,7 +164,21 @@ function toSummary({ scheduleKind, startDate, endDate, ...row }: TrackRow): Trac
 }
 
 /** The signed-in user's tracks and the shared templates. User queries run as the user (RLS). */
-export function createTrackService(db: Db, templates: TemplateRepository) {
+export function createTrackService(
+  db: Db,
+  templates: TemplateRepository,
+  now: () => Date = () => new Date(),
+) {
+  /** Every unit must be visible to the user, and none may contain another. */
+  const checkUnits = async (tx: Db, unitIds: number[]): Promise<void> => {
+    const units = await repo.findUnitPlacements(tx, unitIds);
+    if (units.length !== unitIds.length) {
+      const found = new Set(units.map((u) => u.id));
+      throw badRequest(`Unknown unit: ${unitIds.find((id) => !found.has(id))}`);
+    }
+    assertNoOverlap(units);
+  };
+
   const get = async (tx: Db, id: string): Promise<Track> => {
     const row = await repo.findById(tx, id);
     if (!row) throw notFound('Track not found');
@@ -186,12 +213,7 @@ export function createTrackService(db: Db, templates: TemplateRepository) {
       const schedule = resolveSchedule(input.schedule);
 
       return withUser(db, user, async (tx) => {
-        const units = await repo.findUnitPlacements(tx, unitIds);
-        if (units.length !== unitIds.length) {
-          const found = new Set(units.map((u) => u.id));
-          throw badRequest(`Unknown unit: ${unitIds.find((id) => !found.has(id))}`);
-        }
-        assertNoOverlap(units);
+        await checkUnits(tx, unitIds);
         const id = await repo.insert(
           tx,
           {
@@ -213,6 +235,35 @@ export function createTrackService(db: Db, templates: TemplateRepository) {
         if (!(await repo.rename(tx, id, update.title))) throw notFound('Track not found');
         return get(tx, id);
       });
+    },
+
+    /** Replaces the content; progress on units that stay in the track is kept. */
+    setContent(user: AuthUser, id: string, { unitIds }: TrackContentUpdate): Promise<Track> {
+      return withUser(db, user, async (tx) => {
+        if (!(await repo.touch(tx, id))) throw notFound('Track not found');
+        await checkUnits(tx, unitIds);
+        await repo.replaceContent(tx, id, user.id, unitIds);
+        return get(tx, id);
+      });
+    },
+
+    /**
+     * Starts over: clears the progress. A track with custom dates restarts today with the same
+     * number of days; an annual plan keeps its dates (they belong to the Hebrew year).
+     */
+    restart(user: AuthUser, id: string): Promise<Track> {
+      const today = jerusalemDate(now());
+      return withUser(db, user, async (tx) => {
+        if (!(await repo.touch(tx, id))) throw notFound('Track not found');
+        await repo.clearProgress(tx, id);
+        await repo.moveCustomDates(tx, id, today);
+        return get(tx, id);
+      });
+    },
+
+    /** Where a catalog unit appears in the user's tracks, and what was learned of it there. */
+    unitProgress(user: AuthUser, unitId: number): Promise<UnitProgress[]> {
+      return withUser(db, user, (tx) => repo.findUnitProgress(tx, unitId));
     },
 
     remove(user: AuthUser, id: string): Promise<void> {

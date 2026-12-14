@@ -59,3 +59,17 @@ export type TrackCreate =
 
 /** `PATCH /api/tracks/:trackId`. */
 export type TrackUpdate = { title: string };
+
+/** `PUT /api/tracks/:trackId/content`: the whole new content, in learning order. */
+export type TrackContentUpdate = { unitIds: number[] };
+
+/** `GET /api/catalog/units/:unitId/progress`: a catalog unit inside one of the user's tracks. */
+export type UnitProgress = {
+  trackId: string;
+  title: string;
+  /** Leaves of the unit that the track contains. */
+  leafCount: number;
+  completedCount: number;
+  /** Ids of those leaves that are marked as learned. */
+  completedUnitIds: number[];
+};

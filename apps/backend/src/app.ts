@@ -53,7 +53,7 @@ export function createApp({
     profile: createProfileController(createProfileService(db)),
     schedule: createScheduleController(createScheduleService(db, now)),
     stats: createStatsController(createStatsService(db, now)),
-    track: createTrackController(createTrackService(db, createTemplateRepository(db))),
+    track: createTrackController(createTrackService(db, createTemplateRepository(db), now)),
   };
 
   const app = express();

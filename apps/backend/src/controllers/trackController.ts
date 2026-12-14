@@ -1,8 +1,13 @@
 import type { Request, Response } from 'express';
 import type { ApiSuccess } from '@learning-tracker/shared';
 import { currentUser } from '../auth/requireAuth.ts';
-import { parseTrackCreate, parseTrackUpdate, type TrackService } from '../services/trackService.ts';
-import { parseUuid } from './params.ts';
+import {
+  parseTrackContent,
+  parseTrackCreate,
+  parseTrackUpdate,
+  type TrackService,
+} from '../services/trackService.ts';
+import { parsePositiveInt, parseUuid } from './params.ts';
 
 const send = <T>(res: Response, data: T, status = 200) =>
   res.status(status).json({ data } satisfies ApiSuccess<T>);
@@ -32,6 +37,22 @@ export function createTrackController(service: TrackService) {
       const id = parseUuid(req.params.trackId, 'trackId');
       const update = parseTrackUpdate(req.body);
       send(res, await service.rename(currentUser(res), id, update));
+    },
+
+    async setContent(req: TrackRequest, res: Response) {
+      const id = parseUuid(req.params.trackId, 'trackId');
+      const update = parseTrackContent(req.body);
+      send(res, await service.setContent(currentUser(res), id, update));
+    },
+
+    async restart(req: TrackRequest, res: Response) {
+      const id = parseUuid(req.params.trackId, 'trackId');
+      send(res, await service.restart(currentUser(res), id));
+    },
+
+    async unitProgress(req: Request<{ unitId: string }>, res: Response) {
+      const unitId = parsePositiveInt(req.params.unitId, 'unitId');
+      send(res, await service.unitProgress(currentUser(res), unitId));
     },
 
     async remove(req: TrackRequest, res: Response) {

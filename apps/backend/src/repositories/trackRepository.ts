@@ -1,4 +1,4 @@
-import type { ScheduleKind, TrackUnit } from '@learning-tracker/shared';
+import type { ScheduleKind, TrackUnit, UnitProgress } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
 import { LEAF_COUNT } from './contentRepository.ts';
 import { TRACK_UNIT_JSON } from './templateRepository.ts';
@@ -37,6 +37,15 @@ const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind
   to_char(t.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt"`;
 
 const FROM = `from public.tracks t left join public.track_templates tt on tt.id = t.template_id`;
+
+async function insertItems(tx: Db, trackId: string, ownerId: string, unitIds: number[]) {
+  await tx.query(
+    `insert into public.track_items (track_id, owner_id, unit_id, position)
+     select $1, $2, unit_id, position::int
+     from unnest($3::bigint[]) with ordinality as x(unit_id, position)`,
+    [trackId, ownerId, unitIds],
+  );
+}
 
 /**
  * SQL for tracks. Always called with the transaction from withUser, so RLS
@@ -88,13 +97,68 @@ export const trackRepository = {
       ],
     );
     const id = rows[0]!.id;
-    await tx.query(
-      `insert into public.track_items (track_id, owner_id, unit_id, position)
-       select $1, $2, unit_id, position::int
-       from unnest($3::bigint[]) with ordinality as x(unit_id, position)`,
-      [id, track.ownerId, unitIds],
-    );
+    await insertItems(tx, id, track.ownerId, unitIds);
     return id;
+  },
+
+  /** Replaces the content; progress on units that are no longer in the track is deleted. */
+  async replaceContent(tx: Db, id: string, ownerId: string, unitIds: number[]): Promise<void> {
+    await tx.query(`delete from public.track_items where track_id = $1`, [id]);
+    await insertItems(tx, id, ownerId, unitIds);
+    await tx.query(
+      `delete from public.progress p using public.content_units l
+       where p.track_id = $1 and l.id = p.unit_id and not exists (
+         select 1 from public.track_items i join public.content_units u on u.id = i.unit_id
+         where i.track_id = $1 and u.root_id = l.root_id
+           and l.sort_path[1:u.depth + 1] = u.sort_path)`,
+      [id],
+    );
+  },
+
+  async clearProgress(tx: Db, id: string): Promise<void> {
+    await tx.query(`delete from public.progress where track_id = $1`, [id]);
+  },
+
+  /** Moves a track with custom dates so it starts on `startDate`, keeping its length. */
+  async moveCustomDates(tx: Db, id: string, startDate: string): Promise<void> {
+    await tx.query(
+      `update public.tracks
+       set end_date = $2::date + (end_date - start_date), start_date = $2::date
+       where id = $1 and schedule_kind = 'custom'`,
+      [id, startDate],
+    );
+  },
+
+  /** Marks the track as changed and locks its row; false when it is not the user's track. */
+  async touch(tx: Db, id: string): Promise<boolean> {
+    const { rows } = await tx.query(
+      `update public.tracks set updated_at = now() where id = $1 returning id`,
+      [id],
+    );
+    return rows.length > 0;
+  },
+
+  /** The user's tracks that contain leaves of the given unit, with the progress on them. */
+  async findUnitProgress(tx: Db, unitId: number): Promise<UnitProgress[]> {
+    const { rows } = await tx.query<UnitProgress>(
+      `select t.id as "trackId", t.title, count(*)::int as "leafCount",
+         count(p.unit_id)::int as "completedCount",
+         coalesce(json_agg(l.id order by l.sort_path) filter (where p.unit_id is not null), '[]'::json)
+           as "completedUnitIds"
+       from public.content_units x
+       join public.content_units l
+         on l.root_id = x.root_id and l.is_leaf and l.sort_path[1:x.depth + 1] = x.sort_path
+       join public.content_units u
+         on u.root_id = l.root_id and l.sort_path[1:u.depth + 1] = u.sort_path
+       join public.track_items i on i.unit_id = u.id
+       join public.tracks t on t.id = i.track_id
+       left join public.progress p on p.track_id = t.id and p.unit_id = l.id and p.round = 1
+       where x.id = $1
+       group by t.id
+       order by t.created_at, t.id`,
+      [unitId],
+    );
+    return rows;
   },
 
   async rename(tx: Db, id: string, title: string): Promise<boolean> {

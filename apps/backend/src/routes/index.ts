@@ -40,6 +40,9 @@ export function createApiRouter(
   router.get('/tracks/:trackId', auth, track.get);
   router.patch('/tracks/:trackId', auth, json, track.update);
   router.delete('/tracks/:trackId', auth, track.remove);
+  router.put('/tracks/:trackId/content', auth, largeJson, track.setContent);
+  router.post('/tracks/:trackId/restart', auth, track.restart);
+  router.get('/catalog/units/:unitId/progress', auth, track.unitProgress);
   router.get('/today', auth, schedule.getToday);
   router.get('/stats', auth, stats.getStats);
   router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);
