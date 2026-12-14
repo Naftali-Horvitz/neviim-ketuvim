@@ -22,7 +22,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | Document                                                                     | Status   |
 | ---------------------------------------------------------------------------- | -------- |
 | [design/generic-learning-tracker.md](design/generic-learning-tracker.md)     | Approved |
-| [design/daily-learning-and-reading.md](design/daily-learning-and-reading.md) | Proposed |
+| [design/daily-learning-and-reading.md](design/daily-learning-and-reading.md) | Approved |
 
 ## Feature log
 

@@ -1,6 +1,6 @@
 # Design: Daily Learning, Book Search and Reading
 
-| Status | Proposed — waiting for approval. Nothing here is built yet.                         |
+| Status | Plan approved. H0 (mockup) is drawn and waits for approval; nothing is built yet.   |
 | ------ | ----------------------------------------------------------------------------------- |
 | Builds | On [generic-learning-tracker.md](generic-learning-tracker.md) (phases G0–G10, done) |
 
@@ -159,19 +159,19 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
   database afterwards.
 - **Every text version has its own license**, stored with the text and shown under it:
 
-  | Text                            | Can be shown in a paid app               | Cannot be shown without permission         |
-  | ------------------------------- | ---------------------------------------- | ------------------------------------------ |
-  | Tanakh                          | Public domain, with vowels and te'amim   | —                                          |
-  | Mishnah                         | Public domain (Romm, Vilna)              | Kehati (copyright), Torat Emet (NC)        |
-  | Talmud Bavli                    | Wikisource (CC-BY-SA)                    | William Davidson edition, with vowels (NC) |
-  | Rashi on the Talmud             | Public domain                            | —                                          |
-  | Shulchan Aruch, 4 parts         | Public domain                            | Torat Emet (NC)                            |
-  | Mishneh Torah                   | Wikisource (CC-BY-SA)                    | Torat Emet (NC)                            |
-  | Chofetz Chaim, Arukh HaShulchan | CC-BY-SA                                 | —                                          |
-  | Yerushalmi                      | CC-BY                                    | —                                          |
-  | Kitzur Shulchan Aruch           | One public domain version, to be checked | Torat Emet (NC)                            |
-  | Mishnah Berurah                 | —                                        | License unknown: treated as non-commercial |
-  | Tanya, Peninei Halakhah         | —                                        | NC: needs permission from the publisher    |
+  | Text                            | Can be shown in a paid app                  | Cannot be shown without permission         |
+  | ------------------------------- | ------------------------------------------- | ------------------------------------------ |
+  | Tanakh                          | Public domain, with vowels and te'amim      | —                                          |
+  | Mishnah                         | Public domain (Romm, Vilna), without vowels | Kehati (copyright), Torat Emet (NC)        |
+  | Talmud Bavli                    | Wikisource (CC-BY-SA)                       | William Davidson edition, with vowels (NC) |
+  | Rashi on the Talmud             | Public domain                               | —                                          |
+  | Shulchan Aruch, 4 parts         | Public domain                               | Torat Emet (NC)                            |
+  | Mishneh Torah                   | Wikisource (CC-BY-SA)                       | Torat Emet (NC)                            |
+  | Chofetz Chaim, Arukh HaShulchan | CC-BY-SA                                    | —                                          |
+  | Yerushalmi                      | CC-BY                                       | —                                          |
+  | Kitzur Shulchan Aruch           | One public domain version, to be checked    | Torat Emet (NC)                            |
+  | Mishnah Berurah                 | —                                           | License unknown: treated as non-commercial |
+  | Tanya, Peninei Halakhah         | —                                           | NC: needs permission from the publisher    |
 
   Checked on sample passages, not on whole books. A track whose text cannot be shown still works in full:
   schedule, marks and reminder. Only the text is missing.
