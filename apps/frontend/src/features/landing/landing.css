@@ -14,7 +14,7 @@
   margin: 0;
   font-size: 1.875rem;
   font-weight: 800;
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 
 .landing__lead {
@@ -79,49 +79,7 @@
   color: var(--color-text-muted);
 }
 
-:root[data-theme='dark'] .landing__title {
-  color: var(--color-text);
-}
-
-/* Sign-in bottom sheet */
-.sheet {
-  width: 100%;
-  max-width: 480px;
-  margin: auto auto 0;
-  padding: 0;
-  border: none;
-  border-radius: 24px 24px 0 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.sheet::backdrop {
-  background: rgb(15 23 42 / 0.4);
-}
-
-@media (min-width: 600px) {
-  .sheet {
-    margin: auto;
-    border-radius: 24px;
-  }
-}
-
-.sheet__body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-6) var(--space-8);
-  text-align: center;
-}
-
-.sheet__handle {
-  width: 40px;
-  height: 5px;
-  border-radius: var(--radius-full);
-  background: var(--color-border-strong);
-}
-
+/* Sign-in sheet */
 .sheet__logo {
   display: flex;
   align-items: center;
@@ -134,25 +92,9 @@
   color: var(--color-primary);
 }
 
-.sheet__title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.sheet__text {
-  margin: 0;
-  color: var(--color-text-soft);
-}
-
 .sheet__note {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-}
-
-.sheet__error {
-  margin: 0;
-  color: var(--color-danger);
 }
 
 .google-button {

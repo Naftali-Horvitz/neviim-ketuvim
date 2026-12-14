@@ -14,6 +14,7 @@ import type {
   TrackSchedule,
   TrackSummary,
   TrackTemplate,
+  UnitProgress,
 } from '@learning-tracker/shared';
 
 /** Error from the backend API (or from failing to reach it). */
@@ -115,6 +116,12 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
       request<Track>(track(id), { method: 'PATCH', token, body: { title } }),
     deleteTrack: (token: string, id: string) =>
       request<void>(track(id), { method: 'DELETE', token }),
+    setTrackContent: (token: string, id: string, unitIds: number[]) =>
+      request<Track>(`${track(id)}/content`, { method: 'PUT', token, body: { unitIds } }),
+    restartTrack: (token: string, id: string) =>
+      request<Track>(`${track(id)}/restart`, { method: 'POST', token }),
+    getUnitProgress: (token: string, unitId: number) =>
+      request<UnitProgress[]>(`/catalog/units/${unitId}/progress`, { token }),
     getSchedule: (token: string, id: string, range: { from?: string; to?: string } = {}) =>
       request<TrackSchedule>(`${track(id)}/schedule${query(range)}`, { token }),
     setDay: (token: string, id: string, date: string, completed: boolean) =>

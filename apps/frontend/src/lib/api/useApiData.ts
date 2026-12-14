@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '../auth/session.ts';
+import { todayIso } from '../dates.ts';
 import { ApiError } from './client.ts';
 
 type Result<T> = { key: string; baseKey: string; data?: T; error?: Error };
@@ -46,6 +47,19 @@ export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiDa
   }, [fullKey]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  // An app left open overnight must not keep showing yesterday as "today".
+  useEffect(() => {
+    let day = todayIso();
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible' || todayIso() === day) return;
+      day = todayIso();
+      reload();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    return () => document.removeEventListener('visibilitychange', onReturn);
+  }, [reload]);
+
   const current = result?.key === fullKey ? result : null;
   return {
     status: current ? (current.error ? 'error' : 'ready') : 'loading',

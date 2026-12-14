@@ -1,7 +1,7 @@
 /*
  * Design tokens (approved mockup, December 2026).
  * Light theme is the default. Dark theme applies via the OS preference, or explicitly via
- * <html data-theme="dark">; data-theme="light" forces light (the theme setting comes in G8).
+ * <html data-theme="dark">; data-theme="light" forces light.
  */
 
 :root {
@@ -14,11 +14,13 @@
   --color-tint: #eef3fd;
   --color-border: #edf1f7;
   --color-border-strong: #dce3ee;
+  --color-control: #a3aec0;
 
   /* Text */
   --color-text: #0f172a;
   --color-text-muted: #64748b;
   --color-text-soft: #475569;
+  --color-heading: #1e3a8a;
 
   /* Brand */
   --color-primary: #2457d6;
@@ -29,6 +31,7 @@
 
   /* States */
   --color-success: #22a55b;
+  --color-success-fill: #1a8a4a;
   --color-success-soft: #e7f6ee;
   --color-success-text: #157a42;
   --color-warning: #f5b13d;
@@ -36,6 +39,7 @@
   --color-warning-border: #f2dda9;
   --color-warning-text: #8a5a00;
   --color-danger: #d14343;
+  --color-danger-text: #a82f2f;
   --color-danger-soft: #fdefef;
   --color-danger-border: #f6d4d4;
   --color-focus: #2457d6;
@@ -87,9 +91,11 @@
     --color-tint: #1b2a4d;
     --color-border: #243050;
     --color-border-strong: #33416a;
+    --color-control: #5d6c94;
     --color-text: #e8eefc;
     --color-text-muted: #9aa8c7;
     --color-text-soft: #b6c2dc;
+    --color-heading: #e8eefc;
     --color-primary: #6b93f2;
     --color-primary-hover: #8eaef6;
     --color-primary-contrast: #0e1424;
@@ -99,6 +105,7 @@
     --color-warning-soft: #3a2e14;
     --color-warning-border: #5c4719;
     --color-warning-text: #f3c977;
+    --color-danger-text: #f5a9a9;
     --color-danger-soft: #3a1c1f;
     --color-danger-border: #5a2a2e;
     --color-focus: #8eaef6;
@@ -115,9 +122,11 @@
   --color-tint: #1b2a4d;
   --color-border: #243050;
   --color-border-strong: #33416a;
+  --color-control: #5d6c94;
   --color-text: #e8eefc;
   --color-text-muted: #9aa8c7;
   --color-text-soft: #b6c2dc;
+  --color-heading: #e8eefc;
   --color-primary: #6b93f2;
   --color-primary-hover: #8eaef6;
   --color-primary-contrast: #0e1424;
@@ -127,6 +136,7 @@
   --color-warning-soft: #3a2e14;
   --color-warning-border: #5c4719;
   --color-warning-text: #f3c977;
+  --color-danger-text: #f5a9a9;
   --color-danger-soft: #3a1c1f;
   --color-danger-border: #5a2a2e;
   --color-focus: #8eaef6;

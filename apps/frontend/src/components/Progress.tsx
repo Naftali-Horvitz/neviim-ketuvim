@@ -39,17 +39,19 @@ export function ProgressRing({ value, text, label, size = 60, tone = 'default' }
       className={`progress-ring progress-ring--${tone}`}
     >
       <circle className="progress-ring__track" cx="32" cy="32" r={r} fill="none" strokeWidth="6" />
-      <circle
-        className="progress-ring__value"
-        cx="32"
-        cy="32"
-        r={r}
-        fill="none"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeDasharray={`${(c * pct) / 100} ${c}`}
-        transform="rotate(-90 32 32)"
-      />
+      {pct > 0 && (
+        <circle
+          className="progress-ring__value"
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`${(c * pct) / 100} ${c}`}
+          transform="rotate(-90 32 32)"
+        />
+      )}
       <text x="32" y="38" textAnchor="middle" className="progress-ring__text">
         {text}
       </text>
