@@ -13,10 +13,9 @@ Guidance for AI coding agents (and a quick orientation for people) working in th
 
 Full documentation: [docs/README.md](docs/README.md).
 
-Current direction: the app is being generalized from a Nevi'im/Ketuvim tracker into a generic
-learning tracker. Follow [docs/design/generic-learning-tracker.md](docs/design/generic-learning-tracker.md)
-and its phase plan (G0–G10). The current `books`/`chapters` tables and endpoints are legacy and will
-be replaced; do not build new features on them.
+The app is a generic learning tracker: one content tree (`content_units`) and any number of tracks per
+user. Follow [docs/design/generic-learning-tracker.md](docs/design/generic-learning-tracker.md); its
+phases G0–G10 are done, later content and features are listed at the end of its phase plan.
 
 ## Commands (from the repository root)
 
@@ -24,7 +23,7 @@ be replaced; do not build new features on them.
 npm run dev          # backend + frontend
 npm run check        # typecheck + lint + format:check + tests + build — must pass before committing
 npm test             # all tests
-npm run db:setup     # apply migrations + seed to DATABASE_URL (non-destructive)
+npm run db:setup     # apply migrations + seed to DATABASE_URL (safe to repeat)
 ```
 
 ## Rules

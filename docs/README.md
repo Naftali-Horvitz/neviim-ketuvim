@@ -3,19 +3,19 @@
 One document per area of the system. Keep each document up to date in the same branch as the code
 change that affects it (see [git-workflow.md](git-workflow.md)).
 
-| Document                           | Covers                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions                                    |
-| [development.md](development.md)   | Local setup, scripts, environment variables                                        |
-| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration                           |
-| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security                             |
-| [api.md](api.md)                   | REST API reference                                                                 |
-| [database.md](database.md)         | Content tree and legacy schema, seeds, RLS, migrations, `db:setup`, Supabase setup |
-| [auth.md](auth.md)                 | Google sign-in, token verification, `withUser` (RLS), setup steps                  |
-| [shared.md](shared.md)             | `packages/shared` — API contract types                                             |
-| [testing.md](testing.md)           | Test strategy, what is and isn't covered                                           |
-| [docker.md](docker.md)             | Running the stack with Docker Compose                                              |
-| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                    |
+| Document                           | Covers                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions                                       |
+| [development.md](development.md)   | Local setup, scripts, environment variables                                           |
+| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration                              |
+| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security                                |
+| [api.md](api.md)                   | REST API reference                                                                    |
+| [database.md](database.md)         | Content tree, tracks and progress, seeds, RLS, migrations, `db:setup`, Supabase setup |
+| [auth.md](auth.md)                 | Google sign-in, token verification, `withUser` (RLS), setup steps                     |
+| [shared.md](shared.md)             | `packages/shared` — API contract types                                                |
+| [testing.md](testing.md)           | Test strategy, what is and isn't covered                                              |
+| [docker.md](docker.md)             | Running the stack with Docker Compose                                                 |
+| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                       |
 
 ## Design documents
 
@@ -41,6 +41,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G8.1    | "Learned up to here": mark everything from the start of a track through a chosen day (`PUT /api/tracks/:id/days/:date/through`)                                                                                                                                              |
 | G9      | Private books ("a new book with N chapters"): `/api/my-books`, "הספרים שלי" in the catalog, search and content picker; unit types in the API (`leafType`), so texts say פרקים / דפים / סימנים / עמודים / שיעורים                                                             |
 | G9.1    | Study days: a custom schedule can skip days of the week (e.g. Friday and Shabbat); the preview shows the end date                                                                                                                                                            |
+| G10     | Removed the former Nevi'im/Ketuvim catalog: `books` / `chapters` tables, `/api/books`, `/api/chapters` and the legacy totals in `/api/catalog/stats`                                                                                                                         |
 
 ## Adding a new area
 

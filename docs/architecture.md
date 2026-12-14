@@ -10,13 +10,12 @@ Browser ──▶ Frontend (React, Vite) ──/api──▶ Backend (Express) �
 | --------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
 | Frontend  | UI, calls the REST API                                                 | Access the database, hold secrets, store catalog data |
 | Backend   | REST API, validation, business logic, database access, errors, logging | Expose database details to clients                    |
-| Database  | Source of truth for the catalog (and future user data)                 | Accept writes from public API roles                   |
+| Database  | Source of truth for the catalog and user data                          | Accept writes from public API roles                   |
 
-## Direction
+## Product
 
-The product is being generalized into **מעקב לימודי**, a multi-user learning tracker: a generic
-content tree (`content_units`), a list of tracks per user, per-track progress, Google sign-in and
-RLS-enforced user data. The layers below stay the same. Details and phases:
+**מעקב לימודי** is a multi-user learning tracker: a generic content tree (`content_units`), a list of
+tracks per user, per-track progress, Google sign-in and RLS-enforced user data. Details and phases:
 [design/generic-learning-tracker.md](design/generic-learning-tracker.md).
 
 ## Monorepo layout
@@ -46,10 +45,10 @@ npm workspaces link the packages; there is one root `package-lock.json`.
 | Stable `catalog_key` for shared content units                         | Keys (`tanakh.joshua.1`) are the same in every environment; ids may differ between them.   |
 | Minimal dependencies                                                  | Custom CORS/logging/validation are a few lines each; fewer packages to maintain and audit. |
 
-## Request flow (example: `GET /api/chapters/742`)
+## Request flow (example: `GET /api/catalog/units/615`)
 
-1. `routes/index.ts` maps the URL to `catalogController.getChapterBySequence`.
-2. The controller validates `sequence` (`parsePositiveInt`) → `400` if invalid.
-3. `catalogService.getChapterBySequence` calls the repository → `404` if missing.
-4. `catalogRepository.findChapterBySequence` runs one parameterized SQL query.
+1. `routes/index.ts` maps the URL to `catalogController.getUnit`.
+2. The controller validates `unitId` (`parsePositiveInt`) → `400` if invalid.
+3. `catalogService.getUnit` calls the repository → `404` if missing.
+4. `contentRepository.findUnitById` runs one parameterized SQL query.
 5. The controller responds `{ "data": ... }`; errors go through `errorHandler` → `{ "error": ... }`.

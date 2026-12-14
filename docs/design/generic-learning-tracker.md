@@ -350,9 +350,9 @@ Steps (there is no user data yet, so the migration is simple):
 2. Seeds split into files: `supabase/seeds/01_unit_types.sql`, `10_tanakh.sql`,
    `50_templates.sql`; `db:setup` runs them in order.
 3. A new `verify_content_units.sql` checks counts on the new model plus tree integrity
-   (`verify_catalog.sql` stays for the legacy tables until G10).
+   (`verify_catalog.sql` was removed with the old tables in G10).
 4. Existing endpoints keep working during the transition.
-5. A final cleanup migration drops `books` / `chapters` and the old endpoints — only after approval.
+5. A final cleanup migration drops `books` / `chapters` and the old endpoints (done in G10).
 
 Every migration is applied to Supabase only via `npm run db:setup` and only after approval. Nothing
 destructive happens before the cleanup phase.
@@ -373,5 +373,5 @@ Each phase is one branch with tests and documentation, and stops for approval.
 | G7    | `feature/ui-foundation`        | Design tokens, navigation (5 tabs / side menu), routing, shared components, loading/empty/error states     | Client tests + manual check                          |
 | G8    | `feature/ui-screens`           | Landing, Home, Today, Catalog, New track, Track view, Stats, Profile, Settings (per the mockup)            | Client tests + manual flow                           |
 | G9    | `feature/custom-content`       | Custom content (API + UI)                                                                                  | Privacy; no cross-user changes                       |
-| G10   | `chore/remove-legacy-catalog`  | Drop `books` / `chapters` and old endpoints                                                                | `npm run check`                                      |
+| G10   | `chore/remove-legacy-catalog`  | Drop `books` / `chapters` and old endpoints (done)                                                         | `npm run check`                                      |
 | Later | —                              | Babylonian Talmud + Daf Yomi (fixed cycle), Mishnah, Shulchan Aruch, Sefaria text, alerts, rounds          | Data verified against authoritative sources          |

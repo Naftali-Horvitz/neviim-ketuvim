@@ -3,34 +3,29 @@
 Supabase PostgreSQL. The database is the single source of truth for the catalog; only the backend
 connects to it. Design: [design/generic-learning-tracker.md](design/generic-learning-tracker.md#2-database-schema).
 
-Two catalogs exist side by side until phase G10:
-
-- **Content tree** (`unit_types`, `content_units`, phase G1): the generic model. Build all new
-  features on it.
-- **Legacy** (`books`, `chapters`): Tanakh-specific, still used by the current API and UI. Dropped
-  in G10 (after approval).
+All content, shared and private, is one generic tree: `unit_types` and `content_units`.
 
 ## Files
 
 ```text
 supabase/
 ├── migrations/
-│   ├── 20261125000000_create_catalog.sql         Legacy books/chapters
+│   ├── 20261125000000_create_catalog.sql         Former books/chapters (dropped in 20261218)
 │   ├── 20261208000000_create_content_units.sql   unit_types, content_units, tree triggers, RLS
 │   ├── 20261208120000_create_profiles.sql        profiles + sign-up trigger, RLS
 │   ├── 20261213000000_create_tracks.sql          Templates, tracks, track_items, RLS
 │   ├── 20261214000000_create_progress.sql        progress, RLS
 │   ├── 20261215000000_allow_track_restart.sql    Updating a track's dates
 │   ├── 20261216000000_allow_custom_content.sql   Users write their own content units
-│   └── 20261217000000_add_study_days.sql         Study days of custom schedules
+│   ├── 20261217000000_add_study_days.sql         Study days of custom schedules
+│   └── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
 ├── seeds/                                        Run in filename order; all idempotent
-│   ├── 00_legacy_catalog.sql                     Legacy: 34 books, 742 chapters
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
 │   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, …)
 ├── tests/                                        Read-only checks; every row must pass
-│   ├── verify_catalog.sql                        Legacy catalog (13 checks)
-│   └── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)
+│   ├── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)
+│   └── verify_tracks.sql                         Templates and tracks
 └── local/emulate_supabase.sql                    Local only (tests, Docker) — never run on Supabase
 ```
 
@@ -86,12 +81,12 @@ deeper custom structures; the API does not create them yet.
 
 ### Tanakh catalog (`seeds/10_tanakh.sql`)
 
-| Key                 | Type       | Count                                                            |
-| ------------------- | ---------- | ---------------------------------------------------------------- |
-| `tanakh`            | collection | 1                                                                |
-| `tanakh.torah` …    | section    | 3: Torah (5/187), Nevi'im (21/380), Ketuvim (13/362)             |
-| `tanakh.<slug>`     | book       | 39 (slugs = legacy `books.slug`, plus `genesis` … `deuteronomy`) |
-| `tanakh.<slug>.<n>` | chapter    | 929                                                              |
+| Key                 | Type       | Count                                                |
+| ------------------- | ---------- | ---------------------------------------------------- |
+| `tanakh`            | collection | 1                                                    |
+| `tanakh.torah` …    | section    | 3: Torah (5/187), Nevi'im (21/380), Ketuvim (13/362) |
+| `tanakh.<slug>`     | book       | 39 (`genesis` … `chronicles-2`)                      |
+| `tanakh.<slug>.<n>` | chapter    | 929                                                  |
 
 Chapter labels are Hebrew numerals (`א׳`, `ט״ו`, `ט״ז`, `קי״ט`, `ק״נ`); `sefaria_ref` uses Sefaria's
 English book names (`I Samuel 31`). **Catalog keys never change** — user data will refer to them.
@@ -165,36 +160,10 @@ Primary key `(track_id, unit_id, round)`. One row per learned unit **per track**
 daily rows: the schedule engine computes each day's units from the track's dates, so marking a day
 inserts the rows of its units. Rows are only inserted or deleted, never updated.
 
-## Legacy catalog
-
-### `books`
-
-| Column          | Type          | Notes                                            |
-| --------------- | ------------- | ------------------------------------------------ |
-| `id`            | `integer` PK  | Deterministic: equals `order_index` (1–34)       |
-| `slug`          | `text`        | Unique, kebab-case (`samuel-1`, `song-of-songs`) |
-| `name_he`       | `text`        | Hebrew name, not blank                           |
-| `section`       | `text`        | `neviim` or `ketuvim`                            |
-| `order_index`   | `integer`     | Unique, > 0, traditional order                   |
-| `chapter_count` | `integer`     | > 0, must match rows in `chapters`               |
-| `created_at`    | `timestamptz` | Default `now()`                                  |
-
-### `chapters`
-
-| Column            | Type          | Notes                                                      |
-| ----------------- | ------------- | ---------------------------------------------------------- |
-| `id`              | `integer` PK  | Deterministic: `book_id * 1000 + chapter_number` (checked) |
-| `book_id`         | `integer`     | FK → `books.id`, `on delete restrict`                      |
-| `chapter_number`  | `integer`     | > 0; unique together with `book_id`                        |
-| `global_sequence` | `integer`     | Unique, > 0; continuous 1–742 in book order                |
-| `created_at`      | `timestamptz` | Default `now()`                                            |
-
-21 Nevi'im + 13 Ketuvim, 742 chapters, generated from `books.chapter_count` so the two cannot drift.
-
 ## Security (RLS)
 
 - RLS is enabled on every table.
-- `unit_types`, `books`, `chapters`: `SELECT` for `anon` and `authenticated`.
+- `unit_types`: `SELECT` for `anon` and `authenticated`.
 - `content_units`: `anon` reads shared units (`owner_id is null`); `authenticated` reads shared
   units and its own (`owner_id = auth.uid()`). Nobody can read another user's custom content.
 - `authenticated` may insert, update and delete its **own** units only
@@ -213,8 +182,6 @@ inserts the rows of its units. Rows are only inserted or deleted, never updated.
 - Trigger functions use `set search_path = ''` and are not executable by `public`.
 - The backend connects with a privileged role that bypasses RLS; queries on user data run through
   `withUser` so RLS applies ([auth.md](auth.md#running-queries-as-the-user-withuser)).
-- Legacy tables: Supabase's default `REFERENCES` and `TRIGGER` grants remain for
-  `anon`/`authenticated` (they cannot change data).
 
 ## Applying migrations and seeds
 

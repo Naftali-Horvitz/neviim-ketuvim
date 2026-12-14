@@ -1,11 +1,10 @@
 # מעקב לימודי
 
-A multi-user learning tracker: each user manages several independent trackers built from a shared
-catalog of learning content (Tanakh, and later Mishnah, Talmud…) and their own custom content.
+A multi-user learning tracker: each user runs several independent tracks, built from a shared
+catalog of learning content (Tanakh, and later Mishnah, Talmud…) and from their own private books.
 Hebrew-first, RTL, responsive.
 
-> Status: F2 complete (full-stack monorepo + Tanakh catalog). Moving to the generic tracker —
-> see the [design](docs/design/generic-learning-tracker.md). Features are added incrementally.
+> What was built so far, feature by feature: [docs/README.md](docs/README.md#feature-log).
 
 ## Documentation
 
@@ -29,10 +28,10 @@ Browser ──HTTP──▶ Frontend (React, Vite) ──/api──▶ Backend (
 apps/
 ├── frontend/              # React + TypeScript + Vite
 │   ├── src/
-│   │   ├── app/           # App root + temporary backend status panel
+│   │   ├── app/           # App root, routes, layouts
 │   │   ├── lib/api/       # REST client for our backend (the only data source)
 │   │   ├── components/    # Shared UI components
-│   │   ├── features/      # Feature modules (future)
+│   │   ├── features/      # Screens, one folder per area
 │   │   └── styles/        # Design tokens and global styles
 │   ├── public/
 │   └── .env.example
@@ -42,7 +41,7 @@ apps/
     │   ├── server.ts      # Entry point: config, DB pool, listen, shutdown
     │   ├── routes/        # URL → controller mapping
     │   ├── controllers/   # HTTP layer: parse/validate params, send responses
-    │   ├── services/      # Business logic (+ catalog consistency validation)
+    │   ├── services/      # Business logic
     │   ├── repositories/  # All SQL
     │   ├── middleware/    # CORS, request logging, 404 + error handler
     │   ├── config/        # Env validation, logger, PostgreSQL pool
@@ -54,7 +53,7 @@ packages/
 supabase/
 ├── migrations/            # Schema (SQL), applied in filename order
 ├── seeds/                 # Idempotent data files, run in filename order
-└── tests/verify_catalog.sql  # Read-only verification query for the SQL Editor
+└── tests/                 # Read-only verification queries (verify_*.sql)
 scripts/dev.mjs            # Runs frontend + backend together (no extra dependencies)
 docker/                    # DB init script + nginx config (see docker-compose.yml)
 ```
@@ -77,7 +76,7 @@ npm run dev
 - Backend: <http://localhost:3001/api/health>
 
 In development Vite proxies `/api` to the backend, so the browser uses a single origin.
-The home screen shows whether the backend and the database are reachable.
+Signing in with Google needs the Supabase settings in [docs/auth.md](docs/auth.md).
 
 ## Run with Docker
 
@@ -130,19 +129,14 @@ npm run docker:up        # = docker compose up --build -d
 
 All responses are JSON. Success: `{ "data": ... }`. Failure: `{ "error": { "code", "message" } }`.
 
-| Endpoint                          | Description                                                  | Errors                                     |
-| --------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
-| `GET /api/health`                 | Backend + database status                                    | `503` (`status: "degraded"`) if DB is down |
-| `GET /api/books`                  | All 34 books in traditional order                            | —                                          |
-| `GET /api/books/:bookId/chapters` | Chapters of a book, by chapter number                        | `400` invalid id, `404` unknown book       |
-| `GET /api/chapters/:sequence`     | Chapter by global sequence (1–742) + its book                | `400` invalid sequence, `404` out of range |
-| `GET /api/catalog/stats`          | `totalBooks`, `neviimBooks`, `ketuvimBooks`, `totalChapters` | —                                          |
+All endpoints are documented in [docs/api.md](docs/api.md): the public catalog, and the signed-in
+user's tracks, daily schedule, progress, statistics and private books.
 
-- IDs/sequences must be positive integers (`"12"`; not `"012"`, `"1.5"`, `"-1"`, `"abc"`).
+- Ids must be positive integers (`"12"`; not `"012"`, `"1.5"`, `"-1"`, `"abc"`).
 - Unknown routes → `404`. Unexpected errors → generic `500` (details are only logged,
   never sent to the client).
 - Every request is logged: method, path, status, duration.
-- At startup the backend checks the catalog's consistency and logs the result.
+- At startup the backend checks that the catalog is reachable and logs the result.
 
 ## Environment variables
 
@@ -189,15 +183,13 @@ npm run db:setup
 It applies every pending migration, then every file in `supabase/seeds/`, then every
 `supabase/tests/verify_*.sql` — all in one
 transaction (if anything fails, nothing is saved). Applied migrations are recorded in
-`supabase_migrations.schema_migrations` (the Supabase CLI's table). It never drops or deletes
-anything and is safe to run again. Steps 2–4 below are the manual alternative.
+`supabase_migrations.schema_migrations` (the Supabase CLI's table). It never
+touches user data and is safe to run again. Steps 2–4 below are the manual alternative.
 
-### 2. Apply the migration (create the tables)
+### 2. Apply the migrations (create the tables)
 
 1. **SQL Editor** → **New query**.
-2. Paste the contents of `supabase/migrations/20261125000000_create_catalog.sql` → **Run**.
-
-Run each migration once, in filename order.
+2. Paste a file of `supabase/migrations/` → **Run**. Run each migration once, in filename order.
 
 ### 3. Seed the catalog
 
@@ -206,7 +198,7 @@ Run each migration once, in filename order.
 
 ### 4. Verify
 
-1. New query → paste `supabase/tests/verify_catalog.sql` → **Run**.
+1. New query → paste each `supabase/tests/verify_*.sql` → **Run**.
 2. Every row must show `passed = true`.
 
 ### 5. Connect the backend
@@ -218,8 +210,7 @@ Run each migration once, in filename order.
 3. Optional (recommended for production): download the CA certificate
    (Dashboard → Database → Settings → SSL Configuration) and set `DATABASE_SSL_CA_FILE`.
    Without it the connection is encrypted but the server certificate is not verified.
-4. `npm run dev` — the home screen should show
-   **"השרת ומסד הנתונים מחוברים · 34 ספרים · 742 פרקים"**.
+4. `npm run dev` — the backend log should show `Catalog OK: tanakh (929 units)`.
 
 ### Alternative: Supabase CLI
 
@@ -228,22 +219,11 @@ Run each migration once, in filename order.
 
 ## Database
 
-| Table      | Contents                         | Access                         |
-| ---------- | -------------------------------- | ------------------------------ |
-| `books`    | 34 books (21 Neviim, 13 Ketuvim) | RLS enabled · public read-only |
-| `chapters` | 742 chapters                     | RLS enabled · public read-only |
+One content tree (`content_units`) holds the shared catalog and the users' private books; `tracks`,
+`track_items` and `progress` hold each user's learning. Details: [docs/database.md](docs/database.md).
 
-Constraints: foreign key `chapters.book_id → books.id`, unique `(book_id, chapter_number)`,
-unique `global_sequence`, positive chapter numbers, valid `section`, unique slug/order.
-
-Deterministic IDs (identical in every environment):
-
-- `books.id` = `order_index` (1–34)
-- `chapters.id` = `book_id * 1000 + chapter_number` (e.g. Psalms 23 → `22023`)
-- `chapters.global_sequence` = 1–742, in book order
-
-Security: `anon` / `authenticated` can only `SELECT`; insert/update/delete/truncate are
-revoked. The catalog changes only through migrations/seed. The backend connects with the
+Security: Row Level Security on every table. The shared catalog is read-only and changes only through
+migrations and seeds; a user can read and change only their own data. The backend connects with the
 database credentials from `DATABASE_URL`, which exist only on the server.
 
 ## Tests
@@ -252,15 +232,9 @@ database credentials from `DATABASE_URL`, which exist only on the server.
 npm test
 ```
 
-- **Backend** (`apps/backend/test`):
-  - `catalog.api.test.ts` — the real Express app over HTTP, real SQL, against an in-memory
-    PostgreSQL (PGlite) loaded with the real migration + seed: books order/counts,
-    chapters per book, sequence boundaries (1, 24/25, 742, 743), invalid ids/sequences, stats.
-  - `catalog.db.test.ts` — schema, seed (34/21/13 books, 742 chapters, exact list),
-    constraints, idempotent seed, RLS and revoked write privileges.
-  - `health.test.ts` — health 200/503, 404/500 error bodies, no leaked details, CORS.
-  - `validateCatalog.test.ts`, `params.test.ts`, `env.test.ts` — unit tests.
-- **Frontend** (`apps/frontend/src`): API client (URLs, error handling, unreachable backend).
+The backend tests run the real Express app and the real migrations and seeds against an in-memory
+PostgreSQL (PGlite); the frontend tests cover the API client and the screen logic. The full list is in
+[docs/testing.md](docs/testing.md).
 
 No Docker or Supabase account is needed for tests. They do **not** cover the `pg` driver's
 network connection to a real Supabase project (SSL, pooler) — verify that manually with

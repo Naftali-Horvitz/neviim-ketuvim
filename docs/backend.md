@@ -12,11 +12,10 @@ src/
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
 ├── services/        Business logic: catalogService, profileService, trackService, scheduleService,
-│                    customContentService (private books), statsService, healthService, validateCatalog, scheduleEngine (pure: spread units over days,
+│                    customContentService (private books), statsService, healthService, scheduleEngine (pure: spread units over days,
 │                    days behind), hebrewCalendar (1 Tishrei, annual ranges, Israel date, ISO dates)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    customContentRepository, profileRepository, trackRepository, templateRepository, progressRepository,
-│                    catalogRepository (legacy books/chapters)
+│                    customContentRepository, profileRepository, trackRepository, templateRepository, progressRepository
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
 ├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
 └── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, unauthorized, notFound, conflict, …)
@@ -26,7 +25,7 @@ scripts/
 ```
 
 Dependency direction: routes → controllers → services → repositories → `Db`. Each layer is created
-with a factory function (`createCatalogService(repo, content)`), wired together in `app.ts`.
+with a factory function (`createCatalogService(content)`), wired together in `app.ts`.
 
 The backend connects with a privileged database role, so **RLS does not protect its queries** by
 itself. Public catalog queries filter by owner explicitly (`owner_id is null`); every query on user
@@ -83,8 +82,8 @@ SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mappin
 
 `config/logger.ts`: one line per entry, `ISO-time LEVEL message {json-meta}`, filtered by
 `LOG_LEVEL`. `requestLogger` logs every request (method, URL, status, duration; 4xx = warn,
-5xx = error). On startup the server validates the catalog (`validateCatalog`) and logs
-`Catalog OK: 34 books, 742 chapters` or the problems found.
+5xx = error). On startup the server reads the catalog once and logs
+`Catalog OK: tanakh (929 units)`, or a warning when it is empty or unreachable.
 
 ## Security
 
