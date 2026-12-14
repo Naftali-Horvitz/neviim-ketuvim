@@ -14,5 +14,7 @@ insert into public.unit_types (code, name_he) values
   ('daf',        'דף'),
   ('siman',      'סימן'),
   ('seif',       'סעיף'),
+  ('page',       'עמוד'),
+  ('lesson',     'שיעור'),
   ('custom',     'יחידה')
 on conflict (code) do update set name_he = excluded.name_he;

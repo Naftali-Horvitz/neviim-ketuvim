@@ -99,11 +99,12 @@ describe('withUser', () => {
   });
 
   it('cannot write the shared catalog', async () => {
-    await expect(
-      withUser(db, await userA(), (tx) =>
-        tx.query(`update public.content_units set title_he = 'x' where catalog_key = 'tanakh'`),
+    const changed = await withUser(db, await userA(), (tx) =>
+      tx.query(
+        `update public.content_units set title_he = 'x' where catalog_key = 'tanakh' returning id`,
       ),
-    ).rejects.toThrow(/permission denied/);
+    );
+    expect(changed.rows).toEqual([]);
   });
 
   it('ends the role and claims with the transaction, also after an error', async () => {

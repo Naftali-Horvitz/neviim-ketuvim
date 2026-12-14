@@ -300,29 +300,81 @@ describe('row level security', () => {
     expect(n).toBeGreaterThanOrEqual(10);
   });
 
-  for (const [who, userId] of [
-    ['anon', null],
-    ['authenticated', USER_A],
-  ] as const) {
-    it(`${who} cannot insert, update or delete (catalog or own content, for now)`, async () => {
-      await asUser(pg, userId, async () => {
-        await expect(
-          pg.exec(
-            `insert into public.content_units (owner_id, unit_type, title_he, position)
-             values (${userId ? `'${userId}'` : 'null'}, 'book', 'x', 5)`,
-          ),
-        ).rejects.toThrow(/permission denied/);
-        await expect(
-          pg.exec(`update public.content_units set title_he = 'x' where catalog_key = '${ROOT}'`),
-        ).rejects.toThrow(/permission denied/);
-        await expect(
-          pg.exec(`delete from public.content_units where id = ${ownedRoot}`),
-        ).rejects.toThrow(/permission denied/);
-        await expect(
-          pg.exec(`insert into public.unit_types values ('x_type', 'x')`),
-        ).rejects.toThrow(/permission denied/);
-      });
-      expect((await unit(ROOT)).catalog_key).toBe(ROOT);
+  it('anon cannot insert, update or delete', async () => {
+    await asUser(pg, null, async () => {
+      for (const sql of [
+        `insert into public.content_units (owner_id, unit_type, title_he, position)
+         values (null, 'book', 'x', 5)`,
+        `update public.content_units set title_he = 'x'`,
+        `delete from public.content_units`,
+        `insert into public.unit_types values ('x_type', 'x')`,
+      ]) {
+        await expect(pg.exec(sql)).rejects.toThrow(/permission denied/);
+      }
     });
-  }
+  });
+
+  it('a user cannot change the shared catalog', async () => {
+    const before = await unit(ROOT);
+    await asUser(pg, USER_A, async () => {
+      await expect(
+        pg.exec(`insert into public.content_units (owner_id, unit_type, title_he, position)
+                 values (null, 'book', 'x', 99)`),
+      ).rejects.toThrow(/row-level security/);
+      // Adding an own unit under a shared one.
+      await expect(
+        pg.query(
+          `insert into public.content_units (owner_id, parent_id, unit_type, title_he, position)
+           select $1, id, 'book', 'x', 99 from public.content_units where catalog_key = $2`,
+          [USER_A, ROOT],
+        ),
+      ).rejects.toThrow(/same owner/);
+      // RLS hides shared rows from update and delete: nothing matches.
+      const updated = await pg.query(
+        `update public.content_units set title_he = 'x' where owner_id is null returning id`,
+      );
+      const deleted = await pg.query(
+        `delete from public.content_units where owner_id is null returning id`,
+      );
+      expect([updated.rows, deleted.rows]).toEqual([[], []]);
+      await expect(pg.exec(`insert into public.unit_types values ('x_type', 'x')`)).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+    expect(await unit(ROOT)).toEqual(before);
+  });
+
+  it("a user changes only their own content, never another user's", async () => {
+    await asUser(pg, USER_B, async () => {
+      await expect(
+        pg.query(
+          `insert into public.content_units (owner_id, unit_type, title_he, position)
+           values ($1, 'book', 'x', 7)`,
+          [USER_A],
+        ),
+      ).rejects.toThrow(/row-level security/);
+      const updated = await pg.query(
+        `update public.content_units set title_he = 'x' where id = $1 returning id`,
+        [ownedRoot],
+      );
+      const deleted = await pg.query(
+        `delete from public.content_units where id = $1 returning id`,
+        [ownedRoot],
+      );
+      expect([updated.rows, deleted.rows]).toEqual([[], []]);
+    });
+    await asUser(pg, USER_A, async () => {
+      const updated = await pg.query(
+        `update public.content_units set title_he = 'שם חדש' where id = $1 returning id`,
+        [ownedRoot],
+      );
+      expect(updated.rows).toHaveLength(1);
+      // Tree fields, the owner and the catalog key are not writable.
+      for (const column of ['owner_id', 'parent_id', 'sort_path', 'catalog_key']) {
+        await expect(
+          pg.exec(`update public.content_units set ${column} = null where id = ${ownedRoot}`),
+        ).rejects.toThrow(/permission denied/);
+      }
+    });
+  });
 });
