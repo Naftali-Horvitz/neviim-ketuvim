@@ -28,7 +28,7 @@ export function TodayPage() {
     <div className="page page--narrow">
       <PageHeader title="היום" icon="today" />
       {today.status === 'error' ? (
-        <ErrorState onRetry={today.reload} />
+        <ErrorState error={today.error} onRetry={today.reload} />
       ) : !today.data ? (
         <LoadingState />
       ) : today.data.tracks.length === 0 ? (

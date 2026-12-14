@@ -46,6 +46,7 @@ Supabase-like access tokens with a locally generated ES256 key and returns a mat
 - `lib/preferences/preferences.test.ts` — reading stored display settings.
 - `features/tracks/selection.test.ts` — books and ranges ↔ a track's unit ids.
 - `features/today/todayTracks.test.ts` — what is due today, tracks to catch up.
+- `components/States.test.tsx` — connection error vs. server error message.
 - `app/AppRoutes.test.tsx` — routes per session state, rendered with `react-dom/server` and a
   `MemoryRouter` (no DOM library needed).
 

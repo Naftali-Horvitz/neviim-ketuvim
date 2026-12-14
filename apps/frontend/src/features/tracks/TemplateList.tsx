@@ -7,7 +7,8 @@ import { countUnits } from '../../lib/learning.ts';
 /** The ready-made plans; each leads to the screen that creates a track from it. */
 export function TemplateList() {
   const templates = useApiData('templates', () => api.getTemplates());
-  if (templates.status === 'error') return <ErrorState onRetry={templates.reload} />;
+  if (templates.status === 'error')
+    return <ErrorState error={templates.error} onRetry={templates.reload} />;
   if (!templates.data) return <LoadingState rows={1} />;
   return (
     <div className="card list">

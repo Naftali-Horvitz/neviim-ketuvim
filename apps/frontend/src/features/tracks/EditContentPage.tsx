@@ -24,7 +24,7 @@ export function EditContentPage() {
   if (data.error instanceof ApiError && [400, 404].includes(data.error.status ?? 0)) {
     return <NotFoundPage />;
   }
-  if (data.status === 'error') return <ErrorState onRetry={data.reload} />;
+  if (data.status === 'error') return <ErrorState error={data.error} onRetry={data.reload} />;
   if (!data.data) return <LoadingState rows={5} />;
   const [track, library] = data.data;
   return <EditForm track={track} library={library} />;

@@ -28,7 +28,8 @@ export function CatalogPage() {
 function Collections() {
   const { token } = useSession();
   const collections = useApiData('collections', () => api.getCollections());
-  if (collections.status === 'error') return <ErrorState onRetry={collections.reload} />;
+  if (collections.status === 'error')
+    return <ErrorState error={collections.error} onRetry={collections.reload} />;
   if (!collections.data) return <LoadingState />;
   return (
     <>
@@ -57,7 +58,8 @@ function Collections() {
 
 function SearchResults({ query }: { query: string }) {
   const results = useApiData(`search:${query}`, () => api.searchCatalog(query));
-  if (results.status === 'error') return <ErrorState onRetry={results.reload} />;
+  if (results.status === 'error')
+    return <ErrorState error={results.error} onRetry={results.reload} />;
   if (!results.data) return <LoadingState rows={2} />;
   if (results.data.length === 0) {
     return (

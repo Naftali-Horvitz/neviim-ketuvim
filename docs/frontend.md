@@ -58,6 +58,7 @@ collection learned by another unit (daf, siman…) will need the API to return t
 - `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`.
   Changing `key` reloads; a 401 signs the user out. Screens render `LoadingState`, `ErrorState`
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
+  `ErrorState` mentions the internet connection only for `NETWORK_ERROR`.
   Data is also reloaded when the user returns to the app on a new day.
 - `useAction()` runs a change: `busy` disables the controls, `failed` shows an error. After a
   successful change the screen reloads its data, so progress always comes from the server.

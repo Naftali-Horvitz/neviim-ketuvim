@@ -32,7 +32,7 @@ export function UnitPage() {
   if (!valid || (view.error instanceof ApiError && view.error.status === 404)) {
     return <NotFoundPage />;
   }
-  if (view.status === 'error') return <ErrorState onRetry={view.reload} />;
+  if (view.status === 'error') return <ErrorState error={view.error} onRetry={view.reload} />;
   if (!view.data) return <LoadingState />;
   const { unit, children, shelf } = view.data;
   const parent = unit.ancestors.at(-1);

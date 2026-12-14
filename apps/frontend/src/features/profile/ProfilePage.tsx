@@ -12,7 +12,7 @@ export function ProfilePage() {
   const { signOut } = useSession();
   const me = useApiData('me', () => api.getMe(token));
 
-  if (me.status === 'error') return <ErrorState onRetry={me.reload} />;
+  if (me.status === 'error') return <ErrorState error={me.error} onRetry={me.reload} />;
   if (!me.data) return <LoadingState rows={2} />;
 
   return (

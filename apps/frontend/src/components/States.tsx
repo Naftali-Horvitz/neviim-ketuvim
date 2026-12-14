@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ApiError } from '../lib/api/client.ts';
 import { BooksArt } from './BooksArt.tsx';
 import { Icon } from './Icon.tsx';
 
@@ -15,25 +16,24 @@ export function LoadingState({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** Shown when data could not be loaded. */
-export function ErrorState({ onRetry }: { onRetry?: () => void }) {
+type ErrorStateProps = { error: Error | undefined; onRetry: () => void };
+
+/** Shown when data could not be loaded: no connection, or a problem on the server. */
+export function ErrorState({ error, onRetry }: ErrorStateProps) {
+  const offline = error instanceof ApiError && error.code === 'NETWORK_ERROR';
   return (
     <div className="state" role="alert">
       <span className="state__icon state__icon--danger">
-        <Icon name="offline" size={34} />
+        <Icon name={offline ? 'offline' : 'info'} size={34} />
       </span>
-      <h2 className="state__title">לא הצלחנו לטעון</h2>
+      <h2 className="state__title">{offline ? 'אין חיבור' : 'לא הצלחנו לטעון'}</h2>
       <p className="state__text">
-        בדקו את החיבור לאינטרנט ונסו שוב.
-        <br />
-        ההתקדמות שלכם שמורה.
+        {offline ? 'בדקו את החיבור לאינטרנט ונסו שוב.' : 'משהו השתבש אצלנו. נסו שוב בעוד רגע.'}
       </p>
-      {onRetry && (
-        <button type="button" className="button button--primary" onClick={onRetry}>
-          <Icon name="refresh" size={20} />
-          ניסיון חוזר
-        </button>
-      )}
+      <button type="button" className="button button--primary" onClick={onRetry}>
+        <Icon name="refresh" size={20} />
+        ניסיון חוזר
+      </button>
     </div>
   );
 }

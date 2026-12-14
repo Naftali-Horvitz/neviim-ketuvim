@@ -26,7 +26,7 @@ export function HomePage() {
         <span className="brand__name">מעקב לימודי</span>
       </header>
       {today.status === 'error' ? (
-        <ErrorState onRetry={today.reload} />
+        <ErrorState error={today.error} onRetry={today.reload} />
       ) : !today.data ? (
         <LoadingState />
       ) : today.data.tracks.length === 0 ? (

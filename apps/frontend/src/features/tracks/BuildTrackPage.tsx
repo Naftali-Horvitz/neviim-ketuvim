@@ -25,7 +25,8 @@ const DAYS_MAX = 3660;
 export function BuildTrackPage() {
   const unitId = Number(useSearchParams()[0].get('unit'));
   const library = useApiData('library', loadLibrary);
-  if (library.status === 'error') return <ErrorState onRetry={library.reload} />;
+  if (library.status === 'error')
+    return <ErrorState error={library.error} onRetry={library.reload} />;
   if (!library.data) return <LoadingState rows={5} />;
   return <BuildSteps key={unitId} library={library.data} unitId={unitId} />;
 }

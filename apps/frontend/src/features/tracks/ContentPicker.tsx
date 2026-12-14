@@ -110,7 +110,8 @@ type RangeFormProps = {
 function RangeForm({ book, choice, onSave }: RangeFormProps) {
   const chapters = useApiData(`children:${book.id}`, () => api.getChildren(book.id));
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
-  if (chapters.status === 'error') return <ErrorState onRetry={chapters.reload} />;
+  if (chapters.status === 'error')
+    return <ErrorState error={chapters.error} onRetry={chapters.reload} />;
   if (!chapters.data) return <LoadingState rows={1} />;
 
   const all = chapters.data;

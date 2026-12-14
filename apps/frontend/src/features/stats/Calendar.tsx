@@ -58,7 +58,7 @@ export function Calendar({ trackId }: { trackId: string | null }) {
         </button>
       </header>
       {stats.status === 'error' ? (
-        <ErrorState onRetry={stats.reload} />
+        <ErrorState error={stats.error} onRetry={stats.reload} />
       ) : (
         <ol className="calendar__grid" aria-busy={!stats.data}>
           {WEEKDAYS.map((d) => (

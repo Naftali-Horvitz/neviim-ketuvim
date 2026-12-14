@@ -22,7 +22,7 @@ export function StatsPage() {
     <div className="page">
       <PageHeader title="סטטיסטיקות" icon="stats" />
       {tracks.status === 'error' ? (
-        <ErrorState onRetry={tracks.reload} />
+        <ErrorState error={tracks.error} onRetry={tracks.reload} />
       ) : !tracks.data ? (
         <LoadingState />
       ) : tracks.data.length === 0 ? (
@@ -52,7 +52,7 @@ function Summary({ trackId }: { trackId: string | null }) {
   const stats = useApiData(`stats:${trackId}`, () =>
     api.getStats(token, { trackId: trackId ?? undefined }),
   );
-  if (stats.status === 'error') return <ErrorState onRetry={stats.reload} />;
+  if (stats.status === 'error') return <ErrorState error={stats.error} onRetry={stats.reload} />;
   if (!stats.data) return <LoadingState />;
   const s = stats.data;
   const pct = percent(s.completedCount, s.leafCount);

@@ -29,7 +29,7 @@ export function SettingsPage() {
       <BackHeader title="הגדרות" backTo="/profile" />
       <h2 className="section-title">חשבון</h2>
       {me.status === 'error' ? (
-        <ErrorState onRetry={me.reload} />
+        <ErrorState error={me.error} onRetry={me.reload} />
       ) : me.data ? (
         <NameForm profile={me.data} />
       ) : (

@@ -20,7 +20,8 @@ import './tracks.css';
 export function StartTemplatePage() {
   const { templateKey } = useParams();
   const templates = useApiData('templates', () => api.getTemplates());
-  if (templates.status === 'error') return <ErrorState onRetry={templates.reload} />;
+  if (templates.status === 'error')
+    return <ErrorState error={templates.error} onRetry={templates.reload} />;
   if (!templates.data) return <LoadingState rows={2} />;
   const template = templates.data.find((t) => t.catalogKey === templateKey);
   return template ? <StartForm template={template} /> : <NotFoundPage />;
