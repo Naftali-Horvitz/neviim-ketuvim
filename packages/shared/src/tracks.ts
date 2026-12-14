@@ -22,7 +22,11 @@ export type ScheduleInput =
   | { kind: 'custom'; startDate: string; endDate: string };
 
 /** A catalog unit inside a track or template, with the number of leaves below it. */
-export type TrackUnit = ContentUnitRef & { labelHe: string | null; leafCount: number };
+export type TrackUnit = ContentUnitRef & {
+  parentId: number | null;
+  labelHe: string | null;
+  leafCount: number;
+};
 
 export type TrackTemplate = {
   id: number;

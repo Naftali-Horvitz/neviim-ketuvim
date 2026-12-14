@@ -3,7 +3,7 @@ import type { Db } from '../types/db.ts';
 import { LEAF_COUNT } from './contentRepository.ts';
 
 /** JSON of a catalog unit (alias `u`) as a TrackUnit. Shared by templates and tracks. */
-export const TRACK_UNIT_JSON = `json_build_object('id', u.id, 'catalogKey', u.catalog_key,
+export const TRACK_UNIT_JSON = `json_build_object('id', u.id, 'parentId', u.parent_id, 'catalogKey', u.catalog_key,
   'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he, 'leafCount', ${LEAF_COUNT})`;
 
 type TemplateRow = Omit<TrackTemplate, 'leafCount'>;
