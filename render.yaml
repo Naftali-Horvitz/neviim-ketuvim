@@ -1,0 +1,88 @@
+# Render Blueprint: the public deployment. Setup and operation: docs/hosting.md
+# No secrets here. Values marked `sync: false` are entered in the Render Dashboard.
+
+services:
+  - type: web
+    name: maakav-limudi-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    # Render sets NODE_ENV=production during the build too; TypeScript is a dev dependency.
+    buildCommand: npm ci --include=dev && npm run build:backend
+    startCommand: node apps/backend/dist/server.js
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - apps/backend/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: https://maakav-limudi.onrender.com
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+
+  - type: web
+    name: maakav-limudi
+    runtime: static
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build:frontend
+    staticPublishPath: apps/frontend/dist
+    buildFilter:
+      paths:
+        - apps/frontend/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: VITE_SUPABASE_URL
+        sync: false
+      # The publishable key (sb_publishable_…) only: it is part of the public page.
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+    routes:
+      # The browser sees one address; /api is served by the backend. Must come first.
+      - type: rewrite
+        source: /api/*
+        destination: https://maakav-limudi-api.onrender.com/api/*
+      # Screens are client-side routes.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'self';
+          connect-src 'self' https://*.supabase.co;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+          font-src https://fonts.gstatic.com;
+          img-src 'self' data:;
+          object-src 'none';
+          base-uri 'self';
+          form-action 'self';
+          frame-ancestors 'none'

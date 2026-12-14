@@ -1,6 +1,6 @@
 # Design: Daily Learning, Book Search and Reading
 
-| Status | Plan and mockup (H0) approved. H1: choosing the hosting. Nothing is built yet.      |
+| Status | Plan and mockup (H0) approved. H1: Render chosen and prepared, not deployed yet.    |
 | ------ | ----------------------------------------------------------------------------------- |
 | Builds | On [generic-learning-tracker.md](generic-learning-tracker.md) (phases G0–G10, done) |
 

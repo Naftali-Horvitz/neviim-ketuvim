@@ -15,7 +15,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | [shared.md](shared.md)             | `packages/shared` — API contract types                                                |
 | [testing.md](testing.md)           | Test strategy, what is and isn't covered                                              |
 | [docker.md](docker.md)             | Running the stack with Docker Compose                                                 |
-| [hosting.md](hosting.md)           | Hosting options, prices and recommendation (H1)                                       |
+| [hosting.md](hosting.md)           | Public deployment on Render: setup, checks, prices                                    |
 | [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                       |
 
 ## Design documents
@@ -44,6 +44,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | G9      | Private books ("a new book with N chapters"): `/api/my-books`, "הספרים שלי" in the catalog, search and content picker; unit types in the API (`leafType`), so texts say פרקים / דפים / סימנים / עמודים / שיעורים                                                             |
 | G9.1    | Study days: a custom schedule can skip days of the week (e.g. Friday and Shabbat); the preview shows the end date                                                                                                                                                            |
 | G10     | Removed the former Nevi'im/Ketuvim catalog: `books` / `chapters` tables, `/api/books`, `/api/chapters` and the legacy totals in `/api/catalog/stats`                                                                                                                         |
+| H1      | Public deployment prepared: Render Blueprint (`render.yaml`), security headers, installable app (manifest, icons), new favicon                                                                                                                                               |
 
 ## Adding a new area
 

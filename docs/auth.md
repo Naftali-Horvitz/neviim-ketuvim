@@ -67,8 +67,8 @@ used only for the display name — never for authorization.
 2. **Supabase Dashboard** → Authentication → Sign In / Providers → **Google** → enable, paste the
    Client ID and Client Secret. The secret stays in Supabase; it is never in this repository.
 3. **Supabase Dashboard** → Authentication → URL Configuration:
-   - Site URL: `http://localhost:5173` (the production URL later).
-   - Redirect URLs: `http://localhost:5173` (and the production URL later).
+   - Site URL: the public address (until there is one, `http://localhost:5173`).
+   - Redirect URLs: the public address and `http://localhost:5173`. See [hosting.md](hosting.md).
 4. `apps/backend/.env`: `SUPABASE_URL=https://<project-ref>.supabase.co`.
 5. `apps/frontend/.env.local`: `VITE_SUPABASE_URL` (same URL) and `VITE_SUPABASE_PUBLISHABLE_KEY`
    (Project Settings → API Keys → publishable key, `sb_publishable_…`).

@@ -1,7 +1,51 @@
 # Hosting
 
 Phase H1 of [daily-learning-and-reading.md](design/daily-learning-and-reading.md): a public HTTPS address
-for the app. **Status: comparison ready, no option chosen yet. Nothing is deployed.**
+for the app. **Render** was chosen, starting with the free backend. **Status: prepared, not
+deployed yet.**
+
+## How it is deployed
+
+[render.yaml](../render.yaml) (a Render Blueprint) describes two services, built from `main`:
+
+| Service             | What                                                  | Address                                  |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| `maakav-limudi`     | Static site: `apps/frontend/dist`                     | `https://maakav-limudi.onrender.com`     |
+| `maakav-limudi-api` | Node backend in Frankfurt, health check `/api/health` | `https://maakav-limudi-api.onrender.com` |
+
+- **One address for the browser:** the site forwards `/api/*` to the backend; every other unknown path gets
+  `index.html`. The order of the rules matters.
+- **Security headers**, with a Content-Security-Policy that allows only this site, Supabase (sign-in) and
+  Google Fonts. A new outside source in the frontend must be added there.
+- **A push to `main` deploys.** Only the service whose files changed is rebuilt.
+- **The database is never changed by a deployment.** When a version has new migrations, run
+  `npm run db:setup` before pushing it.
+- **Free backend:** sleeps after 15 minutes without requests. The first screen then waits about a minute.
+
+### Setup (once)
+
+1. Run `npm run db:setup`, so the database matches the code.
+2. Render Dashboard → New → Blueprint → connect this GitHub repository, branch `main`.
+3. Enter the values Render asks for. They are never written in the repository:
+
+   | Service             | Variable                        | Value                                                              |
+   | ------------------- | ------------------------------- | ------------------------------------------------------------------ |
+   | `maakav-limudi-api` | `DATABASE_URL`                  | **Secret.** Supabase → Connect → Session pooler (not Direct: IPv6) |
+   | `maakav-limudi-api` | `SUPABASE_URL`                  | `https://<project-ref>.supabase.co`                                |
+   | `maakav-limudi`     | `VITE_SUPABASE_URL`             | The same URL                                                       |
+   | `maakav-limudi`     | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` only, never a secret key                        |
+
+4. Check the two addresses. If a name was taken, Render adds a suffix: update the rewrite destination and
+   `CORS_ORIGINS` in `render.yaml`.
+5. Supabase → Authentication → URL Configuration: set the site address as the Site URL, and have both it and
+   `http://localhost:5173` under Redirect URLs.
+6. Google Cloud → OAuth consent screen: while its status is "Testing", only the listed test users can sign in.
+
+### Checks after a deployment
+
+- `https://maakav-limudi.onrender.com/api/health` answers `"database":"ok"`.
+- Opening `/today` directly works, and so does signing in with Google.
+- On a phone: install (iPhone: Share → Add to Home Screen; Android: browser menu → Install), open, sign in.
 
 ## What the app needs
 
@@ -35,9 +79,9 @@ have to be adapted, and commercial use of its free plan was not confirmed).
 | Free | $0       | 500 MB; paused after a week without activity; **no backups** |
 | Pro  | from $25 | 8 GB; never paused; a daily backup, kept for 7 days          |
 
-## Recommendation
+## Plan
 
-1. Set up on Render with the free backend, and check sign-in and the app on a phone.
+1. Render with the free backend: check sign-in and the app on a phone (now).
 2. Choose a domain and move the backend to the $7 plan before the reminder (H2).
 3. Move Supabase to Pro before other people rely on the app, because of the backups. Until then, a manual
    backup.
