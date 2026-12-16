@@ -3,20 +3,21 @@
 One document per area of the system. Keep each document up to date in the same branch as the code
 change that affects it (see [git-workflow.md](git-workflow.md)).
 
-| Document                           | Covers                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------- |
-| [architecture.md](architecture.md) | System overview, monorepo layout, key decisions                                       |
-| [development.md](development.md)   | Local setup, scripts, environment variables                                           |
-| [frontend.md](frontend.md)         | React app: structure, API client, styling, configuration                              |
-| [backend.md](backend.md)           | Express app: layers, config, logging, errors, security                                |
-| [api.md](api.md)                   | REST API reference                                                                    |
-| [database.md](database.md)         | Content tree, tracks and progress, seeds, RLS, migrations, `db:setup`, Supabase setup |
-| [auth.md](auth.md)                 | Google sign-in, token verification, `withUser` (RLS), setup steps                     |
-| [shared.md](shared.md)             | `packages/shared` — API contract types                                                |
-| [testing.md](testing.md)           | Test strategy, what is and isn't covered                                              |
-| [docker.md](docker.md)             | Running the stack with Docker Compose                                                 |
-| [hosting.md](hosting.md)           | Public deployment on Render: setup, checks, prices                                    |
-| [git-workflow.md](git-workflow.md) | Branches, commits, safety rules                                                       |
+| Document                                     | Covers                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md)           | System overview, monorepo layout, key decisions                                       |
+| [development.md](development.md)             | Local setup, scripts, environment variables                                           |
+| [frontend.md](frontend.md)                   | React app: structure, API client, styling, configuration                              |
+| [backend.md](backend.md)                     | Express app: layers, config, logging, errors, security                                |
+| [api.md](api.md)                             | REST API reference                                                                    |
+| [database.md](database.md)                   | Content tree, tracks and progress, seeds, RLS, migrations, `db:setup`, Supabase setup |
+| [auth.md](auth.md)                           | Google sign-in, token verification, `withUser` (RLS), setup steps                     |
+| [shared.md](shared.md)                       | `packages/shared` — API contract types                                                |
+| [testing.md](testing.md)                     | Test strategy, what is and isn't covered                                              |
+| [docker.md](docker.md)                       | Running the stack with Docker Compose                                                 |
+| [hosting.md](hosting.md)                     | Public deployment on Render: setup, checks, prices                                    |
+| [performance-audit.md](performance-audit.md) | Performance audit, phase 1 (Hebrew): problems and live measurements, no fixes         |
+| [git-workflow.md](git-workflow.md)           | Branches, commits, safety rules                                                       |
 
 ## Design documents
 
