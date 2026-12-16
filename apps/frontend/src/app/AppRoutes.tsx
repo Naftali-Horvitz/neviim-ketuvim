@@ -48,8 +48,10 @@ export function AppRoutes() {
     );
   }
 
+  // Keyed by the user: when another account signs in (e.g. in another tab), every screen starts
+  // over, so nothing loaded for the previous user is shown or kept.
   return (
-    <Routes>
+    <Routes key={auth.session.user.id}>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="today" element={<TodayPage />} />

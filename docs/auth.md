@@ -33,7 +33,10 @@ on an unknown key id (key rotation). A token is accepted only if:
 - `iss` is `${SUPABASE_URL}/auth/v1`, `aud` is `authenticated`, and it has not expired;
 - `sub` is a UUID, `role` is `authenticated` and the user is not anonymous.
 
-Otherwise the response is `401 UNAUTHORIZED` (`503` if the keys cannot be fetched).
+Otherwise the response is `401 UNAUTHORIZED`. When the keys cannot be fetched or read (timeout,
+refused connection, an error answer, a broken key set) the response is `503 SERVICE_UNAVAILABLE`:
+a problem on our side must not look like a bad token, because the app treats 401 as "session
+ended". A token with an unknown key id is still a 401.
 `requireAuth` (`src/auth/requireAuth.ts`) is added per route; it also sets
 `Cache-Control: private, no-store`. Request bodies are parsed only after authentication.
 
@@ -76,6 +79,21 @@ used only for the display name — never for authorization.
 
 Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so on the page.
 
+## Session in the app (frontend)
+
+- **Expired token (401).** Usually an access token that expired while the app was open (e.g.
+  overnight). `useApiData` asks Supabase for a fresh token (`renewSession`, one request at a time
+  for the whole app) and loads once more. A second 401 in a row signs this device out. When
+  Supabase rejects the refresh token it removes the session itself and the app shows sign-in;
+  when it cannot be reached the session is kept and the screen shows its error. `useAction` only
+  renews (the change is not repeated; trying again uses the new token).
+- **Sign-out** (`signOut`, profile screen) signs out **this device only** (`scope: 'local'`).
+  Supabase removes the session from the device before it calls the server, so it works offline
+  and when the auth server fails. Other devices stay signed in.
+- **Another account in another tab.** The signed-in routes are keyed by the user id
+  (`AppRoutes.tsx`), so when the user changes every screen starts over and nothing loaded for the
+  previous user stays on screen.
+
 ## Security notes
 
 - The publishable key is public by design. A **secret** key (`sb_secret_…`, service role) must
@@ -88,7 +106,8 @@ Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so
 ## Tests
 
 - `auth.test.ts` — token verification (valid, expired, foreign key, wrong issuer/audience/role,
-  anonymous, non-UUID subject, HS256, unsigned, garbage) and `withUser` (role, `auth.uid()`, RLS,
+  anonymous, non-UUID subject, HS256, unsigned, garbage; 503 when the keys cannot be fetched,
+  401 for an unknown key id) and `withUser` (role, `auth.uid()`, RLS,
   no catalog writes, settings reset after errors, rollback).
 - `me.api.test.ts` — `/api/me` over HTTP: 200, 401 cases, 404, validation (400), 413, no caching.
 - `profiles.db.test.ts` — trigger and RLS of `profiles`.

@@ -6,7 +6,10 @@ export type Session = {
   /** Access token of the signed-in user, or null. */
   token: string | null;
   signIn: () => Promise<void>;
+  /** Signs out this device only. */
   signOut: () => Promise<void>;
+  /** After a 401: gets a fresh token; true when the caller may try again. */
+  renewSession: () => Promise<boolean>;
 };
 
 export const SessionContext = createContext<Session | null>(null);

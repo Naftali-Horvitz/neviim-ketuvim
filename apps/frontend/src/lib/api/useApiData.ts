@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session.ts';
 import { todayIso } from '../dates.ts';
 import { ApiError } from './client.ts';
@@ -15,27 +15,47 @@ export type ApiData<T> = {
 };
 
 /**
- * Loads data from the API whenever `key` changes (null = do not load). A 401 answer means the
- * session is no longer valid, so the user is signed out.
+ * Loads data from the API whenever `key` changes (null = do not load). A 401 answer usually means
+ * the access token expired (e.g. an app left open overnight): the session is renewed and the data
+ * loaded once more. A second 401 in a row signs this device out.
  */
 export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiData<T> {
-  const { signOut } = useSession();
+  const { signOut, renewSession } = useSession();
   const [version, setVersion] = useState(0);
+  const renewed = useRef(false);
   const [result, setResult] = useState<Result<T> | null>(null);
   const fullKey = key === null ? null : `${key}#${version}`;
 
   useEffect(() => {
     if (fullKey === null || key === null) return;
     let active = true;
+    const fail = (err: unknown) =>
+      setResult({
+        key: fullKey,
+        baseKey: key,
+        error: err instanceof Error ? err : new Error(String(err)),
+      });
     load().then(
-      (data) => active && setResult({ key: fullKey, baseKey: key, data }),
+      (data) => {
+        if (!active) return;
+        renewed.current = false;
+        setResult({ key: fullKey, baseKey: key, data });
+      },
       (err: unknown) => {
         if (!active) return;
-        if (err instanceof ApiError && err.status === 401) void signOut();
-        setResult({
-          key: fullKey,
-          baseKey: key,
-          error: err instanceof Error ? err : new Error(String(err)),
+        if (!(err instanceof ApiError && err.status === 401)) return fail(err);
+        if (renewed.current) {
+          // Rejected even with a fresh token: this device's session is not valid any more.
+          void signOut();
+          return fail(err);
+        }
+        renewed.current = true;
+        void renewSession().then((ok) => {
+          if (!active) return;
+          if (ok) return setVersion((v) => v + 1);
+          // Not renewed (offline, or signed out by Supabase): the next attempt may try again.
+          renewed.current = false;
+          fail(err);
         });
       },
     );

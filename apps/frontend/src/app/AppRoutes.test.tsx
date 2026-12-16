@@ -13,6 +13,7 @@ function render(path: string, auth: AuthState) {
     token: auth.status === 'signed-in' ? 'token' : null,
     signIn: noop,
     signOut: noop,
+    renewSession: () => Promise.resolve(false),
   };
   return renderToString(
     <MemoryRouter initialEntries={[path]}>
@@ -23,7 +24,7 @@ function render(path: string, auth: AuthState) {
   );
 }
 
-const signedIn = { status: 'signed-in', session: {} } as AuthState;
+const signedIn = { status: 'signed-in', session: { user: { id: 'user-a' } } } as AuthState;
 
 describe('AppRoutes', () => {
   it('shows the landing page to signed-out visitors', () => {

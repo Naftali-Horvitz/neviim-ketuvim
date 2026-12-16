@@ -36,6 +36,31 @@ export async function signInWithGoogle(): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * Signs out this device only. Supabase removes the session from the device before it tells the
+ * server, so signing out works offline too. Other devices stay signed in.
+ */
 export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut();
+  await supabase?.auth.signOut({ scope: 'local' });
+}
+
+let renewing: Promise<boolean> | null = null;
+
+/**
+ * After the API answered 401: gets a fresh access token (one request at a time for the whole app).
+ * Resolves to true when a new session is in place, so the caller may try again. When Supabase
+ * rejects the refresh, it removes the session from this device itself (the app shows sign-in);
+ * when it cannot be reached, the session is kept and this resolves to false.
+ */
+export function renewSession(): Promise<boolean> {
+  if (!supabase) return Promise.resolve(false);
+  const auth = supabase.auth;
+  renewing ??= auth
+    .refreshSession()
+    .then(({ data, error }) => !error && data.session !== null)
+    .catch(() => false)
+    .finally(() => {
+      renewing = null;
+    });
+  return renewing;
 }

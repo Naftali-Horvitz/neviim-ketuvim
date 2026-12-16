@@ -73,7 +73,8 @@ days for the preview, like the server's `scheduleEngine`.
 - `SessionProvider` owns the Supabase session; screens read it with `useSession()` and pass
   `useToken()` to authenticated API calls.
 - `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`.
-  Changing `key` reloads; a 401 signs the user out. Screens render `LoadingState`, `ErrorState`
+  Changing `key` reloads; a 401 renews the session and loads once more (see
+  [auth.md](auth.md#session-in-the-app-frontend)). Screens render `LoadingState`, `ErrorState`
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
   `ErrorState` mentions the internet connection only for `NETWORK_ERROR`.
   Data is also reloaded when the user returns to the app on a new day.

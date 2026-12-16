@@ -7,7 +7,7 @@ import { ApiError } from './client.ts';
  * an error, and `conflict` when the server refused because of the data as it is now (409). `run` resolves to true when the change succeeded.
  */
 export function useAction() {
-  const { signOut } = useSession();
+  const { renewSession } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -19,14 +19,16 @@ export function useAction() {
         await action();
         return true;
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) void signOut();
+        // The token expired: get a fresh one, so trying again works. Not retried here, since
+        // `action` still holds the old token.
+        if (err instanceof ApiError && err.status === 401) void renewSession();
         setError(err);
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [signOut],
+    [renewSession],
   );
 
   return {
