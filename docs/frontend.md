@@ -30,7 +30,7 @@ the app does not work offline.
 ## Routing and layout
 
 `react-router` (pinned exactly). `App` = `BrowserRouter` › `PreferencesProvider` ›
-`SessionProvider` › `AppRoutes`.
+`QueryClientProvider` › `SessionProvider` › `AppRoutes`.
 
 - **Signed out:** `/` landing page, `/catalog` and `/catalog/:unitId` open catalog (inside `PublicLayout`, with a
   "התחברות" button that opens the Google sign-in sheet); anything else redirects to `/`.
@@ -72,15 +72,22 @@ days for the preview, like the server's `scheduleEngine`.
 
 - `SessionProvider` owns the Supabase session; screens read it with `useSession()` and pass
   `useToken()` to authenticated API calls.
-- `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`.
-  Changing `key` reloads; a 401 renews the session and loads once more (see
+- **Shared memory of loaded data:** `@tanstack/react-query` (pinned exactly), set up in
+  `lib/api/queryClient.ts`. A screen that was seen before shows its data at once (no skeleton, no
+  request) and refreshes it in the background when it is older than 30 seconds, also when the user
+  returns to the app (e.g. on a new day). Data is kept for 30 minutes after its last screen
+  closes. Loads are tried again (at most twice) only when the API cannot be reached or fails on
+  its side. Keys include the user id, and the memory is emptied on sign-out.
+- `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`
+  on top of TanStack Query. Data stays on screen while it is refreshed and also when a refresh
+  fails (`status` stays `ready`; `error` is set). A 401 renews the session and loads once more (see
   [auth.md](auth.md#session-in-the-app-frontend)). Screens render `LoadingState`, `ErrorState`
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
   `ErrorState` mentions the internet connection only for `NETWORK_ERROR`.
-  Data is also reloaded when the user returns to the app on a new day.
 - `useAction()` runs a change: `busy` disables the controls, `failed` shows an error, and
   `conflict` tells that the server refused (409), for screens that explain why. After a
-  successful change the screen reloads its data, so progress always comes from the server.
+  successful change the screen reloads its data, so progress always comes from the server, and
+  everything else in memory is marked out of date, so other screens load again when shown.
 
 ## Data access
 
@@ -132,6 +139,7 @@ also proxies `/api` to the backend.
 - `lib/learning.test.ts`, `lib/preferences/preferences.test.ts`,
   `features/tracks/selection.test.ts`, `features/tracks/studyDays.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
+- `lib/api/queryClient.test.ts` — which failed loads are tried again.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.
 

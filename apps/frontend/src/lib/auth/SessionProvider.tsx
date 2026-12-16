@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { queryClient } from '../api/queryClient.ts';
 import { SessionContext, type Session } from './session.ts';
 import { renewSession, signInWithGoogle, signOut, useAuth } from './useAuth.ts';
 
@@ -6,6 +7,12 @@ import { renewSession, signInWithGoogle, signOut, useAuth } from './useAuth.ts';
 export function SessionProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const token = auth.status === 'signed-in' ? auth.session.access_token : null;
+  const signedOut = auth.status === 'signed-out';
+
+  // Nothing loaded for a user stays in memory after they sign out.
+  useEffect(() => {
+    if (signedOut) queryClient.removeQueries();
+  }, [signedOut]);
   const value = useMemo<Session>(
     () => ({ auth, token, signIn: signInWithGoogle, signOut, renewSession }),
     [auth, token],

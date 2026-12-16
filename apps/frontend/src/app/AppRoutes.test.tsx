@@ -1,6 +1,8 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { createQueryClient } from '../lib/api/queryClient.ts';
 import { SessionContext, type Session } from '../lib/auth/session.ts';
 import type { AuthState } from '../lib/auth/useAuth.ts';
 import { AppRoutes } from './AppRoutes.tsx';
@@ -17,9 +19,11 @@ function render(path: string, auth: AuthState) {
   };
   return renderToString(
     <MemoryRouter initialEntries={[path]}>
-      <SessionContext value={session}>
-        <AppRoutes />
-      </SessionContext>
+      <QueryClientProvider client={createQueryClient()}>
+        <SessionContext value={session}>
+          <AppRoutes />
+        </SessionContext>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }
