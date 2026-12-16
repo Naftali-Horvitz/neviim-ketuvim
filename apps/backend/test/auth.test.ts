@@ -2,10 +2,10 @@
  * Access-token verification and running queries as the user (withUser → RLS).
  */
 import type { PGlite } from '@electric-sql/pglite';
-import { SignJWT } from 'jose';
+import { errors, SignJWT, type JWTVerifyGetKey } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withUser } from '../src/auth/withUser.ts';
-import type { AuthUser } from '../src/auth/verifyToken.ts';
+import { createTokenVerifier, type AuthUser } from '../src/auth/verifyToken.ts';
 import type { Db } from '../src/types/db.ts';
 import { HttpError } from '../src/types/errors.ts';
 import { createTestAuth, TEST_ISSUER, type TestAuth } from './helpers/auth.ts';
@@ -75,6 +75,33 @@ describe('verifyToken', () => {
   it('rejects garbage', async () => {
     await rejectsWith401('not.a.token');
     await rejectsWith401('');
+  });
+
+  it('answers 503, not 401, when the public keys cannot be fetched', async () => {
+    const token = await auth.sign(USER_A);
+    const failures: [string, unknown][] = [
+      ['timeout', new errors.JWKSTimeout()],
+      ['refused connection', new TypeError('fetch failed')],
+      [
+        'error answer',
+        new errors.JOSEError('Expected 200 OK from the JSON Web Key Set HTTP response'),
+      ],
+      ['broken key set', new errors.JWKSInvalid()],
+    ];
+    for (const [name, failure] of failures) {
+      const keys: JWTVerifyGetKey = () => Promise.reject(failure);
+      const err = await createTokenVerifier(TEST_ISSUER, keys)(token).catch((e: unknown) => e);
+      expect(err, name).toMatchObject({ status: 503 });
+    }
+  });
+
+  it('still answers 401 for a token whose key id is unknown', async () => {
+    const keys: JWTVerifyGetKey = () => Promise.reject(new errors.JWKSNoMatchingKey());
+    const err = await createTokenVerifier(
+      TEST_ISSUER,
+      keys,
+    )(await auth.sign(USER_A)).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 401 });
   });
 });
 

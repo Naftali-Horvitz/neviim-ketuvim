@@ -14,6 +14,20 @@ export type TokenVerifier = (token: string) => Promise<AuthUser>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INVALID = 'Invalid or expired token';
 
+/** Errors that mean the token itself is not acceptable (as opposed to the keys being unavailable). */
+const TOKEN_ERRORS = [
+  errors.JWTExpired,
+  errors.JWTClaimValidationFailed,
+  errors.JWTInvalid,
+  errors.JWSInvalid,
+  errors.JWSSignatureVerificationFailed,
+  errors.JOSEAlgNotAllowed,
+  errors.JOSENotSupported,
+  errors.JWKSNoMatchingKey,
+  errors.JWKSMultipleMatchingKeys,
+];
+const isTokenError = (err: unknown) => TOKEN_ERRORS.some((type) => err instanceof type);
+
 /**
  * Verifies a Supabase Auth access token: signature (asymmetric keys only), issuer,
  * audience `authenticated`, expiry, and a signed-in (non-anonymous) user id.
@@ -29,10 +43,10 @@ export function createTokenVerifier(issuer: string, keys: JWTVerifyGetKey): Toke
         requiredClaims: ['sub', 'exp'],
       }));
     } catch (err) {
-      // The key set could not be fetched: our problem, not the client's.
-      if (err instanceof errors.JWKSTimeout)
-        throw serviceUnavailable('Authentication is unavailable');
-      throw unauthorized(INVALID);
+      if (isTokenError(err)) throw unauthorized(INVALID);
+      // Anything else means the public keys could not be fetched or read (timeout, refused
+      // connection, an error answer, a broken key set): our problem, not the client's token.
+      throw serviceUnavailable('Authentication is unavailable');
     }
     if (
       typeof payload.sub !== 'string' ||
