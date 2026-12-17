@@ -9,6 +9,9 @@ import { usePreferences } from '../../lib/preferences/preferences.ts';
 type DayRowProps = {
   day: ScheduleDay;
   isToday: boolean;
+  /** A mark of this day is shown already, not saved yet. */
+  saving: boolean;
+  /** Nothing can be marked (everything up to a day is being marked). */
   busy: boolean;
   onDay: (completed: boolean) => void;
   onUnit: (unitId: number, completed: boolean) => void;
@@ -24,7 +27,7 @@ function statusText({ status, units, completedCount }: ScheduleDay): string {
 }
 
 /** A day of the board: marked as a whole, or opened to mark single chapters. */
-export function DayRow({ day, isToday, busy, onDay, onUnit, onThrough }: DayRowProps) {
+export function DayRow({ day, isToday, saving, busy, onDay, onUnit, onThrough }: DayRowProps) {
   const [open, setOpen] = useState(false);
   const { gregorian } = usePreferences().preferences;
   const date = hebrewDate(day.date);
@@ -57,6 +60,7 @@ export function DayRow({ day, isToday, busy, onDay, onUnit, onThrough }: DayRowP
               label={`${title}, ${formatHebrewDate(day.date)}`}
               tone={day.status === 'missed' ? 'late' : isToday ? 'now' : 'default'}
               disabled={busy}
+              saving={saving}
               onChange={onDay}
             />
           </>

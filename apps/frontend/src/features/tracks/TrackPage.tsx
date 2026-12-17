@@ -10,8 +10,10 @@ import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api, ApiError } from '../../lib/api/client.ts';
 import { useAction } from '../../lib/api/useAction.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
+import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
+import { dayKey, isMarking, markedDay, unitKey } from '../../lib/marks.ts';
 import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
@@ -130,15 +132,18 @@ function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchU
 }
 
 /** The daily board: the days around today (more on request), or only the days to catch up. */
-function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => void }) {
+function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => Promise<boolean> }) {
   const token = useToken();
-  const mark = useAction();
+  /** Marking everything up to a day: waits for the server, nothing else can be marked meanwhile. */
+  const markAll = useAction();
+  const { marks, failed, mark } = useMarks(reload);
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'behind' ? 'behind' : 'all';
   const setView = (next: 'behind' | 'all') =>
     setParams(next === 'behind' ? { view: 'behind' } : {}, { replace: true });
 
-  const { days, today } = schedule;
+  const { trackId, today } = schedule;
+  const days = schedule.days.map((d) => markedDay(d, trackId, today, marks));
   const [range, setRange] = useState(() => {
     const next = days.findIndex((d) => d.date >= today);
     const anchor = next === -1 ? days.length - 1 : next;
@@ -152,10 +157,6 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
   const missed = days.filter((d) => d.status === 'missed');
   const firstOpen = days.find((d) => d.units.length > 0 && d.status !== 'done');
   const shown = view === 'behind' ? missed : days.slice(range.from, range.to);
-
-  const change = async (action: () => Promise<unknown>) => {
-    if (await mark.run(action)) reload();
-  };
 
   return (
     <>
@@ -172,7 +173,7 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
           { value: 'behind', label: `להשלמה (${missed.length})` },
         ]}
       />
-      {mark.failed && <SaveError />}
+      {(failed || markAll.failed) && <SaveError />}
       {view === 'behind' && missed.length > 1 && (
         <p className="hint">
           כבר למדתם חלק מהימים? לחצו על היום האחרון שלמדתם ובחרו ״למדתי עד כאן״.
@@ -194,13 +195,18 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
               key={day.date}
               day={day}
               isToday={day.date === today}
-              busy={mark.busy}
+              saving={isMarking(day, trackId, marks)}
+              busy={markAll.busy}
               onDay={(done) =>
-                void change(() => api.setDay(token, schedule.trackId, day.date, done))
+                mark(dayKey(trackId, day.date), done, () =>
+                  api.setDay(token, trackId, day.date, done),
+                )
               }
               onThrough={firstOpen && firstOpen.date < day.date ? () => setThrough(day) : undefined}
               onUnit={(unitId, done) =>
-                void change(() => api.setUnit(token, schedule.trackId, unitId, done))
+                mark(unitKey(trackId, unitId), done, () =>
+                  api.setUnit(token, trackId, unitId, done),
+                )
               }
             />
           ))}
@@ -228,7 +234,9 @@ function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => vo
             onCancel={() => setThrough(null)}
             onConfirm={() => {
               setThrough(null);
-              void change(() => api.markThrough(token, schedule.trackId, through.date));
+              void markAll
+                .run(() => api.markThrough(token, trackId, through.date))
+                .then((ok) => ok && reload());
             }}
           />
         )}

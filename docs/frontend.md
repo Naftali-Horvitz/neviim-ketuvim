@@ -12,7 +12,7 @@ src/
 │                   Loading/Error/Empty states, BooksArt, GoogleLogo, components.css
 ├── features/       Screens, one folder per area: landing, home, today, catalog, books, tracks, stats,
 │                   profile, settings, common
-├── lib/api/        REST client (client.ts), useApiData (loading) and useAction (changes)
+├── lib/api/        REST client (client.ts), useApiData (loading), useAction and useMarks (changes)
 ├── lib/auth/       Sign-in (supabase-js), SessionProvider + useSession/useToken
 ├── lib/preferences/ Theme and Gregorian date (kept in localStorage, per device)
 ├── lib/dates.ts    Hebrew / Gregorian dates, month and year ranges, "today" in Israel (Intl)
@@ -83,11 +83,21 @@ days for the preview, like the server's `scheduleEngine`.
   fails (`status` stays `ready`; `error` is set). A 401 renews the session and loads once more (see
   [auth.md](auth.md#session-in-the-app-frontend)). Screens render `LoadingState`, `ErrorState`
   (with retry) or `EmptyState` from `components/States.tsx` so every screen behaves the same.
-  `ErrorState` mentions the internet connection only for `NETWORK_ERROR`.
+  `ErrorState` mentions the internet connection only for `NETWORK_ERROR`. `reload()` resolves to
+  true when fresh data was loaded.
 - `useAction()` runs a change: `busy` disables the controls, `failed` shows an error, and
   `conflict` tells that the server refused (409), for screens that explain why. After a
   successful change the screen reloads its data, so progress always comes from the server, and
   everything else in memory is marked out of date, so other screens load again when shown.
+- `useMarks(reload)` is for marking learned / not learned (Today, a track's board): the ✓ shows at
+  once, before the server answers. The marks chosen (`marks`, by key: a day or a unit of a track,
+  `lib/marks.ts`) are applied to the loaded data (`markedDay`), so counts, "next up" and "to catch
+  up" follow at once too. Changes are sent one at a time in the order clicked: quick clicks are
+  never lost, an undo is sent after its mark, and a change still waiting is replaced by a newer one
+  for the same row. Only the row waiting for the server is `aria-busy`; nothing is locked. When
+  nothing is left to send, the screen reloads and the marks are dropped. A failed mark returns to
+  what the server has, with `SaveError`; if the reload fails (offline), saved marks stay shown.
+  "Learned up to here" still uses `useAction` and locks the board while it runs.
 
 ## Data access
 
@@ -140,6 +150,8 @@ also proxies `/api` to the backend.
   `features/tracks/selection.test.ts`, `features/tracks/studyDays.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `lib/api/queryClient.test.ts` — which failed loads are tried again.
+- `lib/api/useMarks.test.ts`, `lib/marks.test.ts` — marks sent in order (quick clicks, undo,
+  failures, a click while reloading) and how a marked day is shown.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.
 

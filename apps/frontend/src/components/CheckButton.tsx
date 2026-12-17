@@ -6,17 +6,27 @@ type CheckButtonProps = {
   label: string;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Shown already, not saved yet. */
+  saving?: boolean;
   tone?: 'default' | 'late' | 'now';
 };
 
 /** A round button that marks something as learned. */
-export function CheckButton({ checked, label, onChange, disabled, tone }: CheckButtonProps) {
+export function CheckButton({
+  checked,
+  label,
+  onChange,
+  disabled,
+  saving,
+  tone,
+}: CheckButtonProps) {
   return (
     <button
       type="button"
       className={`check check--${tone ?? 'default'}`}
       role="checkbox"
       aria-checked={checked}
+      aria-busy={saving || undefined}
       aria-label={`נלמד: ${label}`}
       disabled={disabled}
       onClick={() => onChange(!checked)}

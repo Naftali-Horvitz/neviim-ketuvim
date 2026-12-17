@@ -9,11 +9,12 @@ import { ProgressBar } from '../../components/Progress.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
-import { useAction } from '../../lib/api/useAction.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
+import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { addDays, hebrewDate } from '../../lib/dates.ts';
 import { countDays, countUnits, portionTitle } from '../../lib/learning.ts';
+import { dayKey, isMarking, markedDay } from '../../lib/marks.ts';
 import { useFormatDate } from '../../lib/preferences/preferences.ts';
 import { NoTracks } from '../common/NoTracks.tsx';
 import { SaveError } from '../tracks/TrackForm.tsx';
@@ -40,23 +41,29 @@ export function TodayPage() {
   );
 }
 
-function Work({ today, reload }: { today: Today; reload: () => void }) {
+function Work({ today: loaded, reload }: { today: Today; reload: () => Promise<boolean> }) {
   const token = useToken();
   const formatDate = useFormatDate();
-  const mark = useAction();
+  const { marks, failed, mark } = useMarks(reload);
   /** What was just completed and how many tracks are left, for the "well done" sheet. */
   const [finished, setFinished] = useState<{ portion: string; left: number } | null>(null);
+  // Shown with the marks not saved yet.
+  const today: Today = {
+    ...loaded,
+    tracks: loaded.tracks.map((t) =>
+      t.day ? { ...t, day: markedDay(t.day, t.id, loaded.date, marks) } : t,
+    ),
+  };
   const { due, remaining } = dueToday(today);
   const done = due.length - remaining.length;
   const next = remaining[0];
 
-  const setDone = async (track: DueTrack, completed: boolean) => {
-    const ok = await mark.run(() => api.setDay(token, track.id, track.day.date, completed));
-    if (!ok) return;
+  const setDone = (track: DueTrack, completed: boolean) => {
+    const { date } = track.day;
+    mark(dayKey(track.id, date), completed, () => api.setDay(token, track.id, date, completed));
     if (completed) {
       setFinished({ portion: portionTitle(track.day.units), left: remaining.length - 1 });
     }
-    reload();
   };
 
   return (
@@ -78,7 +85,7 @@ function Work({ today, reload }: { today: Today; reload: () => void }) {
         )}
       </section>
 
-      {mark.failed && <SaveError />}
+      {failed && <SaveError />}
 
       {next && (
         <section className="card next-up">
@@ -88,8 +95,7 @@ function Work({ today, reload }: { today: Today; reload: () => void }) {
           <button
             type="button"
             className="button button--primary button--block"
-            disabled={mark.busy}
-            onClick={() => void setDone(next, true)}
+            onClick={() => setDone(next, true)}
           >
             <Icon name="check" size={20} strokeWidth={2.8} />
             סימון כהושלם
@@ -106,8 +112,8 @@ function Work({ today, reload }: { today: Today; reload: () => void }) {
                 key={track.id}
                 track={track}
                 isNext={track === next}
-                busy={mark.busy}
-                onChange={(value) => void setDone(track, value)}
+                saving={isMarking(track.day, track.id, marks)}
+                onChange={(value) => setDone(track, value)}
               />
             ))}
           </ul>
@@ -159,11 +165,12 @@ function Work({ today, reload }: { today: Today; reload: () => void }) {
 type TaskProps = {
   track: DueTrack;
   isNext: boolean;
-  busy: boolean;
+  /** The mark is not saved yet. */
+  saving: boolean;
   onChange: (done: boolean) => void;
 };
 
-function Task({ track, isNext, busy, onChange }: TaskProps) {
+function Task({ track, isNext, saving, onChange }: TaskProps) {
   const portion = portionTitle(track.day.units);
   const done = track.day.status === 'done';
   return (
@@ -172,7 +179,7 @@ function Task({ track, isNext, busy, onChange }: TaskProps) {
         checked={done}
         label={`${track.title}, ${portion}`}
         tone="now"
-        disabled={busy}
+        saving={saving}
         onChange={onChange}
       />
       <Link to={`/tracks/${track.id}`} className="task__text">

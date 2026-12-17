@@ -8,8 +8,11 @@ export type ApiData<T> = {
   /** The loaded data; kept while it is refreshed, and also when a refresh fails. */
   data: T | undefined;
   error: Error | undefined;
-  /** Loads again (e.g. after a change or from an error state's "try again"). */
-  reload: () => void;
+  /**
+   * Loads again (e.g. after a change or from an error state's "try again"). Resolves to true when
+   * fresh data was loaded.
+   */
+  reload: () => Promise<boolean>;
 };
 
 const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
@@ -60,7 +63,7 @@ export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiDa
     };
   }, [error, refetch, renewSession, signOut]);
 
-  const reload = useCallback(() => void refetch(), [refetch]);
+  const reload = useCallback(() => refetch().then((r) => !r.isError), [refetch]);
   const waiting = isUnauthorized(error) && renewFailed !== error;
   return {
     status: data !== undefined ? 'ready' : error && !waiting ? 'error' : 'loading',
