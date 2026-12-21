@@ -47,13 +47,17 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 24.24.0
+      # The browser calls the backend directly (CORS_ORIGINS above), not through the rewrite below:
+      # the rewrite added about 0.3 s to every request. Not a secret.
+      - key: VITE_API_BASE_URL
+        value: https://maakav-limudi-api.onrender.com
       - key: VITE_SUPABASE_URL
         sync: false
       # The publishable key (sb_publishable_…) only: it is part of the public page.
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
     routes:
-      # The browser sees one address; /api is served by the backend. Must come first.
+      # Kept for pages opened before VITE_API_BASE_URL and for checks by hand. Must come first.
       - type: rewrite
         source: /api/*
         destination: https://maakav-limudi-api.onrender.com/api/*
@@ -78,7 +82,7 @@ services:
         name: Content-Security-Policy
         value: >-
           default-src 'self';
-          connect-src 'self' https://*.supabase.co;
+          connect-src 'self' https://maakav-limudi-api.onrender.com https://*.supabase.co;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src https://fonts.gstatic.com;
           img-src 'self' data:;

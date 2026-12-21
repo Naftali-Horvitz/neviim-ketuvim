@@ -94,6 +94,21 @@ describe('CORS', () => {
       'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     );
     expect(res.headers.get('access-control-allow-headers')).toBe('Authorization, Content-Type');
+    expect(res.headers.get('access-control-max-age')).toBe('7200');
+  });
+
+  it('answers preflight for endpoints that need sign-in, without a token', async () => {
+    server = await startTestServer({ db: workingDb, corsOrigins: [origin] });
+    const res = await server.request('/api/today', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization',
+      },
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get('access-control-allow-origin')).toBe(origin);
   });
 
   it('sends no CORS headers to other origins', async () => {

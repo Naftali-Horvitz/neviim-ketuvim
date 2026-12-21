@@ -13,10 +13,13 @@ signing in on a real phone is still to be checked.
 | `maakav-limudi`     | Static site: `apps/frontend/dist`                     | `https://maakav-limudi.onrender.com`     |
 | `maakav-limudi-api` | Node backend in Frankfurt, health check `/api/health` | `https://maakav-limudi-api.onrender.com` |
 
-- **One address for the browser:** the site forwards `/api/*` to the backend; every other unknown path gets
-  `index.html`. The order of the rules matters.
-- **Security headers**, with a Content-Security-Policy that allows only this site, Supabase (sign-in) and
-  Google Fonts. A new outside source in the frontend must be added there.
+- **The browser calls the backend directly**, at the address in `VITE_API_BASE_URL`, allowed by the backend's
+  `CORS_ORIGINS` and the site's Content-Security-Policy (`connect-src`). Forwarding through the site (a Render
+  rewrite) added about 0.3 s to every request ([performance-audit.md](performance-audit.md), P04). The site
+  still forwards `/api/*` to the backend, for pages opened before the change and for checks by hand; every
+  other unknown path gets `index.html`. The order of the rules matters.
+- **Security headers**, with a Content-Security-Policy that allows only this site, the backend, Supabase
+  (sign-in) and Google Fonts. A new outside source in the frontend must be added there.
 - **A push to `main` deploys.** Only the service whose files changed is rebuilt.
 - **The database is never changed by a deployment.** When a version has new migrations, run
   `npm run db:setup` before pushing it.
@@ -40,8 +43,8 @@ signing in on a real phone is still to be checked.
    | `maakav-limudi`     | `VITE_SUPABASE_URL`             | The same URL                                                       |
    | `maakav-limudi`     | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` only, never a secret key                        |
 
-4. Check the two addresses. If a name was taken, Render adds a suffix: update the rewrite destination and
-   `CORS_ORIGINS` in `render.yaml`.
+4. Check the two addresses. If a name was taken, Render adds a suffix: update the rewrite destination,
+   `VITE_API_BASE_URL`, the `connect-src` of the Content-Security-Policy and `CORS_ORIGINS` in `render.yaml`.
 5. Supabase → Authentication → URL Configuration: set the site address as the Site URL, and have both it and
    `http://localhost:5173` under Redirect URLs.
 6. Google Cloud → OAuth consent screen: while its status is "Testing", only the listed test users can sign in.
@@ -91,8 +94,9 @@ have to be adapted, and commercial use of its free plan was not confirmed).
 3. Move Supabase to Pro before other people rely on the app, because of the backups. Until then, a manual
    backup.
 
-The frontend forwards `/api` to the backend with a Render rewrite rule, so the browser sees one address. If
-that does not work as expected, `VITE_API_BASE_URL` and `CORS_ORIGINS` already support two addresses.
+At first the site forwarded `/api` to the backend with a Render rewrite rule, so the browser saw one address.
+It cost about 0.3 s per request, so since December 2026 the browser calls the backend directly
+(`VITE_API_BASE_URL`, `CORS_ORIGINS`). To go back, empty `VITE_API_BASE_URL` and rebuild the site.
 
 ## Sources
 

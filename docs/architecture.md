@@ -34,16 +34,16 @@ npm workspaces link the packages; there is one root `package-lock.json`.
 
 ## Key decisions
 
-| Decision                                                              | Why                                                                                        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Separate frontend and backend apps                                    | Clear security boundary: credentials and SQL live only on the server.                      |
-| Backend uses `pg` (direct PostgreSQL), not `supabase-js`              | The same SQL runs in production and in tests against an in-memory PostgreSQL (PGlite).     |
-| Repositories depend on a tiny `Db` interface                          | Production passes a `pg` pool, tests pass PGlite — no mocks of SQL.                        |
-| Shared package is type-only                                           | No build step; nothing from it runs at runtime.                                            |
-| Backend runs TypeScript directly in development (Node type stripping) | No `tsx`/`ts-node`; production still compiles to `dist/`.                                  |
-| Vite proxies `/api` in development, nginx in Docker                   | The browser sees one origin; CORS is only needed for split-domain deployments.             |
-| Stable `catalog_key` for shared content units                         | Keys (`tanakh.joshua.1`) are the same in every environment; ids may differ between them.   |
-| Minimal dependencies                                                  | Custom CORS/logging/validation are a few lines each; fewer packages to maintain and audit. |
+| Decision                                                              | Why                                                                                                              |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Separate frontend and backend apps                                    | Clear security boundary: credentials and SQL live only on the server.                                            |
+| Backend uses `pg` (direct PostgreSQL), not `supabase-js`              | The same SQL runs in production and in tests against an in-memory PostgreSQL (PGlite).                           |
+| Repositories depend on a tiny `Db` interface                          | Production passes a `pg` pool, tests pass PGlite — no mocks of SQL.                                              |
+| Shared package is type-only                                           | No build step; nothing from it runs at runtime.                                                                  |
+| Backend runs TypeScript directly in development (Node type stripping) | No `tsx`/`ts-node`; production still compiles to `dist/`.                                                        |
+| Vite proxies `/api` in development, nginx in Docker                   | The browser sees one origin there. On Render it calls the backend directly (CORS, see [hosting.md](hosting.md)). |
+| Stable `catalog_key` for shared content units                         | Keys (`tanakh.joshua.1`) are the same in every environment; ids may differ between them.                         |
+| Minimal dependencies                                                  | Custom CORS/logging/validation are a few lines each; fewer packages to maintain and audit.                       |
 
 ## Request flow (example: `GET /api/catalog/units/615`)
 

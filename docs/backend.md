@@ -89,6 +89,9 @@ SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mappin
 
 - Only the backend holds database credentials.
 - CORS allowlist (`CORS_ORIGINS`); GET/POST/PUT/PATCH/DELETE/OPTIONS; headers `Authorization`, `Content-Type`.
+  Preflight is answered before sign-in is checked and kept by browsers for two hours (`Max-Age: 7200`).
+  CORS only tells browsers which sites may read the answers: every request is still signed in and
+  validated as usual.
 - `x-powered-by` disabled, `X-Content-Type-Options: nosniff`.
 - Route params validated as positive integers ≤ 2147483647 before reaching SQL; all SQL is parameterized.
 - Authentication: Supabase access tokens verified against the project's public keys; user data
