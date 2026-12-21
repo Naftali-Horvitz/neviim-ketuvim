@@ -78,6 +78,15 @@ days for the preview, like the server's `scheduleEngine`.
   returns to the app (e.g. on a new day). Data is kept for 30 minutes after its last screen
   closes. Loads are tried again (at most twice) only when the API cannot be reached or fails on
   its side. Keys include the user id, and the memory is emptied on sign-out.
+- **The memory is also kept on the device** (`lib/api/savedCache.ts`, `localStorage` key
+  `maakav:cache`), so the app opens with the last visit's data at once and refreshes it in the
+  background. It is restored in `main.tsx` before the first render and written a second after a
+  change (at once when the app is hidden). Only the signed-in user's data is kept: it is removed
+  on sign-out, and data of another account is dropped when one signs in. Data that depends on the
+  day (`today`, `tomorrow:`, `track:`, `stats:`, `calendar:`) is restored only on the day it was
+  loaded, so yesterday's portion is never shown to be marked. Search results are not kept, and
+  nothing older than a week is restored. If the device's storage is full, the app works from
+  memory only. A change in the shape of saved data must raise `VERSION` there.
 - `useApiData(key, load)` returns `{ status: 'loading' | 'error' | 'ready', data, error, reload }`
   on top of TanStack Query. Data stays on screen while it is refreshed and also when a refresh
   fails (`status` stays `ready`; `error` is set). A 401 renews the session and loads once more (see
@@ -150,6 +159,7 @@ also proxies `/api` to the backend.
   `features/tracks/selection.test.ts`, `features/tracks/studyDays.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `lib/api/queryClient.test.ts` — which failed loads are tried again.
+- `lib/api/savedCache.test.ts` — what is kept on the device and restored (day, age, sign-out).
 - `lib/api/useMarks.test.ts`, `lib/marks.test.ts` — marks sent in order (quick clicks, undo,
   failures, a click while reloading) and how a marked day is shown.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
