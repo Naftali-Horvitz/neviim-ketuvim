@@ -126,6 +126,9 @@ days for the preview, like the server's `scheduleEngine`.
   frontend. The only exception is `src/lib/auth/`, which uses `@supabase/supabase-js` for sign-in
   only ([auth.md](auth.md)).
 - The catalog is never hardcoded in the frontend.
+- Requests a screen needs are sent together, not one after another, when they do not depend on each
+  other: the track screen loads the track and its board at once (a track without a schedule answers
+  `400` to the board, read as "no board").
 
 ## Configuration
 

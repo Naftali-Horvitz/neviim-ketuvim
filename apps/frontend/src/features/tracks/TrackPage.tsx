@@ -38,9 +38,15 @@ export function TrackPage() {
   const token = useToken();
   const id = useParams().trackId!;
   const data = useApiData(`track:${id}`, async () => {
-    const track = await api.getTrack(token, id);
-    const schedule = track.schedule.kind === 'none' ? null : await api.getSchedule(token, id);
-    return { track, schedule };
+    // Both at once, not one after the other: a track without a schedule answers 400 to the board.
+    const [track, schedule] = await Promise.all([
+      api.getTrack(token, id),
+      api.getSchedule(token, id).catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 400) return null;
+        throw err;
+      }),
+    ]);
+    return { track, schedule: track.schedule.kind === 'none' ? null : schedule };
   });
   const [menuOpen, setMenuOpen] = useState(false);
 
