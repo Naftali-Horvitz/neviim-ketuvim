@@ -6,6 +6,7 @@ import type { createProfileController } from '../controllers/profileController.t
 import type { createScheduleController } from '../controllers/scheduleController.ts';
 import type { createStatsController } from '../controllers/statsController.ts';
 import type { createTrackController } from '../controllers/trackController.ts';
+import { sharedCache } from '../middleware/sharedCache.ts';
 
 type Controllers = {
   catalog: ReturnType<typeof createCatalogController>;
@@ -28,12 +29,13 @@ export function createApiRouter(
   // A track may list up to 1000 unit ids.
   const largeJson = express.json({ limit: '64kb' });
   router.get('/health', health.getHealth);
-  router.get('/catalog/collections', catalog.listCollections);
-  router.get('/catalog/units/:unitId', catalog.getUnit);
-  router.get('/catalog/units/:unitId/children', catalog.listChildren);
-  router.get('/catalog/stats', catalog.getStats);
-  router.get('/catalog/templates', track.listTemplates);
-  router.get('/catalog/search', catalog.search);
+  // Shared content: the same for everyone, kept by browsers (sharedCache.ts).
+  router.get('/catalog/collections', sharedCache, catalog.listCollections);
+  router.get('/catalog/units/:unitId', sharedCache, catalog.getUnit);
+  router.get('/catalog/units/:unitId/children', sharedCache, catalog.listChildren);
+  router.get('/catalog/stats', sharedCache, catalog.getStats);
+  router.get('/catalog/templates', sharedCache, track.listTemplates);
+  router.get('/catalog/search', sharedCache, catalog.search);
   // Signed-in user
   router.get('/me', auth, profile.getMe);
   router.patch('/me', auth, json, profile.updateMe);

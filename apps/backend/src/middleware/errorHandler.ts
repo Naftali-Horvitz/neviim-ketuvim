@@ -40,6 +40,8 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
         error: err instanceof Error ? (err.stack ?? err.message) : String(err),
       });
     }
+    // An error may be passing (e.g. the database): never keep it in a cache.
+    res.set('Cache-Control', 'no-store');
     res.status(status).json(body);
   };
 }

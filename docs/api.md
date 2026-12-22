@@ -11,6 +11,12 @@ Endpoints marked **auth** need `Authorization: Bearer <Supabase access token>` (
 [auth.md](auth.md)); without a valid token they return `401 UNAUTHORIZED`. Their responses are
 sent with `Cache-Control: private, no-store`.
 
+Shared content, the same for everyone (`/api/catalog/collections`, `units/:unitId`,
+`units/:unitId/children`, `stats`, `templates`, `search`), is sent with
+`Cache-Control: public, max-age=3600, stale-while-revalidate=86400`: browsers keep it for an hour
+and then show it at once while they check for a newer one, so a change in the catalog
+(`npm run db:setup`) reaches the screens within about an hour. Errors are always `no-store`.
+
 Types: `packages/shared/src` (`ContentUnit`, `ContentUnitWithAncestors`, `CollectionStats`,
 `Profile`, `ProfileUpdate`, `CustomBook`, `CustomBookCreate`, `CustomBookUpdate`,
 `CatalogStats`, `HealthStatus`, …).

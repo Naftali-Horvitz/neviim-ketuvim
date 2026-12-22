@@ -93,6 +93,8 @@ SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mappin
   CORS only tells browsers which sites may read the answers: every request is still signed in and
   validated as usual.
 - `x-powered-by` disabled, `X-Content-Type-Options: nosniff`.
+- Caching: signed-in responses `private, no-store` (`requireAuth`); shared content kept by browsers
+  for an hour (`middleware/sharedCache.ts`, see [api.md](api.md)); errors `no-store` (`errorHandler`).
 - Route params validated as positive integers ≤ 2147483647 before reaching SQL; all SQL is parameterized.
 - Authentication: Supabase access tokens verified against the project's public keys; user data
   accessed only through `withUser` (RLS). JSON bodies limited to 10 KB and parsed after

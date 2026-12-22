@@ -217,3 +217,34 @@ describe('GET /api/catalog/stats', () => {
     });
   });
 });
+
+describe('Caching of shared content', () => {
+  it('lets browsers keep the catalog and the templates, which are the same for everyone', async () => {
+    const joshua = await idOf('tanakh.joshua');
+    for (const path of [
+      '/api/catalog/collections',
+      `/api/catalog/units/${joshua}`,
+      `/api/catalog/units/${joshua}/children`,
+      '/api/catalog/stats',
+      '/api/catalog/templates',
+      '/api/catalog/search?q=%D7%99%D7%94%D7%95%D7%A9%D7%A2',
+    ]) {
+      const res = await server.get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe(
+        'public, max-age=3600, stale-while-revalidate=86400',
+      );
+    }
+  });
+
+  it('never keeps errors, or anything that needs sign-in', async () => {
+    for (const path of ['/api/catalog/units/999999', '/api/catalog/units/abc']) {
+      const res = await server.get(path);
+      expect(res.status, path).toBeGreaterThanOrEqual(400);
+      expect(res.headers.get('cache-control'), path).toBe('no-store');
+    }
+    const progress = await server.get(`/api/catalog/units/${await idOf('tanakh.joshua')}/progress`);
+    expect(progress.status).toBe(401);
+    expect(progress.headers.get('cache-control')).toBe('no-store');
+  });
+});
