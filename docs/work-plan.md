@@ -10,7 +10,7 @@ visit).
 | #   | Task                                                | Status  |
 | --- | --------------------------------------------------- | ------- |
 | U1  | Tabs open at once (Today, Catalog, Stats)           | done    |
-| U2  | Marking and unmarking feel instant, totals included | planned |
+| U2  | Marking and unmarking feel instant, totals included | done    |
 | U3  | Mark or unmark several days together                | planned |
 | U4  | Deleting a track is easy to find                    | planned |
 
@@ -40,6 +40,12 @@ What was seen: marking feels slow and unmarking takes about two seconds.
   server's answer as the final word.
 - Check on a phone-like setup (slow CPU, network latency) that nothing else waits: rendering, the
   saved memory on the device, the preflight request before the first change of a day.
+
+Done. Measured with a phone-like setup (4× slower CPU, network latency): on a track's board the ✓
+changed at once but the tiles (percent, days behind) waited for the server, 350–380 ms locally and
+seconds on the free server; that was the "two seconds" seen. Now the tiles follow the marks at once
+(`withMarkedTotals`), 27–55 ms after the click for marking and unmarking. Today was already at once.
+Nothing else waited: rendering, the saved memory and the preflight do not delay the screen.
 
 ## U3. Mark or unmark several days together
 

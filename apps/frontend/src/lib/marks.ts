@@ -92,3 +92,24 @@ export function applyToToday(today: Today, change: ProgressChange): Today {
     ),
   };
 }
+
+/**
+ * The board's totals with the marks not saved yet: `days` are the board's days with the marks
+ * applied (`markedDay`, in the same order). The changes are added to the server's totals, so they
+ * stay its numbers once the answer arrives.
+ */
+export function withMarkedTotals(schedule: TrackSchedule, days: ScheduleDay[]): TrackSchedule {
+  let completed = 0;
+  let missed = 0;
+  days.forEach((day, i) => {
+    const loaded = schedule.days[i]!;
+    completed += day.completedCount - loaded.completedCount;
+    missed += Number(day.status === 'missed') - Number(loaded.status === 'missed');
+  });
+  return {
+    ...schedule,
+    days,
+    completedCount: schedule.completedCount + completed,
+    daysBehind: schedule.daysBehind + missed,
+  };
+}

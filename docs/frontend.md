@@ -106,7 +106,8 @@ days for the preview, like the server's `scheduleEngine`.
 - `useMarks(reload)` is for marking learned / not learned (Today, a track's board): the ✓ shows at
   once, before the server answers. The marks chosen (`marks`, by key: a day or a unit of a track,
   `lib/marks.ts`) are applied to the loaded data (`markedDay`), so counts, "next up" and "to catch
-  up" follow at once too. Changes are sent one at a time in the order clicked: quick clicks are
+  up" follow at once too, and so do the board's tiles (percent, days behind: `withMarkedTotals`
+  adds the marks' changes to the server's totals). Changes are sent one at a time in the order clicked: quick clicks are
   never lost, an undo is sent after its mark, and a change still waiting is replaced by a newer one
   for the same row. Only the row waiting for the server is `aria-busy`; nothing is locked. Each
   answer (`ProgressChange`: the day and the track's totals) is put into the screen's data with

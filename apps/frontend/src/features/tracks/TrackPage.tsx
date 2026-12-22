@@ -20,6 +20,7 @@ import {
   isProgressChange,
   markedDay,
   unitKey,
+  withMarkedTotals,
 } from '../../lib/marks.ts';
 import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
@@ -157,7 +158,7 @@ type BoardProps = {
   apply: (change: ProgressChange) => Promise<void>;
 };
 
-function Board({ schedule, reload, apply }: BoardProps) {
+function Board({ schedule: loaded, reload, apply }: BoardProps) {
   const token = useToken();
   /** Marking everything up to a day: waits for the server, nothing else can be marked meanwhile. */
   const markAll = useAction();
@@ -167,8 +168,13 @@ function Board({ schedule, reload, apply }: BoardProps) {
   const setView = (next: 'behind' | 'all') =>
     setParams(next === 'behind' ? { view: 'behind' } : {}, { replace: true });
 
-  const { trackId, today } = schedule;
-  const days = schedule.days.map((d) => markedDay(d, trackId, today, marks));
+  const { trackId, today } = loaded;
+  // Shown with the marks not saved yet: the days, and the totals in the tiles.
+  const schedule = withMarkedTotals(
+    loaded,
+    loaded.days.map((d) => markedDay(d, trackId, today, marks)),
+  );
+  const { days } = schedule;
   const [range, setRange] = useState(() => {
     const next = days.findIndex((d) => d.date >= today);
     const anchor = next === -1 ? days.length - 1 : next;

@@ -4,10 +4,11 @@ import {
   applyToSchedule,
   applyToToday,
   dayKey,
-  isProgressChange,
   isMarking,
+  isProgressChange,
   markedDay,
   unitKey,
+  withMarkedTotals,
 } from './marks.ts';
 
 const unit = (id: number, completed = false): LeafUnit => ({
@@ -123,5 +124,43 @@ describe('isProgressChange', () => {
     );
     expect(isProgressChange({ date: '2026-12-15', status: 'done' })).toBe(false); // a day
     expect(isProgressChange(undefined)).toBe(false); // 204
+  });
+});
+
+describe('withMarkedTotals', () => {
+  const missed = day('2026-12-15', [unit(1), unit(2)], 'missed');
+  const upcoming = day('2026-12-20', [unit(3)], 'upcoming');
+  const schedule = {
+    trackId: 't',
+    today: TODAY,
+    startDate: '2026-12-01',
+    endDate: '2027-01-01',
+    dayCount: 2,
+    leafCount: 3,
+    leafType: 'chapter',
+    completedCount: 10,
+    daysBehind: 4,
+    days: [missed, upcoming],
+  };
+  const shown = (m: Map<string, boolean>) =>
+    withMarkedTotals(
+      schedule,
+      schedule.days.map((d) => markedDay(d, 't', TODAY, m)),
+    );
+
+  it('counts a marked missed day at once: more learned, one day less behind', () => {
+    const after = shown(marks([dayKey('t', missed.date), true]));
+    expect(after).toMatchObject({ completedCount: 12, daysBehind: 3 });
+  });
+
+  it('counts a unit marked ahead of time, without changing the days behind', () => {
+    expect(shown(marks([unitKey('t', 3), true]))).toMatchObject({
+      completedCount: 11,
+      daysBehind: 4,
+    });
+  });
+
+  it("keeps the server's totals when nothing is waiting", () => {
+    expect(shown(marks())).toMatchObject({ completedCount: 10, daysBehind: 4 });
   });
 });
