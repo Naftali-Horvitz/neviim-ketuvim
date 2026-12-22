@@ -11,7 +11,7 @@ visit).
 | --- | --------------------------------------------------- | ------- |
 | U1  | Tabs open at once (Today, Catalog, Stats)           | done    |
 | U2  | Marking and unmarking feel instant, totals included | done    |
-| U3  | Mark or unmark several days together                | planned |
+| U3  | Mark or unmark several days together                | done    |
 | U4  | Deleting a track is easy to find                    | planned |
 
 ## U1. Tabs open at once
@@ -53,6 +53,13 @@ What was seen: there is no way to mark (or unmark) several days at once.
 
 - On a track's board: a "select" mode, choosing days, then "mark selected" / "unmark selected".
 - The server gets one request for all the chosen days (one transaction), not one per day.
+
+Done. "בחירת כמה ימים" on a track's board turns the ✓ of every day into a box to choose it, with
+"בחירת כל הימים המוצגים" (e.g. all the days to catch up). A bar at the bottom marks or unmarks the
+chosen days. It goes through the same marks as a single day: the board and the tiles change at once,
+and one request (`PUT /api/tracks/:trackId/days`) sends all the days; its answer (`DaysChange`) goes
+into the board without loading it again. Checked in a browser: 17 days marked and unmarked, one
+request each time, and the board after a reload shows the same.
 
 ## U4. Deleting a track is easy to find
 

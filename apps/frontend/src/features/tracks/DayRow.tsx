@@ -17,6 +17,9 @@ type DayRowProps = {
   onUnit: (unitId: number, completed: boolean) => void;
   /** Marks everything up to this day; absent when no earlier day is left to learn. */
   onThrough?: () => void;
+  /** Choosing days to mark together: the row chooses the day instead of marking it. */
+  onSelect?: () => void;
+  selected?: boolean;
 };
 
 function statusText({ status, units, completedCount }: ScheduleDay): string {
@@ -27,18 +30,48 @@ function statusText({ status, units, completedCount }: ScheduleDay): string {
 }
 
 /** A day of the board: marked as a whole, or opened to mark single chapters. */
-export function DayRow({ day, isToday, saving, busy, onDay, onUnit, onThrough }: DayRowProps) {
+export function DayRow(props: DayRowProps) {
+  const { day, isToday, saving, busy, onDay, onUnit, onThrough, onSelect, selected } = props;
   const [open, setOpen] = useState(false);
   const { gregorian } = usePreferences().preferences;
   const date = hebrewDate(day.date);
   const title = portionTitle(day.units);
+  const status = (
+    <span className="day__status">
+      {statusText(day)}
+      {gregorian && ` · ${formatGregorianDate(day.date)}`}
+    </span>
+  );
+  const dateBox = (
+    <span className="day__date">
+      <span className="day__number">{date.day}</span>
+      <span className="day__month">{isToday ? 'היום' : date.month}</span>
+    </span>
+  );
+  if (onSelect && day.units.length > 0) {
+    return (
+      <li className={`day day--${isToday ? 'today' : day.status}`}>
+        <label className={`day__main day__pick${selected ? ' day__pick--on' : ''}`}>
+          {dateBox}
+          <span className="day__text">
+            <span className="day__title">{title}</span>
+            {status}
+          </span>
+          <input
+            type="checkbox"
+            className="day__pick-box"
+            checked={selected ?? false}
+            onChange={onSelect}
+            aria-label={`בחירה: ${title}, ${formatHebrewDate(day.date)}`}
+          />
+        </label>
+      </li>
+    );
+  }
   return (
     <li className={`day day--${isToday ? 'today' : day.status}`}>
       <div className="day__main">
-        <span className="day__date">
-          <span className="day__number">{date.day}</span>
-          <span className="day__month">{isToday ? 'היום' : date.month}</span>
-        </span>
+        {dateBox}
         {day.units.length === 0 ? (
           <span className="day__text day__status">{date.weekday} · אין לימוד</span>
         ) : (
@@ -50,10 +83,7 @@ export function DayRow({ day, isToday, saving, busy, onDay, onUnit, onThrough }:
               onClick={() => setOpen(!open)}
             >
               <span className="day__title">{title}</span>
-              <span className="day__status">
-                {statusText(day)}
-                {gregorian && ` · ${formatGregorianDate(day.date)}`}
-              </span>
+              {status}
             </button>
             <CheckButton
               checked={day.status === 'done'}
@@ -66,7 +96,7 @@ export function DayRow({ day, isToday, saving, busy, onDay, onUnit, onThrough }:
           </>
         )}
       </div>
-      {open && (
+      {open && !onSelect && (
         <div className="day__details">
           <ul className="day__units">
             {day.units.map((unit) => (

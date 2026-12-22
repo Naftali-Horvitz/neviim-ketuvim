@@ -26,7 +26,7 @@ export function createApiRouter(
   const router = Router();
   // Bodies are parsed only after authentication, and only where an endpoint needs one.
   const json = express.json({ limit: '10kb' });
-  // A track may list up to 1000 unit ids.
+  // A track may list up to 1000 unit ids; a mark of several days up to 1000 dates.
   const largeJson = express.json({ limit: '64kb' });
   router.get('/health', health.getHealth);
   // Shared content: the same for everyone, kept by browsers (sharedCache.ts).
@@ -50,6 +50,7 @@ export function createApiRouter(
   router.get('/today', auth, schedule.getToday);
   router.get('/stats', auth, stats.getStats);
   router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);
+  router.put('/tracks/:trackId/days', auth, largeJson, schedule.setDays);
   router.put('/tracks/:trackId/days/:date', auth, schedule.markDay);
   router.delete('/tracks/:trackId/days/:date', auth, schedule.unmarkDay);
   router.put('/tracks/:trackId/days/:date/through', auth, schedule.markThrough);

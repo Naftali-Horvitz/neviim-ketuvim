@@ -86,6 +86,15 @@ describe('createMarkQueue', () => {
     expect(onDone).toHaveBeenCalledWith(false, new Set(['a']));
   });
 
+  it('reports every key of a change of several days that failed', async () => {
+    const { log, onDone, queue } = setup(false);
+    const several = request(log, 'several');
+    queue.add(['day 1', 'day 2'], several.send);
+    several.end(false);
+    await settle();
+    expect(onDone).toHaveBeenCalledWith(false, new Set(['day 1', 'day 2']));
+  });
+
   it('waits for an answer to be used before the next change is sent', async () => {
     const log: string[] = [];
     let used!: () => void;

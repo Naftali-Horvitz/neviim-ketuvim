@@ -6,6 +6,8 @@ import type {
   CustomBook,
   CustomBookCreate,
   CustomBookUpdate,
+  DaysChange,
+  DaysUpdate,
   HealthStatus,
   Profile,
   ProfileUpdate,
@@ -143,6 +145,12 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
       request<ProgressChange>(`${track(id)}/days/${date}`, {
         method: completed ? 'PUT' : 'DELETE',
         token,
+      }),
+    setDays: (token: string, id: string, dates: string[], completed: boolean) =>
+      request<DaysChange>(`${track(id)}/days`, {
+        method: 'PUT',
+        token,
+        body: { dates, completed } satisfies DaysUpdate,
       }),
     markThrough: (token: string, id: string, date: string) =>
       request<void>(`${track(id)}/days/${date}/through`, { method: 'PUT', token }),

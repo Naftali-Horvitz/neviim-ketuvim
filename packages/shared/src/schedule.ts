@@ -60,6 +60,23 @@ export type ProgressChange = {
 };
 
 /**
+ * The answer to marking (or unmarking) several days at once: the track's totals after the change
+ * and the days that changed, in the order of the schedule.
+ */
+export type DaysChange = {
+  trackId: string;
+  completedCount: number;
+  daysBehind: number;
+  days: ScheduleDay[];
+};
+
+/** The body of `PUT /api/tracks/:trackId/days`: the days to mark, or to unmark. */
+export type DaysUpdate = {
+  dates: string[];
+  completed: boolean;
+};
+
+/**
  * Where a track stands today: `active` (today is a study day), `notStarted`, `ended`,
  * or `unscheduled` (a track without dates).
  */

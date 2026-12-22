@@ -310,6 +310,47 @@
   color: var(--color-text-muted);
 }
 
+.board__select {
+  align-self: flex-start;
+}
+
+.board__selecting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.board__selecting .hint {
+  margin: 0;
+}
+
+.board__bar {
+  flex-wrap: wrap;
+}
+
+.board__bar .selection-summary,
+.board__bar .button {
+  white-space: nowrap;
+}
+
+.day__pick {
+  cursor: pointer;
+}
+
+.day__pick--on {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.day__pick-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: var(--space-2);
+  accent-color: var(--color-primary);
+}
+
 .day--missed {
   background: var(--color-warning-soft);
 }

@@ -4,6 +4,7 @@ import {
   applyToSchedule,
   applyToToday,
   dayKey,
+  isDaysChange,
   isMarking,
   isProgressChange,
   markedDay,
@@ -91,6 +92,14 @@ describe('applying what the server answered', () => {
       ...schedule,
       trackId: 'x',
     });
+    // Several days marked at once.
+    const otherDone = day('2026-12-16', [unit(2, true)], 'done');
+    const both = { trackId: 't', completedCount: 8, daysBehind: 0, days: [done, otherDone] };
+    expect(applyToSchedule(schedule, both)).toMatchObject({
+      completedCount: 8,
+      daysBehind: 0,
+      days: [done, otherDone],
+    });
   });
 
   it("updates the track in today's list, and its day only when it is today's", () => {
@@ -124,6 +133,8 @@ describe('isProgressChange', () => {
     );
     expect(isProgressChange({ date: '2026-12-15', status: 'done' })).toBe(false); // a day
     expect(isProgressChange(undefined)).toBe(false); // 204
+    expect(isDaysChange({ trackId: 't', completedCount: 1, daysBehind: 0, days: [] })).toBe(true);
+    expect(isDaysChange({ trackId: 't', completedCount: 1, daysBehind: 0, day: null })).toBe(false);
   });
 });
 

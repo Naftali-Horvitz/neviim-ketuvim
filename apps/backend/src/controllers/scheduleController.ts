@@ -2,7 +2,11 @@ import type { Request, Response } from 'express';
 import type { ApiSuccess } from '@learning-tracker/shared';
 import { currentUser } from '../auth/requireAuth.ts';
 import { isIsoDate } from '../services/hebrewCalendar.ts';
-import { parseOptionalDate, type ScheduleService } from '../services/scheduleService.ts';
+import {
+  parseDaysUpdate,
+  parseOptionalDate,
+  type ScheduleService,
+} from '../services/scheduleService.ts';
 import { badRequest } from '../types/errors.ts';
 import { parsePositiveInt, parseUuid } from './params.ts';
 
@@ -40,6 +44,11 @@ export function createScheduleController(service: ScheduleService) {
       const from = parseOptionalDate(req.query.from, 'from');
       const to = parseOptionalDate(req.query.to, 'to');
       send(res, await service.getSchedule(currentUser(res), trackId, from, to));
+    },
+
+    async setDays(req: Request<{ trackId: string }>, res: Response) {
+      const trackId = parseUuid(req.params.trackId, 'trackId');
+      send(res, await service.setDays(currentUser(res), trackId, parseDaysUpdate(req.body)));
     },
 
     async markThrough(req: DayRequest, res: Response) {

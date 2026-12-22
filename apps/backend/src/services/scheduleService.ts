@@ -1,4 +1,6 @@
 import type {
+  DaysChange,
+  DaysUpdate,
   DayStatus,
   LeafUnit,
   ProgressChange,
@@ -23,6 +25,25 @@ export function parseOptionalDate(value: unknown, name: string): string | undefi
   if (value === undefined) return undefined;
   if (!isIsoDate(value)) throw badRequest(`${name} must be a date (YYYY-MM-DD)`);
   return value;
+}
+
+/** The most days one request may mark (a little over a year of a daily track would be ~400). */
+export const MAX_DAYS = 1000;
+
+/** Validates a `PUT /api/tracks/:trackId/days` body: exactly `{ dates, completed }`. */
+export function parseDaysUpdate(body: unknown): DaysUpdate {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw badRequest('Body must be a JSON object');
+  }
+  const { dates, completed, ...rest } = body as Record<string, unknown>;
+  const unknownKey = Object.keys(rest)[0];
+  if (unknownKey !== undefined) throw badRequest(`Unknown field in body: ${unknownKey}`);
+  if (typeof completed !== 'boolean') throw badRequest('completed must be true or false');
+  if (!Array.isArray(dates) || dates.length === 0 || dates.length > MAX_DAYS) {
+    throw badRequest(`dates must be a list of 1 to ${MAX_DAYS} dates`);
+  }
+  if (!dates.every(isIsoDate)) throw badRequest('dates must be dates (YYYY-MM-DD)');
+  return { dates: [...new Set(dates)], completed };
 }
 
 /** A track's leaves laid out on its days. */
@@ -143,6 +164,26 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
         else await repo.unmark(tx, trackId, ids);
         setCompleted(plan, day.from, day.to, completed);
         return changeOf(plan, day, today);
+      });
+    },
+
+    /** Marks (or unmarks) every unit of several days, all or none (one transaction). */
+    setDays(user: AuthUser, trackId: string, update: DaysUpdate): Promise<DaysChange> {
+      const today = jerusalemDate(now());
+      return withUser(db, user, async (tx) => {
+        const plan = await loadPlan(tx, trackId);
+        const chosen = new Set(update.dates.map((date) => findDay(plan, date).index));
+        const days = plan.days.filter((d) => chosen.has(d.index));
+        const ids = days.flatMap((d) => plan.leaves.slice(d.from, d.to).map((l) => l.id));
+        if (update.completed) await repo.mark(tx, trackId, user.id, ids);
+        else await repo.unmark(tx, trackId, ids);
+        for (const d of days) setCompleted(plan, d.from, d.to, update.completed);
+        return {
+          trackId,
+          completedCount: countCompleted(plan.leaves),
+          daysBehind: daysBehind(plan.days, plan.completed, today),
+          days: days.map((d) => toDay(plan, d, today)),
+        };
       });
     },
 

@@ -409,6 +409,18 @@ after the change, so screens update without loading the board again:
 { "data": { "trackId": "…", "completedCount": 246, "daysBehind": 1, "day": { "date": "2026-12-01", "status": "done", … } } }
 ```
 
+### `PUT /api/tracks/:trackId/days`
+
+Marks (`completed: true`) or unmarks (`false`) every unit of several days in one request, all or
+none (one transaction). Body: `{ "dates": ["2026-12-01", "2026-12-02"], "completed": true }`, 1 to
+1000 dates; repeated dates count once, rest days are allowed and change nothing. `400` for an invalid
+body or when any date is outside the schedule (nothing is changed then). Returns a `DaysChange`: the
+track's totals after the change and the days chosen, in the order of the schedule:
+
+```json
+{ "data": { "trackId": "…", "completedCount": 249, "daysBehind": 0, "days": [{ "date": "2026-12-01", "status": "done", … }, …] } }
+```
+
 ### `PUT /api/tracks/:trackId/days/:date/through`
 
 Marks every unit from the start of the track through `date` (inclusive); units already marked stay

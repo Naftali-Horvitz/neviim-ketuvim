@@ -1,4 +1,5 @@
 import type {
+  DaysChange,
   DayStatus,
   LeafUnit,
   ProgressChange,
@@ -63,15 +64,30 @@ export const isProgressChange = (answer: unknown): answer is ProgressChange =>
   'daysBehind' in answer &&
   'day' in answer;
 
-/** The board after a change the server confirmed (see `ProgressChange`). */
-export function applyToSchedule(schedule: TrackSchedule, change: ProgressChange): TrackSchedule {
+/** Whether a server's answer is a `DaysChange` (several days marked at once). */
+export const isDaysChange = (answer: unknown): answer is DaysChange =>
+  typeof answer === 'object' &&
+  answer !== null &&
+  'trackId' in answer &&
+  'completedCount' in answer &&
+  'daysBehind' in answer &&
+  'days' in answer &&
+  Array.isArray(answer.days);
+
+/** The board after a change the server confirmed (see `ProgressChange` and `DaysChange`). */
+export function applyToSchedule(
+  schedule: TrackSchedule,
+  change: ProgressChange | DaysChange,
+): TrackSchedule {
   if (change.trackId !== schedule.trackId) return schedule;
-  const { day } = change;
+  const changed = new Map(
+    ('days' in change ? change.days : change.day ? [change.day] : []).map((d) => [d.date, d]),
+  );
   return {
     ...schedule,
     completedCount: change.completedCount,
     daysBehind: change.daysBehind,
-    days: day ? schedule.days.map((d) => (d.date === day.date ? day : d)) : schedule.days,
+    days: changed.size > 0 ? schedule.days.map((d) => changed.get(d.date) ?? d) : schedule.days,
   };
 }
 

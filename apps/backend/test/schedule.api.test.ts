@@ -3,6 +3,7 @@
  */
 import type { PGlite } from '@electric-sql/pglite';
 import type {
+  DaysChange,
   ProgressChange,
   ScheduleDay,
   Today,
@@ -260,6 +261,72 @@ describe('marking days and units', () => {
   it('answers 404 for a unit that is not in the track', async () => {
     const res = await call('PUT', `/api/tracks/${unscheduled}/progress/1`, USER_A);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('PUT /api/tracks/:trackId/days (several days at once)', () => {
+  const setDays = (body: unknown, track = tanakh, user = USER_A) =>
+    call<DaysChange>('PUT', `/api/tracks/${track}/days`, user, body);
+  const board = async () =>
+    (await call<TrackSchedule>('GET', `/api/tracks/${tanakh}/schedule`, USER_A)).body.data!;
+
+  it('marks several days in one request and answers with the track as it is now', async () => {
+    const before = await board();
+    const dates = ['2026-12-01', '2026-12-02', '2026-12-05'];
+    const res = await setDays({ dates: [...dates, '2026-12-01'], completed: true });
+    expect(res.status).toBe(200);
+    const after = await board();
+    expect(after.completedCount).toBe(before.completedCount + 9);
+    expect(after.daysBehind).toBe(before.daysBehind - 2);
+    // The answer has what the board would show after loading it again, in the schedule's order.
+    expect(res.body.data).toEqual({
+      trackId: tanakh,
+      completedCount: after.completedCount,
+      daysBehind: after.daysBehind,
+      days: after.days.filter((d) => dates.includes(d.date)),
+    });
+  });
+
+  it('unmarks them again, also days that were marked one by one', async () => {
+    await call('PUT', `/api/tracks/${tanakh}/days/2026-12-06`, USER_A);
+    const res = await setDays({
+      dates: ['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06'],
+      completed: false,
+    });
+    expect(res.body.data!.days.map((d) => [d.status, d.completedCount])).toEqual([
+      ['missed', 0],
+      ['missed', 0],
+      ['upcoming', 0],
+      ['upcoming', 0],
+    ]);
+  });
+
+  it('changes nothing when one of the dates is outside the schedule', async () => {
+    const before = await board();
+    const res = await setDays({ dates: ['2026-12-01', '2028-01-01'], completed: true });
+    expect(res.status).toBe(400);
+    expect((await board()).completedCount).toBe(before.completedCount);
+  });
+
+  it('rejects invalid bodies, tracks without a schedule and other users', async () => {
+    for (const body of [
+      {},
+      { dates: [], completed: true },
+      { dates: ['2026-12-01'] },
+      { dates: ['2026-12-01'], completed: 'yes' },
+      { dates: ['today'], completed: true },
+      { dates: ['2026-12-01'], completed: true, extra: 1 },
+      { dates: Array.from({ length: 1001 }, () => '2026-12-01'), completed: true },
+      ['2026-12-01'],
+    ]) {
+      expect((await setDays(body)).status, JSON.stringify(body).slice(0, 60)).toBe(400);
+    }
+    expect((await setDays({ dates: ['2026-12-01'], completed: true }, unscheduled)).status).toBe(
+      400,
+    );
+    expect((await setDays({ dates: ['2026-12-01'], completed: true }, tanakh, USER_B)).status).toBe(
+      404,
+    );
   });
 });
 

@@ -1,4 +1,10 @@
-import type { ProgressChange, ScheduleDay, Track, TrackSchedule } from '@learning-tracker/shared';
+import type {
+  DaysChange,
+  ProgressChange,
+  ScheduleDay,
+  Track,
+  TrackSchedule,
+} from '@learning-tracker/shared';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Segmented } from '../../components/Controls.tsx';
@@ -16,6 +22,7 @@ import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
 import {
   applyToSchedule,
   dayKey,
+  isDaysChange,
   isMarking,
   isProgressChange,
   markedDay,
@@ -58,7 +65,7 @@ export function TrackPage() {
   if (!data.data) return <LoadingState rows={5} />;
   const { track, schedule } = data.data;
   // What the server answered to a mark: the board and the totals, without loading them again.
-  const apply = (change: ProgressChange) =>
+  const apply = (change: ProgressChange | DaysChange) =>
     data.update((d) => ({
       track: { ...d.track, completedCount: change.completedCount },
       schedule: d.schedule && applyToSchedule(d.schedule, change),
@@ -155,14 +162,17 @@ function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchU
 type BoardProps = {
   schedule: TrackSchedule;
   reload: () => Promise<boolean>;
-  apply: (change: ProgressChange) => Promise<void>;
+  apply: (change: ProgressChange | DaysChange) => Promise<void>;
 };
+
+const isChange = (answer: unknown): answer is ProgressChange | DaysChange =>
+  isProgressChange(answer) || isDaysChange(answer);
 
 function Board({ schedule: loaded, reload, apply }: BoardProps) {
   const token = useToken();
   /** Marking everything up to a day: waits for the server, nothing else can be marked meanwhile. */
   const markAll = useAction();
-  const { marks, failed, mark } = useMarks({ apply, usable: isProgressChange, refresh: reload });
+  const { marks, failed, mark } = useMarks({ apply, usable: isChange, refresh: reload });
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'behind' ? 'behind' : 'all';
   const setView = (next: 'behind' | 'all') =>
@@ -188,6 +198,26 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
   const missed = days.filter((d) => d.status === 'missed');
   const firstOpen = days.find((d) => d.units.length > 0 && d.status !== 'done');
   const shown = view === 'behind' ? missed : days.slice(range.from, range.to);
+  /** The dates chosen to mark (or unmark) together; null when not choosing. */
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
+  const selectable = shown.filter((d) => d.units.length > 0);
+  const allSelected = selected !== null && selectable.every((d) => selected.has(d.date));
+  const toggle = (date: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(date)) next.add(date);
+      return next;
+    });
+  const markSelected = (done: boolean) => {
+    if (!selected || selected.size === 0) return;
+    const dates = [...selected].sort();
+    setSelected(null);
+    mark(
+      dates.map((date) => dayKey(trackId, date)),
+      done,
+      () => api.setDays(token, trackId, dates, done),
+    );
+  };
 
   return (
     <>
@@ -204,8 +234,32 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
           { value: 'behind', label: `להשלמה (${missed.length})` },
         ]}
       />
+      {selected === null ? (
+        <button
+          type="button"
+          className="button button--outline button--small board__select"
+          disabled={markAll.busy || selectable.length === 0}
+          onClick={() => setSelected(new Set())}
+        >
+          <Icon name="check" size={18} strokeWidth={2.6} />
+          בחירת כמה ימים
+        </button>
+      ) : (
+        <div className="board__selecting">
+          <p className="hint">בחרו את הימים, ואז סמנו אותם יחד כנלמדו או בטלו את הסימון.</p>
+          <button
+            type="button"
+            className="button button--quiet button--small"
+            onClick={() =>
+              setSelected(allSelected ? new Set() : new Set(selectable.map((d) => d.date)))
+            }
+          >
+            {allSelected ? 'ניקוי הבחירה' : 'בחירת כל הימים המוצגים'}
+          </button>
+        </div>
+      )}
       {(failed || markAll.failed) && <SaveError />}
-      {view === 'behind' && missed.length > 1 && (
+      {view === 'behind' && missed.length > 1 && selected === null && (
         <p className="hint">
           כבר למדתם חלק מהימים? לחצו על היום האחרון שלמדתם ובחרו ״למדתי עד כאן״.
         </p>
@@ -228,6 +282,8 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
               isToday={day.date === today}
               saving={isMarking(day, trackId, marks)}
               busy={markAll.busy}
+              selected={selected?.has(day.date)}
+              onSelect={selected ? () => toggle(day.date) : undefined}
               onDay={(done) =>
                 mark(dayKey(trackId, day.date), done, () =>
                   api.setDay(token, trackId, day.date, done),
@@ -255,6 +311,38 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
         >
           ימים נוספים
         </button>
+      )}
+      {selected !== null && (
+        <div className="action-bar board__bar">
+          <span className="selection-summary" role="status">
+            <strong>
+              {selected.size === 0 ? 'לא נבחרו ימים' : `נבחרו ${countDays(selected.size)}`}
+            </strong>
+          </span>
+          <button
+            type="button"
+            className="button button--primary button--small"
+            disabled={selected.size === 0}
+            onClick={() => markSelected(true)}
+          >
+            סימון כנלמד
+          </button>
+          <button
+            type="button"
+            className="button button--outline button--small"
+            disabled={selected.size === 0}
+            onClick={() => markSelected(false)}
+          >
+            ביטול סימון
+          </button>
+          <button
+            type="button"
+            className="button button--quiet button--small"
+            onClick={() => setSelected(null)}
+          >
+            סיום
+          </button>
+        </div>
       )}
       <Sheet open={through !== null} onClose={() => setThrough(null)} label="למדתי עד כאן">
         {through && (

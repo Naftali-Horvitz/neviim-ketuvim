@@ -118,6 +118,9 @@ days for the preview, like the server's `scheduleEngine`.
   saved marks stay shown. A mark of tomorrow's portion (from a track's board) also updates the
   "tomorrow" line of Today (`TodayTrack.tomorrow`).
   "Learned up to here" still uses `useAction` and locks the board while it runs.
+  Several days chosen on a board ("בחירת כמה ימים") are one change with a key for each day: they
+  show at once like single days, go to the server in one request (`api.setDays`, answered with a
+  `DaysChange`), and if it fails, all of them return to what the server has.
 
 ## Data access
 

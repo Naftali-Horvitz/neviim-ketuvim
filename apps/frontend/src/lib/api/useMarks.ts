@@ -23,10 +23,11 @@ type MarkQueueOptions = {
 /**
  * Sends changes one at a time, in the order chosen, so quick clicks are never lost and a second
  * click on the same row (undo) is sent after the first. A change still waiting to be sent is
- * replaced by a newer one for the same key.
+ * replaced by a newer one for the same key. A change may stand for several keys (several days
+ * marked in one request): when it fails, all of them failed.
  */
 export function createMarkQueue({ refresh, onError, onSaved, onDone }: MarkQueueOptions) {
-  const queue: { key: string; send: () => Promise<unknown> }[] = [];
+  const queue: { id: string; keys: readonly string[]; send: () => Promise<unknown> }[] = [];
   let running = false;
   /** Counts the clicks, to know whether one came while the screen was loading again. */
   let clicks = 0;
@@ -40,9 +41,9 @@ export function createMarkQueue({ refresh, onError, onSaved, onDone }: MarkQueue
     for (let entry = queue.shift(); entry; entry = queue.shift()) {
       try {
         if ((await onSaved(await entry.send())) === false) unused = true;
-        failed.delete(entry.key);
+        for (const key of entry.keys) failed.delete(key);
       } catch (err) {
-        failed.add(entry.key);
+        for (const key of entry.keys) failed.add(key);
         onError(err);
       }
     }
@@ -59,11 +60,13 @@ export function createMarkQueue({ refresh, onError, onSaved, onDone }: MarkQueue
   }
 
   return {
-    add(key: string, send: () => Promise<unknown>) {
+    add(key: string | readonly string[], send: () => Promise<unknown>) {
       clicks += 1;
-      const waiting = queue.find((e) => e.key === key);
+      const keys = typeof key === 'string' ? [key] : key;
+      const id = keys.join(' ');
+      const waiting = queue.find((e) => e.id === id);
       if (waiting) waiting.send = send;
-      else queue.push({ key, send });
+      else queue.push({ id, keys, send });
       if (!running) void drain();
     },
   };
@@ -127,12 +130,15 @@ export function useMarks<A>({ apply, usable, refresh }: UseMarksOptions<A>) {
   );
 
   const mark = useCallback(
-    (key: string, done: boolean, send: () => Promise<unknown>) => {
+    (key: string | readonly string[], done: boolean, send: () => Promise<unknown>) => {
       setFailed(false);
       setMarks((current) => {
         const next = new Map(current);
-        next.delete(key); // re-added last: marks apply in the order chosen
-        return next.set(key, done);
+        for (const k of typeof key === 'string' ? [key] : key) {
+          next.delete(k); // re-added last: marks apply in the order chosen
+          next.set(k, done);
+        }
+        return next;
       });
       queue.current ??= createQueue();
       queue.current.add(key, send);
