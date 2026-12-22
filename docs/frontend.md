@@ -78,6 +78,11 @@ days for the preview, like the server's `scheduleEngine`.
   returns to the app (e.g. on a new day). Data is kept for 30 minutes after its last screen
   closes. Loads are tried again (at most twice) only when the API cannot be reached or fails on
   its side. Keys include the user id, and the memory is emptied on sign-out.
+- **The tabs are loaded in advance** (`lib/api/tabData.ts`): a second after sign-in, what Home,
+  Today, Stats (with this month's calendar) and the Catalog (collections, my books, templates) show
+  is loaded in the background, so a tab opens without a loading state. The screens and
+  `prefetchTabs` use the same definitions (key and request), so the data matches. A new main tab
+  should be added there. Stats loads its totals and calendar together with the list of tracks.
 - **The memory is also kept on the device** (`lib/api/savedCache.ts`, `localStorage` key
   `maakav:cache`), so the app opens with the last visit's data at once and refreshes it in the
   background. It is restored in `main.tsx` before the first render and written a second after a
@@ -167,6 +172,7 @@ also proxies `/api` to the backend.
   `features/tracks/selection.test.ts`, `features/tracks/studyDays.test.ts`, `features/books/bookUnits.test.ts`, `features/today/todayTracks.test.ts` — screen logic.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `lib/api/queryClient.test.ts` — which failed loads are tried again.
+- `lib/api/tabData.test.ts` — the tabs loaded in advance, under the keys the screens read.
 - `lib/api/savedCache.test.ts` — what is kept on the device and restored (day, age, sign-out).
 - `lib/api/useMarks.test.ts`, `lib/marks.test.ts` — marks sent in order (quick clicks, undo, answers used,
   failures, a click while reloading) and how a marked day is shown.

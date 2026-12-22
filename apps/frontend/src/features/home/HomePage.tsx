@@ -5,7 +5,7 @@ import { CatchUpCard } from '../../components/CatchUpCard.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { ProgressBar, ProgressRing } from '../../components/Progress.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
+import { todayData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
@@ -16,7 +16,8 @@ import './home.css';
 /** Overview: what is left for today, days to catch up and all tracks. */
 export function HomePage() {
   const token = useToken();
-  const today = useApiData('today', () => api.getToday(token));
+  const { key, load } = todayData(token);
+  const today = useApiData(key, load);
   return (
     <div className="page">
       <header className="home__bar brand">

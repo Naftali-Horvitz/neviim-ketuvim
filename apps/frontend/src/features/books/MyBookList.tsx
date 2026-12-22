@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Icon } from '../../components/Icon.tsx';
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
+import { myBooksData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { countUnits } from '../../lib/learning.ts';
@@ -10,7 +10,8 @@ import { countUnits } from '../../lib/learning.ts';
 /** The user's private books, and a link to add one. */
 export function MyBookList() {
   const token = useToken();
-  const books = useApiData('my-books', () => api.getMyBooks(token));
+  const booksQuery = myBooksData(token);
+  const books = useApiData(booksQuery.key, booksQuery.load);
   if (books.status === 'error') return <ErrorState error={books.error} onRetry={books.reload} />;
   if (!books.data) return <LoadingState rows={1} />;
   return (

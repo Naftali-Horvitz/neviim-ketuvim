@@ -2,7 +2,7 @@ import type { CalendarStatus } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { Icon } from '../../components/Icon.tsx';
 import { ErrorState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
+import { calendarData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import {
@@ -30,9 +30,8 @@ export function Calendar({ trackId }: { trackId: string | null }) {
   const token = useToken();
   const today = todayIso();
   const [{ start, end }, setMonth] = useState(() => hebrewMonthRange(today));
-  const stats = useApiData(`calendar:${trackId}:${start}`, () =>
-    api.getStats(token, { trackId: trackId ?? undefined, from: start, to: end }),
-  );
+  const data = calendarData(token, trackId, { start, end });
+  const stats = useApiData(data.key, data.load);
   const { month, year } = hebrewDate(start);
   return (
     <section className="card calendar">

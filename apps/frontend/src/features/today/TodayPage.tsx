@@ -9,6 +9,7 @@ import { ProgressBar } from '../../components/Progress.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { EmptyState, ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
+import { todayData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
@@ -24,7 +25,8 @@ import { behind, dueToday, type DueTrack } from './todayTracks.ts';
 /** The work screen: today's portion of every track, marked directly from the list. */
 export function TodayPage() {
   const token = useToken();
-  const today = useApiData('today', () => api.getToday(token));
+  const { key, load } = todayData(token);
+  const today = useApiData(key, load);
   return (
     <div className="page page--narrow">
       <PageHeader title="היום" icon="today" />

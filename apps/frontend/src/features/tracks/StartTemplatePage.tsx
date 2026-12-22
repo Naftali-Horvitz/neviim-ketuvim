@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
 import { useAction } from '../../lib/api/useAction.ts';
+import { templatesData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { daysBetween, hebrewNumeral, hebrewYearRange, todayIso } from '../../lib/dates.ts';
@@ -21,7 +22,8 @@ import './tracks.css';
 /** Creates a track from an annual template, with the choice of how to join mid-year (D18). */
 export function StartTemplatePage() {
   const { templateKey } = useParams();
-  const templates = useApiData('templates', () => api.getTemplates());
+  const templatesQuery = templatesData();
+  const templates = useApiData(templatesQuery.key, templatesQuery.load);
   if (templates.status === 'error')
     return <ErrorState error={templates.error} onRetry={templates.reload} />;
   if (!templates.data) return <LoadingState rows={2} />;

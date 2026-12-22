@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/Headers.tsx';
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
+import { collectionsData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useSession } from '../../lib/auth/session.ts';
 import { countUnits } from '../../lib/learning.ts';
@@ -29,7 +30,8 @@ export function CatalogPage() {
 
 function Collections() {
   const { token } = useSession();
-  const collections = useApiData('collections', () => api.getCollections());
+  const { key, load } = collectionsData();
+  const collections = useApiData(key, load);
   if (collections.status === 'error')
     return <ErrorState error={collections.error} onRetry={collections.reload} />;
   if (!collections.data) return <LoadingState />;

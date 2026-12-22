@@ -5,7 +5,7 @@ import { Chips } from '../../components/Controls.tsx';
 import { PageHeader } from '../../components/Headers.tsx';
 import { ProgressBar, ProgressRing } from '../../components/Progress.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
+import { statsData, tracksData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { countDays, countUnits, percent, unitNouns } from '../../lib/learning.ts';
@@ -16,20 +16,20 @@ import './stats.css';
 /** Progress and learning days, over all tracks or one of them. */
 export function StatsPage() {
   const token = useToken();
-  const tracks = useApiData('tracks', () => api.getTracks(token));
+  const list = tracksData(token);
+  const tracks = useApiData(list.key, list.load);
   const [trackId, setTrackId] = useState<string | null>(null);
+  // The totals and the calendar load together with the list of tracks, not after it.
   return (
     <div className="page">
       <PageHeader title="סטטיסטיקות" icon="stats" />
       {tracks.status === 'error' ? (
         <ErrorState error={tracks.error} onRetry={tracks.reload} />
-      ) : !tracks.data ? (
-        <LoadingState />
-      ) : tracks.data.length === 0 ? (
+      ) : tracks.data?.length === 0 ? (
         <NoTracks />
       ) : (
         <>
-          {tracks.data.length > 1 && (
+          {tracks.data && tracks.data.length > 1 && (
             <Chips
               label="בחירת מסלול"
               value={trackId}
@@ -49,15 +49,26 @@ export function StatsPage() {
 
 function Summary({ trackId }: { trackId: string | null }) {
   const token = useToken();
-  const stats = useApiData(`stats:${trackId}`, () =>
-    api.getStats(token, { trackId: trackId ?? undefined }),
-  );
-  if (stats.status === 'error') return <ErrorState error={stats.error} onRetry={stats.reload} />;
-  if (!stats.data) return <LoadingState />;
-  const s = stats.data;
-  const pct = percent(s.completedCount, s.leafCount);
+  const { key, load } = statsData(token, trackId);
+  const stats = useApiData(key, load);
   return (
     <div className="stats">
+      {stats.status === 'error' ? (
+        <ErrorState error={stats.error} onRetry={stats.reload} />
+      ) : !stats.data ? (
+        <LoadingState />
+      ) : (
+        <Totals stats={stats.data} />
+      )}
+      <Calendar trackId={trackId} />
+    </div>
+  );
+}
+
+function Totals({ stats: s }: { stats: Stats }) {
+  const pct = percent(s.completedCount, s.leafCount);
+  return (
+    <>
       <div className="page">
         <section className="stats__total">
           <ProgressRing value={pct} text={`${pct}%`} label={`${pct}% הושלמו`} size={96} />
@@ -86,8 +97,7 @@ function Summary({ trackId }: { trackId: string | null }) {
           ))}
         </section>
       </div>
-      <Calendar trackId={trackId} />
-    </div>
+    </>
   );
 }
 

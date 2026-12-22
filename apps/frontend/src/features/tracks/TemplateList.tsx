@@ -1,12 +1,13 @@
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
-import { api } from '../../lib/api/client.ts';
+import { templatesData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { countUnits } from '../../lib/learning.ts';
 
 /** The ready-made plans; each leads to the screen that creates a track from it. */
 export function TemplateList() {
-  const templates = useApiData('templates', () => api.getTemplates());
+  const templatesQuery = templatesData();
+  const templates = useApiData(templatesQuery.key, templatesQuery.load);
   if (templates.status === 'error')
     return <ErrorState error={templates.error} onRetry={templates.reload} />;
   if (!templates.data) return <LoadingState rows={1} />;

@@ -9,7 +9,7 @@ visit).
 
 | #   | Task                                                | Status  |
 | --- | --------------------------------------------------- | ------- |
-| U1  | Tabs open at once (Today, Catalog, Stats)           | planned |
+| U1  | Tabs open at once (Today, Catalog, Stats)           | done    |
 | U2  | Marking and unmarking feel instant, totals included | planned |
 | U3  | Mark or unmark several days together                | planned |
 | U4  | Deleting a track is easy to find                    | planned |
@@ -24,6 +24,12 @@ What was seen: opening Today, Catalog or Stats shows a moment of loading.
 - Stats: its three requests run one after another (tracks → stats → calendar). Show the totals and the
   calendar without waiting for the list of tracks, so they load together.
 - Measure every tab: the first visit after opening the app, and a later one.
+
+Done: the tabs are loaded a second after sign-in (`tabData.ts`), Stats loads its parts together, and the
+catalog's "my books" and templates are loaded with it. Measured in Chrome against the local test server
+with network latency, opening each tab after Home: before, Stats about 0.6 s and Catalog about 0.5 s with a
+loading state (Today was already at once); after, every tab 30–47 ms without a loading state, also with
+a phone-like slow CPU and network.
 
 ## U2. Marking and unmarking feel instant
 
