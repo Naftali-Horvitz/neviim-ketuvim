@@ -1,5 +1,5 @@
 import type { Track } from '@learning-tracker/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { MenuItem } from '../../components/Menu.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
@@ -8,26 +8,68 @@ import { useAction } from '../../lib/api/useAction.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { SaveError, TitleField } from './TrackForm.tsx';
 
+/** What the track's sheet shows: the list of actions, or one of them. */
+export type TrackMenuStep = 'menu' | 'rename' | 'restart' | 'delete';
+
+/** The track's actions, as menu rows: in the sheet, and at the bottom of the track screen. */
+function TrackActionItems({
+  track,
+  onStep,
+}: {
+  track: Track;
+  onStep: (step: TrackMenuStep) => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <>
+      <MenuItem icon="edit" title="שינוי שם" onClick={() => onStep('rename')} />
+      <MenuItem
+        icon="book"
+        title="עריכת ספרים"
+        text="הוספה או הסרה של ספרים"
+        onClick={() => void navigate(`/tracks/${track.id}/edit`)}
+      />
+      <MenuItem
+        icon="refresh"
+        title="התחלה מחדש"
+        text="סבב חדש מההתחלה"
+        onClick={() => onStep('restart')}
+      />
+      <MenuItem icon="trash" title="מחיקת מסלול" danger onClick={() => onStep('delete')} />
+    </>
+  );
+}
+
+/** The track's actions at the bottom of the track screen, open without looking for a menu. */
+export function TrackActions(props: { track: Track; onStep: (step: TrackMenuStep) => void }) {
+  return (
+    <section className="track-actions" aria-labelledby="track-actions-title">
+      <h2 className="section-title" id="track-actions-title">
+        ניהול המסלול
+      </h2>
+      <div className="card menu track-actions__list">
+        <TrackActionItems {...props} />
+      </div>
+    </section>
+  );
+}
+
 type TrackMenuProps = {
   track: Track;
-  open: boolean;
-  onClose: () => void;
+  /** What the sheet shows; null when it is closed. */
+  step: TrackMenuStep | null;
+  onStep: (step: TrackMenuStep | null) => void;
   /** The track changed and should be loaded again. */
   onChanged: () => void;
 };
 
-/** The track's menu: rename, edit content, start over, delete. */
-export function TrackMenu({ track, open, onClose, onChanged }: TrackMenuProps) {
+/** The track's sheet: rename, edit content, start over, delete. */
+export function TrackMenu({ track, step, onStep, onChanged }: TrackMenuProps) {
   const token = useToken();
   const navigate = useNavigate();
   const action = useAction();
-  const [step, setStep] = useState<'menu' | 'rename' | 'restart' | 'delete'>('menu');
-  const [title, setTitle] = useState(track.title);
 
-  const close = () => {
-    setStep('menu');
-    onClose();
-  };
+  const close = () => onStep(null);
   const run = async (change: () => Promise<unknown>, then: () => void) => {
     if (!(await action.run(change))) return;
     close();
@@ -40,58 +82,24 @@ export function TrackMenu({ track, open, onClose, onChanged }: TrackMenuProps) {
   );
 
   return (
-    <Sheet open={open} onClose={close} label="אפשרויות מסלול">
+    <Sheet open={step !== null} onClose={close} label="אפשרויות מסלול">
       {step === 'menu' && (
         <>
           <h2 className="sheet__title">{track.title}</h2>
           <div className="menu">
-            <MenuItem
-              icon="edit"
-              title="שינוי שם"
-              onClick={() => {
-                setTitle(track.title);
-                setStep('rename');
-              }}
-            />
-            <MenuItem
-              icon="book"
-              title="עריכת ספרים"
-              text="הוספה או הסרה של ספרים"
-              onClick={() => void navigate(`/tracks/${track.id}/edit`)}
-            />
-            <MenuItem
-              icon="refresh"
-              title="התחלה מחדש"
-              text="סבב חדש מההתחלה"
-              onClick={() => setStep('restart')}
-            />
-            <MenuItem icon="trash" title="מחיקת מסלול" danger onClick={() => setStep('delete')} />
+            <TrackActionItems track={track} onStep={onStep} />
           </div>
           {cancel}
         </>
       )}
       {step === 'rename' && (
-        <form
-          className="sheet-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(() => api.renameTrack(token, track.id, title.trim()), onChanged);
-          }}
-        >
-          <h2 className="sheet__title">שינוי שם</h2>
-          <TitleField value={title} onChange={setTitle} />
-          {action.failed && <SaveError />}
-          <div className="sheet-actions">
-            <button
-              type="submit"
-              className="button button--primary"
-              disabled={action.busy || !title.trim()}
-            >
-              שמירה
-            </button>
-            {cancel}
-          </div>
-        </form>
+        <RenameForm
+          title={track.title}
+          busy={action.busy}
+          failed={action.failed}
+          cancel={cancel}
+          onSave={(title) => void run(() => api.renameTrack(token, track.id, title), onChanged)}
+        />
       )}
       {step === 'restart' && (
         <>
@@ -139,5 +147,37 @@ export function TrackMenu({ track, open, onClose, onChanged }: TrackMenuProps) {
         </>
       )}
     </Sheet>
+  );
+}
+
+type RenameFormProps = {
+  title: string;
+  busy: boolean;
+  failed: boolean;
+  cancel: ReactNode;
+  onSave: (title: string) => void;
+};
+
+/** Starts from the track's current name each time it is opened. */
+function RenameForm({ title: current, busy, failed, cancel, onSave }: RenameFormProps) {
+  const [title, setTitle] = useState(current);
+  return (
+    <form
+      className="sheet-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(title.trim());
+      }}
+    >
+      <h2 className="sheet__title">שינוי שם</h2>
+      <TitleField value={title} onChange={setTitle} />
+      {failed && <SaveError />}
+      <div className="sheet-actions">
+        <button type="submit" className="button button--primary" disabled={busy || !title.trim()}>
+          שמירה
+        </button>
+        {cancel}
+      </div>
+    </form>
   );
 }

@@ -301,18 +301,18 @@ removing private content that a track uses.
 
 The approved mockup (design canvas, December 2026) defines the screens:
 
-| Area       | Content                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Navigation | Mobile: bottom bar with 5 tabs — בית · היום · קטלוג · סטטיסטיקות · פרופיל. Desktop: side menu + wide content.                                  |
-| Signed out | Landing page and an open catalog; sign-in (Google) is needed only to create a track.                                                           |
-| Home       | Overview: blue daily card (tracks left today, n/m ring), gold "behind" card with "להשלמה", the track list with overall progress.               |
-| Today      | Work screen: today's portion of every track, mark directly from the list (then a "כל הכבוד!" screen), tomorrow, quick access to catch-up.      |
-| Catalog    | Collections and templates; search and filter; a book page with "new track from this book"; shows if the book is in one of the user's tracks.   |
-| New track  | Template (with the mid-year choice, D18) or self-build: choose units/ranges, then the pace (until 29 Elul / until a date / N days) and a name. |
-| Track view | Progress, gold "behind" card, daily board with "all days / to catch up"; menu: rename, edit content, start over, delete (with confirmation).   |
-| Statistics | All tracks or one: overall progress, days with learning, fully completed days, skipped days, month calendar, progress per track.               |
-| Profile    | Name, sign-out; settings: display name, light/dark, Gregorian date next to the Hebrew date (kept on the device). Daily reminder: later (D21).  |
-| States     | Consistent loading, empty, error and success states. RTL throughout.                                                                           |
+| Area       | Content                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navigation | Mobile: bottom bar with 5 tabs — בית · היום · קטלוג · סטטיסטיקות · פרופיל. Desktop: side menu + wide content.                                                             |
+| Signed out | Landing page and an open catalog; sign-in (Google) is needed only to create a track.                                                                                      |
+| Home       | Overview: blue daily card (tracks left today, n/m ring), gold "behind" card with "להשלמה", the track list with overall progress.                                          |
+| Today      | Work screen: today's portion of every track, mark directly from the list (then a "כל הכבוד!" screen), tomorrow, quick access to catch-up.                                 |
+| Catalog    | Collections and templates; search and filter; a book page with "new track from this book"; shows if the book is in one of the user's tracks.                              |
+| New track  | Template (with the mid-year choice, D18) or self-build: choose units/ranges, then the pace (until 29 Elul / until a date / N days) and a name.                            |
+| Track view | Progress, gold "behind" card, daily board with "all days / to catch up"; rename, edit content, start over, delete (with confirmation), from "אפשרויות" and at the bottom. |
+| Statistics | All tracks or one: overall progress, days with learning, fully completed days, skipped days, month calendar, progress per track.                                          |
+| Profile    | Name, sign-out; settings: display name, light/dark, Gregorian date next to the Hebrew date (kept on the device). Daily reminder: later (D21).                             |
+| States     | Consistent loading, empty, error and success states. RTL throughout.                                                                                                      |
 
 Implementation: `react-router` (new dependency) with protected routes; `supabase-js` only for auth;
 the API client adds the token and handles `401`. Design tokens follow the mockup (light background,

@@ -7,12 +7,12 @@ The goal: in everyday use, every tab (Home, Today, Catalog, Stats) and every mar
 loading state is shown only when something really has to wait (a cold server, a slow network, the first
 visit).
 
-| #   | Task                                                | Status  |
-| --- | --------------------------------------------------- | ------- |
-| U1  | Tabs open at once (Today, Catalog, Stats)           | done    |
-| U2  | Marking and unmarking feel instant, totals included | done    |
-| U3  | Mark or unmark several days together                | done    |
-| U4  | Deleting a track is easy to find                    | planned |
+| #   | Task                                                | Status |
+| --- | --------------------------------------------------- | ------ |
+| U1  | Tabs open at once (Today, Catalog, Stats)           | done   |
+| U2  | Marking and unmarking feel instant, totals included | done   |
+| U3  | Mark or unmark several days together                | done   |
+| U4  | Deleting a track is easy to find                    | done   |
 
 ## U1. Tabs open at once
 
@@ -67,3 +67,8 @@ What was seen: it took a while to find how to delete a track (it is in the ⋯ m
 
 - Make the track's actions visible: a labeled "track options" button, and the actions (edit, rename,
   restart, delete) also at the bottom of the track screen.
+
+Done. The ⋯ button of the track screen is now "אפשרויות" with a label, and a "ניהול המסלול" section at
+the bottom of the screen lists the same actions (rename, edit books, start over, delete), each opening
+its confirmation directly. Checked in a browser: rename and delete from the bottom, and the options
+sheet.

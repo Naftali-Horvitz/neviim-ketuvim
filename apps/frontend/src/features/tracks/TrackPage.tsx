@@ -34,7 +34,7 @@ import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
 import { describeStudyDays } from './studyDays.ts';
 import { SaveError } from './TrackForm.tsx';
-import { TrackMenu } from './TrackMenu.tsx';
+import { TrackActions, TrackMenu, type TrackMenuStep } from './TrackMenu.tsx';
 import './tracks.css';
 
 const DAYS_BEFORE = 3;
@@ -56,7 +56,7 @@ export function TrackPage() {
     ]);
     return { track, schedule: track.schedule.kind === 'none' ? null : schedule };
   });
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menu, setMenu] = useState<TrackMenuStep | null>(null);
 
   if (data.error instanceof ApiError && [400, 404].includes(data.error.status ?? 0)) {
     return <NotFoundPage />;
@@ -80,11 +80,12 @@ export function TrackPage() {
         actions={
           <button
             type="button"
-            className="icon-button"
+            className="button button--quiet button--small"
             aria-label="אפשרויות מסלול"
-            onClick={() => setMenuOpen(true)}
+            onClick={() => setMenu('menu')}
           >
-            <Icon name="more" />
+            <Icon name="settings" size={18} />
+            אפשרויות
           </button>
         }
       />
@@ -99,12 +100,8 @@ export function TrackPage() {
           <p className="hint">למסלול הזה אין לוח ימים.</p>
         </>
       )}
-      <TrackMenu
-        track={track}
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        onChanged={data.reload}
-      />
+      <TrackActions track={track} onStep={setMenu} />
+      <TrackMenu track={track} step={menu} onStep={setMenu} onChanged={data.reload} />
     </div>
   );
 }
