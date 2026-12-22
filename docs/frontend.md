@@ -83,7 +83,7 @@ days for the preview, like the server's `scheduleEngine`.
   background. It is restored in `main.tsx` before the first render and written a second after a
   change (at once when the app is hidden). Only the signed-in user's data is kept: it is removed
   on sign-out, and data of another account is dropped when one signs in. Data that depends on the
-  day (`today`, `tomorrow:`, `track:`, `stats:`, `calendar:`) is restored only on the day it was
+  day (`today`, `track:`, `stats:`, `calendar:`) is restored only on the day it was
   loaded, so yesterday's portion is never shown to be marked. Search results are not kept, and
   nothing older than a week is restored. If the device's storage is full, the app works from
   memory only. A change in the shape of saved data must raise `VERSION` there.
@@ -109,7 +109,8 @@ days for the preview, like the server's `scheduleEngine`.
   refresh still running for that screen is cancelled first, so it cannot bring back older data.
   When nothing is left to send the marks are dropped. After a failure the screen loads again and
   the failed mark returns to what the server has, with `SaveError`; if that load fails (offline),
-  saved marks stay shown.
+  saved marks stay shown. A mark of tomorrow's portion (from a track's board) also updates the
+  "tomorrow" line of Today (`TodayTrack.tomorrow`).
   "Learned up to here" still uses `useAction` and locks the board while it runs.
 
 ## Data access

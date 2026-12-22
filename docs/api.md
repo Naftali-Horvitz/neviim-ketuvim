@@ -380,7 +380,8 @@ Today's portion of every track of the user, in creation order:
         "leafType": "chapter",
         "completedCount": 243,
         "daysBehind": 2,
-        "day": { "…": "a day" }
+        "day": { "…": "a day" },
+        "tomorrow": { "…": "a day" }
       }
     ]
   }
@@ -388,7 +389,9 @@ Today's portion of every track of the user, in creation order:
 ```
 
 `status` is `active` (today is in the schedule; `day` is set), `notStarted`, `ended`, or
-`unscheduled` (a track without dates); `day` is `null` unless `active`.
+`unscheduled` (a track without dates); `day` is `null` unless `active`. `tomorrow` is tomorrow's day
+of the schedule (statuses as of today), or `null` when tomorrow is not in it, so the Today screen
+needs no further request for its "tomorrow" line.
 
 ### `GET /api/tracks/:trackId/schedule?from=&to=`
 

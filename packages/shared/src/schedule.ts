@@ -76,6 +76,8 @@ export type TodayTrack = {
   daysBehind: number;
   /** Today's portion; null unless the status is `active`. */
   day: ScheduleDay | null;
+  /** Tomorrow's portion; null when tomorrow is not a day of the schedule. */
+  tomorrow: ScheduleDay | null;
 };
 
 /** `GET /api/today`: today's portion of every track of the user. */

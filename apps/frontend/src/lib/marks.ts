@@ -87,6 +87,7 @@ export function applyToToday(today: Today, change: ProgressChange): Today {
             completedCount: change.completedCount,
             daysBehind: change.daysBehind,
             day: t.day && change.day?.date === t.day.date ? change.day : t.day,
+            tomorrow: t.tomorrow && change.day?.date === t.tomorrow.date ? change.day : t.tomorrow,
           },
     ),
   };

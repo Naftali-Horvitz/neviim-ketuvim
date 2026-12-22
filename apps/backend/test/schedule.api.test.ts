@@ -281,8 +281,22 @@ describe('GET /api/today', () => {
       'תהילים ס״ח',
       'תהילים ס״ט',
     ]);
-    expect(byTitle['בלי לוח']).toMatchObject({ status: 'unscheduled', day: null });
+    expect(byTitle['בלי לוח']).toMatchObject({ status: 'unscheduled', day: null, tomorrow: null });
     expect(byTitle['בעתיד']).toMatchObject({ status: 'notStarted', day: null });
+  });
+
+  it("gives tomorrow's portion too, as the board shows it", async () => {
+    const { body } = await call<Today>('GET', '/api/today', USER_A);
+    const track = body.data!.tracks.find((t) => t.title === 'תהילים ב־60 יום')!;
+    const board = (
+      await call<TrackSchedule>(
+        'GET',
+        `/api/tracks/${psalms}/schedule?from=2026-12-04&to=2026-12-04`,
+        USER_A,
+      )
+    ).body.data!;
+    expect(track.tomorrow).toEqual(board.days[0]);
+    expect(track.tomorrow!.status).toBe('upcoming');
   });
 
   it('is empty for a user without tracks', async () => {

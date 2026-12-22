@@ -15,7 +15,7 @@ import {
 } from '../repositories/progressRepository.ts';
 import type { Db } from '../types/db.ts';
 import { badRequest, notFound } from '../types/errors.ts';
-import { isIsoDate, jerusalemDate } from './hebrewCalendar.ts';
+import { addDays, isIsoDate, jerusalemDate } from './hebrewCalendar.ts';
 import { buildDays, daysBehind, isDayComplete, type DayPortion } from './scheduleEngine.ts';
 
 /** Parses an optional `from` / `to` query value. */
@@ -184,6 +184,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
 
     getToday(user: AuthUser): Promise<Today> {
       const date = jerusalemDate(now());
+      const tomorrow = addDays(date, 1);
       return withUser(db, user, async (tx) => {
         const headers = await repo.findAllHeaders(tx);
         const leaves = await repo.findLeaves(
@@ -200,13 +201,22 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
             completedCount: countCompleted(trackLeaves),
           };
           const plan = makePlan(header, trackLeaves);
-          if (!plan) return { ...base, status: 'unscheduled', daysBehind: 0, day: null };
-          const behind = daysBehind(plan.days, plan.completed, date);
-          const day = plan.days.find((d) => d.date === date);
-          if (day)
-            return { ...base, status: 'active', daysBehind: behind, day: toDay(plan, day, date) };
-          const status = date < plan.header.startDate ? 'notStarted' : 'ended';
-          return { ...base, status, daysBehind: behind, day: null };
+          if (!plan) {
+            return { ...base, status: 'unscheduled', daysBehind: 0, day: null, tomorrow: null };
+          }
+          const dayOn = (iso: string) => {
+            const day = plan.days.find((d) => d.date === iso);
+            return day ? toDay(plan, day, date) : null;
+          };
+          const day = dayOn(date);
+          const status = day ? 'active' : date < plan.header.startDate ? 'notStarted' : 'ended';
+          return {
+            ...base,
+            status,
+            daysBehind: daysBehind(plan.days, plan.completed, date),
+            day,
+            tomorrow: dayOn(tomorrow),
+          };
         });
         return { date, tracks };
       });

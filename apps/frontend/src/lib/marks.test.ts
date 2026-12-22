@@ -102,14 +102,17 @@ describe('applying what the server answered', () => {
       completedCount: 6,
       daysBehind: 2,
       day: missed,
+      tomorrow: other,
     };
     const today = { date: '2026-12-15', tracks: [track, { ...track, id: 'x' }] };
     const after = applyToToday(today, change);
     expect(after.tracks[0]).toMatchObject({ completedCount: 7, daysBehind: 1, day: done });
     expect(after.tracks[1]).toEqual(today.tracks[1]);
-    // A unit of another day was marked: today's portion stays as it is.
-    const later = applyToToday(today, { ...change, day: other });
+    // Tomorrow's portion was marked: today's portion stays as it is.
+    const marked = { ...other, status: 'done' as const };
+    const later = applyToToday(today, { ...change, day: marked });
     expect(later.tracks[0]!.day).toBe(missed);
+    expect(later.tracks[0]!.tomorrow).toBe(marked);
   });
 });
 

@@ -12,7 +12,7 @@ import { api } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
-import { addDays, hebrewDate } from '../../lib/dates.ts';
+import { hebrewDate } from '../../lib/dates.ts';
 import { countDays, countUnits, portionTitle } from '../../lib/learning.ts';
 import { applyToToday, dayKey, isMarking, isProgressChange, markedDay } from '../../lib/marks.ts';
 import { useFormatDate } from '../../lib/preferences/preferences.ts';
@@ -207,20 +207,13 @@ function amount({ day, leafType }: DueTrack): string {
   return countUnits(day.units.length, leafType) + (partly ? ` · נלמדו ${day.completedCount}` : '');
 }
 
-/** One line with tomorrow's portions. An extra: hidden while loading or when it fails. */
+/** One line with tomorrow's portions, from the same answer as today's (none: hidden). */
 function Tomorrow({ today }: { today: Today }) {
-  const token = useToken();
-  const date = addDays(today.date, 1);
-  const ids = today.tracks
-    .filter((t) => t.status === 'active' || t.status === 'notStarted')
-    .map((t) => t.id);
-  const schedules = useApiData(ids.length ? `tomorrow:${date}:${ids.join()}` : null, () =>
-    Promise.all(ids.map((id) => api.getSchedule(token, id, { from: date, to: date }))),
-  );
-  const portions = (schedules.data ?? [])
-    .flatMap((s) => s.days)
-    .filter((d) => d.units.length > 0 && d.status !== 'done')
-    .map((d) => portionTitle(d.units));
+  const portions = today.tracks
+    .map((t) => t.tomorrow)
+    // A server of an older version does not send `tomorrow` (undefined): no line.
+    .filter((d) => d && d.units.length > 0 && d.status !== 'done')
+    .map((d) => portionTitle(d!.units));
   if (portions.length === 0) return null;
   return <p className="hint tomorrow">מחר: {portions.join(' · ')}</p>;
 }

@@ -18,7 +18,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 const SAVE_DELAY_MS = 1000;
 
 /** Keys (see useApiData) whose data is valid for the day it was loaded only. */
-const DAILY = ['today', 'tomorrow:', 'track:', 'stats:', 'calendar:'];
+const DAILY = ['today', 'track:', 'stats:', 'calendar:'];
 const NOT_KEPT = ['search:'];
 
 type Saved = { version: number; queries: ReturnType<typeof dehydrate>['queries'] };
