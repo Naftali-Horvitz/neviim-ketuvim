@@ -1,4 +1,4 @@
-import type { Today } from '@learning-tracker/shared';
+import type { ProgressChange, Today } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { CatchUpCard } from '../../components/CatchUpCard.tsx';
@@ -14,7 +14,7 @@ import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { addDays, hebrewDate } from '../../lib/dates.ts';
 import { countDays, countUnits, portionTitle } from '../../lib/learning.ts';
-import { dayKey, isMarking, markedDay } from '../../lib/marks.ts';
+import { applyToToday, dayKey, isMarking, isProgressChange, markedDay } from '../../lib/marks.ts';
 import { useFormatDate } from '../../lib/preferences/preferences.ts';
 import { NoTracks } from '../common/NoTracks.tsx';
 import { SaveError } from '../tracks/TrackForm.tsx';
@@ -35,16 +35,26 @@ export function TodayPage() {
       ) : today.data.tracks.length === 0 ? (
         <NoTracks />
       ) : (
-        <Work today={today.data} reload={today.reload} />
+        <Work today={today.data} reload={today.reload} update={today.update} />
       )}
     </div>
   );
 }
 
-function Work({ today: loaded, reload }: { today: Today; reload: () => Promise<boolean> }) {
+type WorkProps = {
+  today: Today;
+  reload: () => Promise<boolean>;
+  update: (change: (today: Today) => Today) => Promise<void>;
+};
+
+function Work({ today: loaded, reload, update }: WorkProps) {
   const token = useToken();
   const formatDate = useFormatDate();
-  const { marks, failed, mark } = useMarks(reload);
+  const { marks, failed, mark } = useMarks<ProgressChange>({
+    apply: (change) => update((t) => applyToToday(t, change)),
+    usable: isProgressChange,
+    refresh: reload,
+  });
   /** What was just completed and how many tracks are left, for the "well done" sheet. */
   const [finished, setFinished] = useState<{ portion: string; left: number } | null>(null);
   // Shown with the marks not saved yet.

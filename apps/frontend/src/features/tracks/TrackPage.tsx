@@ -1,4 +1,4 @@
-import type { ScheduleDay, Track, TrackSchedule } from '@learning-tracker/shared';
+import type { ProgressChange, ScheduleDay, Track, TrackSchedule } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Segmented } from '../../components/Controls.tsx';
@@ -13,7 +13,14 @@ import { useApiData } from '../../lib/api/useApiData.ts';
 import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
-import { dayKey, isMarking, markedDay, unitKey } from '../../lib/marks.ts';
+import {
+  applyToSchedule,
+  dayKey,
+  isMarking,
+  isProgressChange,
+  markedDay,
+  unitKey,
+} from '../../lib/marks.ts';
 import { countDays, countUnits, percent, portionTitle } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
@@ -43,6 +50,12 @@ export function TrackPage() {
   if (data.status === 'error') return <ErrorState error={data.error} onRetry={data.reload} />;
   if (!data.data) return <LoadingState rows={5} />;
   const { track, schedule } = data.data;
+  // What the server answered to a mark: the board and the totals, without loading them again.
+  const apply = (change: ProgressChange) =>
+    data.update((d) => ({
+      track: { ...d.track, completedCount: change.completedCount },
+      schedule: d.schedule && applyToSchedule(d.schedule, change),
+    }));
 
   return (
     <div className="page page--narrow">
@@ -65,7 +78,7 @@ export function TrackPage() {
         <p className="hint">לומדים {describeStudyDays(track.schedule.studyDays)}</p>
       )}
       {schedule ? (
-        <Board key={schedule.startDate} schedule={schedule} reload={data.reload} />
+        <Board key={schedule.startDate} schedule={schedule} reload={data.reload} apply={apply} />
       ) : (
         <>
           <ProgressTile track={track} />
@@ -132,11 +145,17 @@ function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchU
 }
 
 /** The daily board: the days around today (more on request), or only the days to catch up. */
-function Board({ schedule, reload }: { schedule: TrackSchedule; reload: () => Promise<boolean> }) {
+type BoardProps = {
+  schedule: TrackSchedule;
+  reload: () => Promise<boolean>;
+  apply: (change: ProgressChange) => Promise<void>;
+};
+
+function Board({ schedule, reload, apply }: BoardProps) {
   const token = useToken();
   /** Marking everything up to a day: waits for the server, nothing else can be marked meanwhile. */
   const markAll = useAction();
-  const { marks, failed, mark } = useMarks(reload);
+  const { marks, failed, mark } = useMarks({ apply, usable: isProgressChange, refresh: reload });
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'behind' ? 'behind' : 'all';
   const setView = (next: 'behind' | 'all') =>

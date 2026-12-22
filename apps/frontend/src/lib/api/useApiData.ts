@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../auth/session.ts';
 import { ApiError } from './client.ts';
@@ -13,6 +13,11 @@ export type ApiData<T> = {
    * fresh data was loaded.
    */
   reload: () => Promise<boolean>;
+  /**
+   * Changes the data in memory, e.g. with what the server answered to a change. A refresh still
+   * running is cancelled first, so it cannot bring back older data.
+   */
+  update: (change: (data: T) => T) => Promise<void>;
 };
 
 const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status === 401;
@@ -28,8 +33,10 @@ const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status =
 export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiData<T> {
   const { auth, signOut, renewSession } = useSession();
   const user = auth.status === 'signed-in' ? auth.session.user.id : null;
+  const queryClient = useQueryClient();
+  const queryKey = [user, key];
   const query = useQuery({
-    queryKey: [user, key],
+    queryKey,
     queryFn: () => load(),
     enabled: key !== null,
   });
@@ -64,11 +71,19 @@ export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiDa
   }, [error, refetch, renewSession, signOut]);
 
   const reload = useCallback(() => refetch().then((r) => !r.isError), [refetch]);
+  const update = useCallback(
+    async (change: (data: T) => T) => {
+      await queryClient.cancelQueries({ queryKey: [user, key] });
+      queryClient.setQueryData<T>([user, key], (old) => (old === undefined ? old : change(old)));
+    },
+    [queryClient, user, key],
+  );
   const waiting = isUnauthorized(error) && renewFailed !== error;
   return {
     status: data !== undefined ? 'ready' : error && !waiting ? 'error' : 'loading',
     data,
     error: error ?? undefined,
     reload,
+    update,
   };
 }

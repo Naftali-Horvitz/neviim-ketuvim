@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMarkQueue } from './useMarks.ts';
 
-/** A request that ends when the test says so. */
+/** A request that ends when the test says so; it answers with its name. */
 function request(log: string[], name: string) {
   let end!: (ok: boolean) => void;
-  const done = new Promise<void>((resolve, reject) => {
-    end = (ok) => (ok ? resolve() : reject(new Error(name)));
+  const done = new Promise<string>((resolve, reject) => {
+    end = (ok) => (ok ? resolve(name) : reject(new Error(name)));
   });
   return {
     send: () => {
@@ -28,14 +28,14 @@ function setup(fresh = true) {
       return fresh;
     },
     onError,
-    onSaved: () => log.push('saved'),
+    onSaved: (answer) => void log.push(`saved ${String(answer)}`),
     onDone,
   });
   return { log, onDone, onError, queue };
 }
 
 describe('createMarkQueue', () => {
-  it('sends quick clicks one at a time, in order, then loads the screen once', async () => {
+  it('sends quick clicks one at a time, in order, and uses each answer without loading again', async () => {
     const { log, onDone, queue } = setup();
     const a = request(log, 'a');
     const b = request(log, 'b');
@@ -46,12 +46,12 @@ describe('createMarkQueue', () => {
     expect(log).toEqual(['a']);
     a.end(true);
     await settle();
-    expect(log).toEqual(['a', 'b']);
+    expect(log).toEqual(['a', 'saved a', 'b']);
     b.end(true);
     await settle();
     c.end(true);
     await settle();
-    expect(log).toEqual(['a', 'b', 'c', 'saved', 'refresh']);
+    expect(log).toEqual(['a', 'saved a', 'b', 'saved b', 'c', 'saved c']);
     expect(onDone).toHaveBeenCalledOnce();
     expect(onDone).toHaveBeenCalledWith(true, new Set());
   });
@@ -68,10 +68,10 @@ describe('createMarkQueue', () => {
     }
     mark.end(true);
     await settle();
-    expect(log).toEqual(['mark a', 'last undo a', 'saved', 'refresh']);
+    expect(log).toEqual(['mark a', 'saved mark a', 'last undo a', 'saved last undo a']);
   });
 
-  it('goes on after a failure and reports which key failed', async () => {
+  it('goes on after a failure, loads the screen again and reports which key failed', async () => {
     const { log, onDone, onError, queue } = setup(false);
     const a = request(log, 'a');
     const b = request(log, 'b');
@@ -82,8 +82,29 @@ describe('createMarkQueue', () => {
     b.end(true);
     await settle();
     expect(onError).toHaveBeenCalledOnce();
-    expect(log).toEqual(['a', 'b', 'saved', 'refresh']);
+    expect(log).toEqual(['a', 'b', 'saved b', 'refresh']);
     expect(onDone).toHaveBeenCalledWith(false, new Set(['a']));
+  });
+
+  it('waits for an answer to be used before the next change is sent', async () => {
+    const log: string[] = [];
+    let used!: () => void;
+    const queue = createMarkQueue({
+      refresh: async () => true,
+      onError: () => {},
+      onSaved: () => new Promise<void>((resolve) => (used = resolve)),
+      onDone: () => log.push('done'),
+    });
+    const a = request(log, 'a');
+    const b = request(log, 'b');
+    queue.add('a', a.send);
+    queue.add('b', b.send);
+    a.end(true);
+    await settle();
+    expect(log).toEqual(['a']);
+    used();
+    await settle();
+    expect(log).toEqual(['a', 'b']);
   });
 
   it('keeps the marks when a click comes while the screen loads again', async () => {
@@ -98,17 +119,41 @@ describe('createMarkQueue', () => {
     });
     const a = request(log, 'a');
     queue.add('a', a.send);
-    a.end(true);
+    a.end(false); // a failure: the screen loads again
     await settle();
     const b = request(log, 'b');
     queue.add('b', b.send); // while loading
     loaded(true);
     await settle();
     expect(onDone).not.toHaveBeenCalled();
-    b.end(true);
+    b.end(false);
     await settle();
     loaded(true);
     await settle();
     expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('createMarkQueue with an answer it cannot use', () => {
+  it('loads the screen again at the end, without an error', async () => {
+    const log: string[] = [];
+    const onDone = vi.fn();
+    const onError = vi.fn();
+    const queue = createMarkQueue({
+      refresh: async () => {
+        log.push('refresh');
+        return true;
+      },
+      onError,
+      onSaved: () => false, // e.g. a server of an older version
+      onDone,
+    });
+    const a = request(log, 'a');
+    queue.add('a', a.send);
+    a.end(true);
+    await settle();
+    expect(log).toEqual(['a', 'refresh']);
+    expect(onError).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledWith(true, new Set());
   });
 });

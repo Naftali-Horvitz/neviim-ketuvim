@@ -1,4 +1,11 @@
-import type { DayStatus, LeafUnit, ScheduleDay } from '@learning-tracker/shared';
+import type {
+  DayStatus,
+  LeafUnit,
+  ProgressChange,
+  ScheduleDay,
+  Today,
+  TrackSchedule,
+} from '@learning-tracker/shared';
 
 /** Key of a mark for a whole day of a track (see useMarks). */
 export const dayKey = (trackId: string, date: string) => `day:${trackId}:${date}`;
@@ -46,3 +53,41 @@ export function markedDay(
 /** Whether a mark for this day, or one of its units, is not confirmed yet. */
 export const isMarking = (day: ScheduleDay, trackId: string, marks: ReadonlyMap<string, boolean>) =>
   marks.has(dayKey(trackId, day.date)) || day.units.some((u) => marks.has(unitKey(trackId, u.id)));
+
+/** Whether a server's answer to a mark is a `ProgressChange` (servers before it answered less). */
+export const isProgressChange = (answer: unknown): answer is ProgressChange =>
+  typeof answer === 'object' &&
+  answer !== null &&
+  'trackId' in answer &&
+  'completedCount' in answer &&
+  'daysBehind' in answer &&
+  'day' in answer;
+
+/** The board after a change the server confirmed (see `ProgressChange`). */
+export function applyToSchedule(schedule: TrackSchedule, change: ProgressChange): TrackSchedule {
+  if (change.trackId !== schedule.trackId) return schedule;
+  const { day } = change;
+  return {
+    ...schedule,
+    completedCount: change.completedCount,
+    daysBehind: change.daysBehind,
+    days: day ? schedule.days.map((d) => (d.date === day.date ? day : d)) : schedule.days,
+  };
+}
+
+/** "Today" after a change the server confirmed. */
+export function applyToToday(today: Today, change: ProgressChange): Today {
+  return {
+    ...today,
+    tracks: today.tracks.map((t) =>
+      t.id !== change.trackId
+        ? t
+        : {
+            ...t,
+            completedCount: change.completedCount,
+            daysBehind: change.daysBehind,
+            day: t.day && change.day?.date === t.day.date ? change.day : t.day,
+          },
+    ),
+  };
+}

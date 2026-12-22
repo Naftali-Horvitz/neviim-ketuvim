@@ -1,6 +1,14 @@
 import type { LeafUnit, ScheduleDay } from '@learning-tracker/shared';
 import { describe, expect, it } from 'vitest';
-import { dayKey, isMarking, markedDay, unitKey } from './marks.ts';
+import {
+  applyToSchedule,
+  applyToToday,
+  dayKey,
+  isProgressChange,
+  isMarking,
+  markedDay,
+  unitKey,
+} from './marks.ts';
 
 const unit = (id: number, completed = false): LeafUnit => ({
   id,
@@ -54,5 +62,63 @@ describe('markedDay', () => {
     expect(markedDay(d, 't', TODAY, other)).toBe(d);
     expect(isMarking(d, 't', other)).toBe(false);
     expect(isMarking(d, 't', marks([unitKey('t', 1), false]))).toBe(true);
+  });
+});
+
+describe('applying what the server answered', () => {
+  const done = day('2026-12-15', [unit(1, true)], 'done');
+  const missed = day('2026-12-15', [unit(1)], 'missed');
+  const other = day('2026-12-16', [unit(2)], 'missed');
+  const change = { trackId: 't', completedCount: 7, daysBehind: 1, day: done };
+
+  it('puts the day and the totals into the board', () => {
+    const schedule = {
+      trackId: 't',
+      today: TODAY,
+      startDate: '2026-12-01',
+      endDate: '2027-01-01',
+      dayCount: 2,
+      leafCount: 2,
+      leafType: 'chapter',
+      completedCount: 6,
+      daysBehind: 2,
+      days: [missed, other],
+    };
+    const after = applyToSchedule(schedule, change);
+    expect(after).toMatchObject({ completedCount: 7, daysBehind: 1, days: [done, other] });
+    expect(applyToSchedule({ ...schedule, trackId: 'x' }, change)).toEqual({
+      ...schedule,
+      trackId: 'x',
+    });
+  });
+
+  it("updates the track in today's list, and its day only when it is today's", () => {
+    const track = {
+      id: 't',
+      title: 'תנ״ך',
+      status: 'active' as const,
+      leafCount: 2,
+      leafType: 'chapter',
+      completedCount: 6,
+      daysBehind: 2,
+      day: missed,
+    };
+    const today = { date: '2026-12-15', tracks: [track, { ...track, id: 'x' }] };
+    const after = applyToToday(today, change);
+    expect(after.tracks[0]).toMatchObject({ completedCount: 7, daysBehind: 1, day: done });
+    expect(after.tracks[1]).toEqual(today.tracks[1]);
+    // A unit of another day was marked: today's portion stays as it is.
+    const later = applyToToday(today, { ...change, day: other });
+    expect(later.tracks[0]!.day).toBe(missed);
+  });
+});
+
+describe('isProgressChange', () => {
+  it('tells the answer of this server from those of older ones', () => {
+    expect(isProgressChange({ trackId: 't', completedCount: 1, daysBehind: 0, day: null })).toBe(
+      true,
+    );
+    expect(isProgressChange({ date: '2026-12-15', status: 'done' })).toBe(false); // a day
+    expect(isProgressChange(undefined)).toBe(false); // 204
   });
 });

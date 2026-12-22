@@ -27,8 +27,7 @@ export function createScheduleController(service: ScheduleService) {
   const setUnit = (completed: boolean) => async (req: UnitRequest, res: Response) => {
     const trackId = parseUuid(req.params.trackId, 'trackId');
     const unitId = parsePositiveInt(req.params.unitId, 'unitId');
-    await service.setUnit(currentUser(res), trackId, unitId, completed);
-    res.status(204).end();
+    send(res, await service.setUnit(currentUser(res), trackId, unitId, completed));
   };
 
   return {

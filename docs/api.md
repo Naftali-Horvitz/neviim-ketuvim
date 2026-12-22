@@ -399,7 +399,12 @@ The daily board: `today`, `startDate`, `endDate`, `dayCount`, `leafCount`, `leaf
 ### `PUT` / `DELETE /api/tracks/:trackId/days/:date`
 
 Marks / unmarks every unit of one day. Any day of the schedule may be marked: past, today or ahead
-of time. Idempotent. Returns the day. `400` for a date outside the schedule.
+of time. Idempotent. `400` for a date outside the schedule. Returns a `ProgressChange`, the track
+after the change, so screens update without loading the board again:
+
+```json
+{ "data": { "trackId": "…", "completedCount": 246, "daysBehind": 1, "day": { "date": "2026-12-01", "status": "done", … } } }
+```
 
 ### `PUT /api/tracks/:trackId/days/:date/through`
 
@@ -408,8 +413,9 @@ as they are. `204`. A date outside the schedule → `400`.
 
 ### `PUT` / `DELETE /api/tracks/:trackId/progress/:unitId`
 
-Marks / unmarks one unit (also in a track without a schedule). Idempotent. `204`. `404` when the unit
-is not a unit of the track.
+Marks / unmarks one unit (also in a track without a schedule). Idempotent. Returns a
+`ProgressChange` like the day above; `day` is the day the unit is on, or `null` in a track without a
+schedule. `404` when the unit is not a unit of the track.
 
 Progress belongs to the track: the same chapter in two tracks is marked separately.
 

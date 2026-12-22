@@ -48,6 +48,18 @@ export type TrackSchedule = {
 };
 
 /**
+ * Answer to marking a day or a unit (`PUT` / `DELETE …/days/:date`, `…/progress/:unitId`): the
+ * track's totals after the change, and the day that changed — null when the track has no schedule
+ * or the unit is not on any day — so screens update without loading the board again.
+ */
+export type ProgressChange = {
+  trackId: string;
+  completedCount: number;
+  daysBehind: number;
+  day: ScheduleDay | null;
+};
+
+/**
  * Where a track stands today: `active` (today is a study day), `notStarted`, `ended`,
  * or `unscheduled` (a track without dates).
  */

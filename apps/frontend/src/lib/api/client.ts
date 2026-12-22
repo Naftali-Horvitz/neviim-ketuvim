@@ -9,7 +9,7 @@ import type {
   HealthStatus,
   Profile,
   ProfileUpdate,
-  ScheduleDay,
+  ProgressChange,
   Stats,
   Today,
   Track,
@@ -140,14 +140,14 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     getSchedule: (token: string, id: string, range: { from?: string; to?: string } = {}) =>
       request<TrackSchedule>(`${track(id)}/schedule${query(range)}`, { token }),
     setDay: (token: string, id: string, date: string, completed: boolean) =>
-      request<ScheduleDay>(`${track(id)}/days/${date}`, {
+      request<ProgressChange>(`${track(id)}/days/${date}`, {
         method: completed ? 'PUT' : 'DELETE',
         token,
       }),
     markThrough: (token: string, id: string, date: string) =>
       request<void>(`${track(id)}/days/${date}/through`, { method: 'PUT', token }),
     setUnit: (token: string, id: string, unitId: number, completed: boolean) =>
-      request<void>(`${track(id)}/progress/${unitId}`, {
+      request<ProgressChange>(`${track(id)}/progress/${unitId}`, {
         method: completed ? 'PUT' : 'DELETE',
         token,
       }),

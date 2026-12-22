@@ -103,9 +103,13 @@ days for the preview, like the server's `scheduleEngine`.
   `lib/marks.ts`) are applied to the loaded data (`markedDay`), so counts, "next up" and "to catch
   up" follow at once too. Changes are sent one at a time in the order clicked: quick clicks are
   never lost, an undo is sent after its mark, and a change still waiting is replaced by a newer one
-  for the same row. Only the row waiting for the server is `aria-busy`; nothing is locked. When
-  nothing is left to send, the screen reloads and the marks are dropped. A failed mark returns to
-  what the server has, with `SaveError`; if the reload fails (offline), saved marks stay shown.
+  for the same row. Only the row waiting for the server is `aria-busy`; nothing is locked. Each
+  answer (`ProgressChange`: the day and the track's totals) is put into the screen's data with
+  `useApiData().update` (`applyToToday`, `applyToSchedule`), so the board is not loaded again; a
+  refresh still running for that screen is cancelled first, so it cannot bring back older data.
+  When nothing is left to send the marks are dropped. After a failure the screen loads again and
+  the failed mark returns to what the server has, with `SaveError`; if that load fails (offline),
+  saved marks stay shown.
   "Learned up to here" still uses `useAction` and locks the board while it runs.
 
 ## Data access
@@ -160,7 +164,7 @@ also proxies `/api` to the backend.
 - `lib/dates.test.ts` — Hebrew numerals and dates, Gregorian dates.
 - `lib/api/queryClient.test.ts` — which failed loads are tried again.
 - `lib/api/savedCache.test.ts` — what is kept on the device and restored (day, age, sign-out).
-- `lib/api/useMarks.test.ts`, `lib/marks.test.ts` — marks sent in order (quick clicks, undo,
+- `lib/api/useMarks.test.ts`, `lib/marks.test.ts` — marks sent in order (quick clicks, undo, answers used,
   failures, a click while reloading) and how a marked day is shown.
 - `app/AppRoutes.test.tsx` — routing per session state (loading, signed out, signed in, not
   found), rendered to a string.

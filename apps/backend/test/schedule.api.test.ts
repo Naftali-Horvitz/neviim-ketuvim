@@ -2,7 +2,13 @@
  * Daily board, marking and /api/today end-to-end, with "today" fixed to 3 Dec 2026 (23 Kislev 5787).
  */
 import type { PGlite } from '@electric-sql/pglite';
-import type { ScheduleDay, Today, Track, TrackSchedule } from '@learning-tracker/shared';
+import type {
+  ProgressChange,
+  ScheduleDay,
+  Today,
+  Track,
+  TrackSchedule,
+} from '@learning-tracker/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestAuth, type TestAuth } from './helpers/auth.ts';
 import { startTestServer, type TestServer } from './helpers/server.ts';
@@ -153,31 +159,46 @@ describe('GET /api/tracks/:trackId/schedule', () => {
 });
 
 describe('marking days and units', () => {
-  it('marks today, then a missed day, and updates "behind"', async () => {
-    const today = await call<ScheduleDay>('PUT', `/api/tracks/${tanakh}/days/2026-12-03`, USER_A);
+  it('marks today, then a missed day, and answers with the track as it is now', async () => {
+    const today = await call<ProgressChange>(
+      'PUT',
+      `/api/tracks/${tanakh}/days/2026-12-03`,
+      USER_A,
+    );
     expect(today.status).toBe(200);
-    expect(today.body.data).toMatchObject({ status: 'done', completedCount: 3 });
+    expect(today.body.data!.day).toMatchObject({ status: 'done', completedCount: 3 });
 
-    await call('PUT', `/api/tracks/${tanakh}/days/2026-12-01`, USER_A);
+    const missed = await call<ProgressChange>(
+      'PUT',
+      `/api/tracks/${tanakh}/days/2026-12-01`,
+      USER_A,
+    );
     const s = (await call<TrackSchedule>('GET', `/api/tracks/${tanakh}/schedule`, USER_A)).body
       .data!;
     expect(s.daysBehind).toBe(1);
     expect(s.completedCount).toBe(246);
+    // The answer has what the board would show after loading it again.
+    expect(missed.body.data).toEqual({
+      trackId: tanakh,
+      completedCount: s.completedCount,
+      daysBehind: s.daysBehind,
+      day: s.days.find((d) => d.date === '2026-12-01'),
+    });
   });
 
   it('is idempotent and can be undone', async () => {
     await call('PUT', `/api/tracks/${tanakh}/days/2026-12-01`, USER_A);
-    const undone = await call<ScheduleDay>(
+    const undone = await call<ProgressChange>(
       'DELETE',
       `/api/tracks/${tanakh}/days/2026-12-01`,
       USER_A,
     );
-    expect(undone.body.data).toMatchObject({ status: 'missed', completedCount: 0 });
+    expect(undone.body.data!.day).toMatchObject({ status: 'missed', completedCount: 0 });
   });
 
   it('allows marking a future day ahead of time', async () => {
-    const res = await call<ScheduleDay>('PUT', `/api/tracks/${tanakh}/days/2026-12-10`, USER_A);
-    expect(res.body.data!.status).toBe('done');
+    const res = await call<ProgressChange>('PUT', `/api/tracks/${tanakh}/days/2026-12-10`, USER_A);
+    expect(res.body.data!.day!.status).toBe('done');
     await call('DELETE', `/api/tracks/${tanakh}/days/2026-12-10`, USER_A);
   });
 
@@ -198,16 +219,42 @@ describe('marking days and units', () => {
   });
 
   it('marks single units, also in a track without a schedule', async () => {
-    expect(
-      (await call('PUT', `/api/tracks/${unscheduled}/progress/${psalm1}`, USER_A)).status,
-    ).toBe(204);
+    const marked = await call<ProgressChange>(
+      'PUT',
+      `/api/tracks/${unscheduled}/progress/${psalm1}`,
+      USER_A,
+    );
+    expect(marked.status).toBe(200);
+    expect(marked.body.data).toEqual({
+      trackId: unscheduled,
+      completedCount: 1,
+      daysBehind: 0,
+      day: null,
+    });
     const [track] = (await call<Track[]>('GET', '/api/tracks', USER_A)).body.data!.filter(
       (t) => t.id === unscheduled,
     );
     expect(track!.completedCount).toBe(1);
-    expect(
-      (await call('DELETE', `/api/tracks/${unscheduled}/progress/${psalm1}`, USER_A)).status,
-    ).toBe(204);
+    const undone = await call<ProgressChange>(
+      'DELETE',
+      `/api/tracks/${unscheduled}/progress/${psalm1}`,
+      USER_A,
+    );
+    expect(undone.body.data!.completedCount).toBe(0);
+  });
+
+  it('answers a unit mark with the day it belongs to', async () => {
+    const before = (await call<TrackSchedule>('GET', `/api/tracks/${tanakh}/schedule`, USER_A)).body
+      .data!;
+    const day = before.days.find((d) => d.date === '2026-12-12')!;
+    const res = await call<ProgressChange>(
+      'PUT',
+      `/api/tracks/${tanakh}/progress/${day.units[0]!.id}`,
+      USER_A,
+    );
+    expect(res.body.data!.completedCount).toBe(before.completedCount + 1);
+    expect(res.body.data!.day).toMatchObject({ date: '2026-12-12', completedCount: 1 });
+    await call('DELETE', `/api/tracks/${tanakh}/progress/${day.units[0]!.id}`, USER_A);
   });
 
   it('answers 404 for a unit that is not in the track', async () => {

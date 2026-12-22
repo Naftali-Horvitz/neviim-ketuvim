@@ -37,7 +37,7 @@ async function call<T>(method: string, path: string, userId: string | null, body
 
 const mark = (unitId: number) =>
   call('PUT', `/api/tracks/${track}/progress/${unitId}`, USER_A).then((r) =>
-    expect(r.status).toBe(204),
+    expect(r.status).toBe(200),
   );
 const setContent = (unitIds: unknown, userId: string | null = USER_A) =>
   call<Track>('PUT', `/api/tracks/${track}/content`, userId, { unitIds });

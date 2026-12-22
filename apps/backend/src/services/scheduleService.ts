@@ -1,6 +1,7 @@
 import type {
   DayStatus,
   LeafUnit,
+  ProgressChange,
   ScheduleDay,
   Today,
   TodayTrack,
@@ -67,6 +68,23 @@ export function leafTypeOf(leaves: LeafUnit[]): string | null {
 
 const countCompleted = (leaves: LeafUnit[]) => leaves.filter((l) => l.completed).length;
 
+/** Records a change of the leaves `[from, to)` in the plan already loaded. */
+function setCompleted(plan: Plan, from: number, to: number, completed: boolean) {
+  for (let i = from; i < to; i++) {
+    plan.completed[i] = completed;
+    plan.leaves[i] = { ...plan.leaves[i]!, completed };
+  }
+}
+
+function changeOf(plan: Plan, day: DayPortion | undefined, today: string): ProgressChange {
+  return {
+    trackId: plan.header.id,
+    completedCount: countCompleted(plan.leaves),
+    daysBehind: daysBehind(plan.days, plan.completed, today),
+    day: day ? toDay(plan, day, today) : null,
+  };
+}
+
 /** Daily boards, "today" and marking progress. Every query runs as the user (RLS). */
 export function createScheduleService(db: Db, now: () => Date = () => new Date()) {
   const loadPlan = async (tx: Db, trackId: string): Promise<Plan> => {
@@ -109,13 +127,13 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
       });
     },
 
-    /** Marks (or unmarks) every unit of one day; returns the day. Any date of the schedule (D12). */
+    /** Marks (or unmarks) every unit of one day. Any date of the schedule (D12). */
     setDay(
       user: AuthUser,
       trackId: string,
       date: string,
       completed: boolean,
-    ): Promise<ScheduleDay> {
+    ): Promise<ProgressChange> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
         const plan = await loadPlan(tx, trackId);
@@ -123,11 +141,8 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
         const ids = plan.leaves.slice(day.from, day.to).map((l) => l.id);
         if (completed) await repo.mark(tx, trackId, user.id, ids);
         else await repo.unmark(tx, trackId, ids);
-        for (let i = day.from; i < day.to; i++) {
-          plan.completed[i] = completed;
-          plan.leaves[i] = { ...plan.leaves[i]!, completed };
-        }
-        return toDay(plan, day, today);
+        setCompleted(plan, day.from, day.to, completed);
+        return changeOf(plan, day, today);
       });
     },
 
@@ -142,13 +157,28 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     },
 
     /** Marks (or unmarks) one leaf of the track. Works also for tracks without a schedule. */
-    setUnit(user: AuthUser, trackId: string, unitId: number, completed: boolean): Promise<void> {
+    setUnit(
+      user: AuthUser,
+      trackId: string,
+      unitId: number,
+      completed: boolean,
+    ): Promise<ProgressChange> {
+      const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
-        if (!(await repo.findHeader(tx, trackId))) throw notFound('Track not found');
+        const header = await repo.findHeader(tx, trackId);
+        if (!header) throw notFound('Track not found');
         const leaves = (await repo.findLeaves(tx, [trackId])).get(trackId)!;
-        if (!leaves.some((l) => l.id === unitId)) throw notFound('Unit not found in the track');
+        const index = leaves.findIndex((l) => l.id === unitId);
+        if (index === -1) throw notFound('Unit not found in the track');
         if (completed) await repo.mark(tx, trackId, user.id, [unitId]);
         else await repo.unmark(tx, trackId, [unitId]);
+        leaves[index] = { ...leaves[index]!, completed };
+        const plan = makePlan(header, leaves);
+        if (!plan) {
+          return { trackId, completedCount: countCompleted(leaves), daysBehind: 0, day: null };
+        }
+        const day = plan.days.find((d) => index >= d.from && index < d.to);
+        return changeOf(plan, day, today);
       });
     },
 
