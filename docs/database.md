@@ -18,7 +18,8 @@ supabase/
 │   ├── 20261215000000_allow_track_restart.sql    Updating a track's dates
 │   ├── 20261216000000_allow_custom_content.sql   Users write their own content units
 │   ├── 20261217000000_add_study_days.sql         Study days of custom schedules
-│   └── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
+│   ├── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
+│   └── 20261223000000_add_study_level.sql        Counting level of collections, templates, tracks
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
@@ -59,6 +60,7 @@ Mishnah → order → tractate → chapter → mishnah; Shulchan Aruch → secti
 | `sort_path`   | `integer[]`   | Positions from the root; `order by sort_path` = full tree order — **trigger** |
 | `is_leaf`     | `boolean`     | True when the unit has no children (the unit marked as learned) — **trigger** |
 | `sefaria_ref` | `text`        | Sefaria reference (`Joshua 1`) for a future text integration                  |
+| `count_level` | `text`        | On a collection: unit type it is counted by by default (`daf`); null = leaves |
 | `created_at`  | `timestamptz` | Default `now()`                                                               |
 
 Rules enforced by constraints and triggers:
@@ -80,6 +82,13 @@ index for it, because array comparisons are not _leakproof_, so a search reads t
 queries therefore skip the search where it is not needed: a unit that is a leaf (a chapter) is its
 own only leaf. Tracks made of single chapters and private books of 900 chapters are fast that way;
 a track of whole books still searches once per book.
+
+**Counting level.** A track counts the units of its `study_level` (templates have one too), and a
+collection's `count_level` is what the catalog counts it by and the default for new tracks. Null
+means the leaves, as before the levels existed, so tracks made earlier did not change. The Talmud's
+leaves are amudim, but Daf Yomi counts dafim; the Mishnah's leaves are mishnayot, but Perek Yomi
+counts chapters. `isCounted` and `countAt` in `contentRepository.ts` write it in SQL; progress is
+stored on the units of the level (a daf, not its amudim).
 
 ### Private books
 
@@ -124,7 +133,8 @@ Migration `20261213000000_create_tracks.sql`, seed `seeds/20_track_templates.sql
 
 Predefined tracks in the shared catalog: `catalog_key` (stable, e.g. `tanakh.annual`), Hebrew title
 and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `cycle_start`) and
-`position`. Items are catalog units in order. Seeded: **תנ״ך בשנה** (`tanakh`, 929 chapters) and
+`position`, and `study_level` (the counting level of its tracks; null = the leaves). Items are
+catalog units in order. Seeded: **תנ״ך בשנה** (`tanakh`, 929 chapters) and
 **נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters).
 
 ### `tracks`
@@ -139,6 +149,7 @@ and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `c
 | `start_date`    | `date`        | First study day; null only for `none`                                                                  |
 | `end_date`      | `date`        | Last study day (inclusive); `>= start_date`                                                            |
 | `study_days`    | `smallint[]`  | Days of the week with learning, 0 = Sunday … 6 = Saturday; default all. Other values only for `custom` |
+| `study_level`   | `text`        | → `unit_types`. The type the track is divided and marked by (`daf`, `chapter`); null = the leaves      |
 | `created_at`    | `timestamptz` |                                                                                                        |
 | `updated_at`    | `timestamptz` |                                                                                                        |
 

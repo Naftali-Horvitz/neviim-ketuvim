@@ -1,6 +1,6 @@
 import type { LeafUnit, ScheduleKind, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { inSubtree } from './contentRepository.ts';
+import { inSubtree, isCounted } from './contentRepository.ts';
 
 /** What the schedule needs to know about a track. */
 export type TrackHeader = {
@@ -42,8 +42,8 @@ export const progressRepository = {
   },
 
   /**
-   * The leaves of the given tracks in learning order (item order, then tree order), with
-   * their completion. Grouped by track id.
+   * The units the given tracks are counted by (their `study_level`; the leaves when it is null), in
+   * learning order (item order, then tree order), with their completion. Grouped by track id.
    */
   async findLeaves(tx: Db, trackIds: string[]): Promise<Map<string, LeafUnit[]>> {
     const { rows } = await tx.query<LeafUnit & { trackId: string }>(
@@ -52,14 +52,17 @@ export const progressRepository = {
          exists (select 1 from public.progress pr
                  where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed
        from public.track_items i
+       join public.tracks t on t.id = i.track_id
        join public.content_units u on u.id = i.unit_id
-       -- A unit that is a leaf is its own leaf, without a search (see LEAF_COUNT).
+       -- A unit that is counted itself is its own only unit, without a search (see countAt).
        join lateral (
-         select u.id, u.unit_type, u.title_he, u.label_he, u.parent_id, u.sort_path where u.is_leaf
+         select u.id, u.unit_type, u.title_he, u.label_he, u.parent_id, u.sort_path
+         where ${isCounted('u', 't.study_level')}
          union all
          select l.id, l.unit_type, l.title_he, l.label_he, l.parent_id, l.sort_path
          from public.content_units l
-         where not u.is_leaf and l.is_leaf and ${inSubtree('l', 'u')}
+         where not ${isCounted('u', 't.study_level')} and ${isCounted('l', 't.study_level')}
+           and ${inSubtree('l', 'u')}
        ) l on true
        left join public.content_units p on p.id = l.parent_id
        where i.track_id = any($1::uuid[])

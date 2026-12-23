@@ -67,8 +67,9 @@ A unit (`ContentUnit`):
 }
 ```
 
-`isLeaf` marks the units that are learned (chapters in Tanakh); `leafCount` is the number of leaves in
-the unit's subtree (`50` for Genesis, `929` for Tanakh).
+`isLeaf` marks the units that have no children. `leafCount` is the number of units the unit is
+counted as, at its collection's counting level (the leaves when the collection has none): `50` for
+Genesis and `929` for the Tanakh (chapters, its leaves); dafim, not amudim, in the Talmud.
 `leafType` is the unit type of those leaves (`chapter`, `daf`, `siman`, …), or `null` when they are of
 different types. Tracks, templates, schedules, today and statistics report it next to their
 `leafCount` as well, so that a client can say "63 dapim" instead of "63 chapters".
@@ -242,8 +243,9 @@ A track (`GET /api/tracks/:trackId`, and the response of `POST` and `PATCH`):
 ```
 
 `schedule` is `{ "kind": "none" }`, or `annual` / `custom` with ISO `startDate` and `endDate`
-(inclusive). `units` is the content in learning order; `leafCount` is the number of units that are
-marked as learned (chapters in the Tanakh).
+(inclusive). `units` is the content in learning order. `studyLevel` is the unit type the track is
+divided and marked by (`daf`, `chapter`, `mishnah`…), or `null` for the leaves of its content (every
+track made before the counting level existed). `leafCount` is the number of units at that level.
 
 ### `GET /api/tracks`
 
@@ -278,6 +280,10 @@ Body (at most 64 KB): a title, a schedule, and **one** source — a template or 
   template may be started with a custom schedule (joining mid-year and spreading from today).
 - `unitIds`: 1–1000 distinct catalog unit ids of any level, in learning order. A range of chapters
   is sent as its chapter ids.
+- `studyLevel` (optional, with `unitIds` only): the unit type to count by, e.g. `"amud"` instead of
+  `"daf"`. Every unit must contain units of that type (`400` otherwise: a track counted by dafim
+  cannot hold a single amud). Default: the counting level of the units' collection when they all
+  come from collections with the same level, otherwise the leaves. A template brings its own level.
 
 `201` with the new track. `400` for invalid input, an unknown template or unit; `409` when one unit
 contains another (e.g. a book and one of its chapters). Different tracks may contain the same
@@ -290,7 +296,7 @@ Exactly `{ "title": "…" }`. Returns the track.
 ### `PUT /api/tracks/:trackId/content`
 
 Body: exactly `{ "unitIds": [...] }`, the whole new content in learning order (same rules as in
-`POST`: 1–1000 ids, no repeats, no overlap → `409`). Returns the track. Progress on units that stay
+`POST`: 1–1000 ids, no repeats, no overlap → `409`, units of the track's level → `400`). Returns the track. Progress on units that stay
 is kept; progress on removed units is deleted. The days are laid out again over the same dates.
 
 ### `POST /api/tracks/:trackId/restart`
@@ -301,8 +307,8 @@ today with the same study days and as many of them; an `annual` schedule keeps i
 ### `GET /api/catalog/units/:unitId/progress`
 
 Signed in. The user's tracks that contain the unit (or part of it):
-`[{ trackId, title, leafCount, completedCount, completedUnitIds }]`, counting only the unit's
-leaves that are in the track. Empty when no track contains it.
+`[{ trackId, title, leafCount, completedCount, completedUnitIds }]`, counting the units inside it
+at each track's own level that are in the track. Empty when no track contains it.
 
 ### `DELETE /api/tracks/:trackId`
 

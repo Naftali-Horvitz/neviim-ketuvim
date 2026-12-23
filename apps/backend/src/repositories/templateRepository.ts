@@ -1,10 +1,14 @@
 import type { TrackTemplate, TrackUnit } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
+import { countAt, typeAt } from './contentRepository.ts';
 
-/** JSON of a catalog unit (alias `u`) as a TrackUnit. Shared by templates and tracks. */
+/**
+ * JSON of a catalog unit (alias `u`) as a TrackUnit, counted at the level of `t` (a template or a
+ * track: both have `study_level`). Shared by templates and tracks.
+ */
 export const TRACK_UNIT_JSON = `json_build_object('id', u.id, 'parentId', u.parent_id, 'catalogKey', u.catalog_key,
-  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he, 'leafCount', ${LEAF_COUNT}, 'leafType', ${LEAF_TYPE})`;
+  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he,
+  'leafCount', ${countAt('t.study_level')}, 'leafType', ${typeAt('t.study_level')})`;
 
 type TemplateRow = Omit<TrackTemplate, 'leafCount' | 'leafType'>;
 
@@ -24,6 +28,7 @@ export function createTemplateRepository(db: Db) {
   const select = (where: string) => `
     select t.id::int as id, t.catalog_key as "catalogKey", t.title_he as "titleHe",
       t.description_he as "descriptionHe", t.schedule_kind as "scheduleKind",
+      t.study_level as "studyLevel",
       coalesce((
         select json_agg(${TRACK_UNIT_JSON} order by i.position)
         from public.track_template_items i

@@ -33,7 +33,11 @@ export type ScheduleInput =
   | { kind: 'annual'; hebrewYear: number }
   | { kind: 'custom'; startDate: string; endDate: string; studyDays?: Weekday[] };
 
-/** A catalog unit inside a track or template, with the number of leaves below it. */
+/**
+ * A catalog unit inside a track or template, with the number of units it counts. "Leaf" in these
+ * types means a unit at the track's counting level (`studyLevel`): the units that are marked as
+ * learned. Without a level these are the leaves of the content tree.
+ */
 export type TrackUnit = ContentUnitRef & {
   parentId: number | null;
   labelHe: string | null;
@@ -49,6 +53,8 @@ export type TrackTemplate = {
   titleHe: string;
   descriptionHe: string | null;
   scheduleKind: ScheduleKind | 'fixed_cycle';
+  /** The unit type a track from this template is counted by; null = the leaves. */
+  studyLevel: string | null;
   units: TrackUnit[];
   /** Total number of leaves (the units that are marked as learned), e.g. 929. */
   leafCount: number;
@@ -63,6 +69,8 @@ export type TrackSummary = {
   /** Key of the template the track was created from, if any. */
   templateKey: string | null;
   schedule: Schedule;
+  /** The unit type the track is divided and marked by (`daf`, `chapter`…); null = the leaves. */
+  studyLevel: string | null;
   leafCount: number;
   /** Type of the leaves, or null when they are of different types. */
   leafType: string | null;
@@ -77,7 +85,16 @@ export type Track = TrackSummary & { units: TrackUnit[] };
 /** `POST /api/tracks`: from a template, or from units chosen in the catalog. */
 export type TrackCreate =
   | { title: string; templateKey: string; schedule: ScheduleInput }
-  | { title: string; unitIds: number[]; schedule: ScheduleInput };
+  | {
+      title: string;
+      unitIds: number[];
+      schedule: ScheduleInput;
+      /**
+       * The unit type to count by. Every unit must contain units of that type. Default: the
+       * counting level of the units' collection, else the leaves.
+       */
+      studyLevel?: string;
+    };
 
 /** `PATCH /api/tracks/:trackId`. */
 export type TrackUpdate = { title: string };

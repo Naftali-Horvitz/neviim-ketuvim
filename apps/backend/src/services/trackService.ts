@@ -118,8 +118,13 @@ export function parseTrackCreate(body: unknown): TrackCreate {
     }
     return { title, schedule, templateKey: body.templateKey };
   }
-  checkKeys(body, ['title', 'schedule', 'unitIds'], 'body');
-  return { title, schedule, unitIds: parseUnitIds(body.unitIds) };
+  checkKeys(body, ['title', 'schedule', 'unitIds', 'studyLevel'], 'body');
+  const unitIds = parseUnitIds(body.unitIds);
+  if (body.studyLevel === undefined) return { title, schedule, unitIds };
+  if (typeof body.studyLevel !== 'string' || !/^[a-z][a-z_]{0,29}$/.test(body.studyLevel)) {
+    throw badRequest('studyLevel must be a unit type, e.g. chapter or daf');
+  }
+  return { title, schedule, unitIds, studyLevel: body.studyLevel };
 }
 
 function parseUnitIds(unitIds: unknown): number[] {
@@ -195,14 +200,20 @@ export function createTrackService(
   templates: TemplateRepository,
   now: () => Date = () => new Date(),
 ) {
-  /** Every unit must be visible to the user, and none may contain another. */
-  const checkUnits = async (tx: Db, unitIds: number[]): Promise<void> => {
+  /**
+   * Every unit must be visible to the user, none may contain another, and each must contain units
+   * of the counting level (a track counted by dafim cannot hold a single amud).
+   */
+  const checkUnits = async (tx: Db, unitIds: number[], level: string | null): Promise<void> => {
     const units = await repo.findUnitPlacements(tx, unitIds);
     if (units.length !== unitIds.length) {
       const found = new Set(units.map((u) => u.id));
       throw badRequest(`Unknown unit: ${unitIds.find((id) => !found.has(id))}`);
     }
     assertNoOverlap(units);
+    if (level === null) return;
+    const empty = await repo.findUnitsWithoutLevel(tx, unitIds, level);
+    if (empty.length > 0) throw badRequest(`Unit ${empty[0]} has no units of type ${level}`);
   };
 
   const get = async (tx: Db, id: string): Promise<Track> => {
@@ -228,18 +239,22 @@ export function createTrackService(
     async create(user: AuthUser, input: TrackCreate): Promise<Track> {
       let templateId: number | null = null;
       let unitIds: number[];
+      let level: string | null | undefined;
       if ('templateKey' in input) {
         const template = await templates.findByKey(input.templateKey);
         if (!template) throw badRequest(`Unknown template: ${input.templateKey}`);
         templateId = template.id;
         unitIds = template.units.map((u) => u.id);
+        level = template.studyLevel;
       } else {
         unitIds = input.unitIds;
+        level = input.studyLevel;
       }
       const schedule = resolveSchedule(input.schedule);
 
       return withUser(db, user, async (tx) => {
-        await checkUnits(tx, unitIds);
+        const studyLevel = level === undefined ? await repo.findDefaultLevel(tx, unitIds) : level;
+        await checkUnits(tx, unitIds, studyLevel);
         const id = await repo.insert(
           tx,
           {
@@ -250,6 +265,7 @@ export function createTrackService(
             startDate: schedule.kind === 'none' ? null : schedule.startDate,
             endDate: schedule.kind === 'none' ? null : schedule.endDate,
             studyDays: schedule.kind === 'custom' ? schedule.studyDays : [...ALL_DAYS],
+            studyLevel,
           },
           unitIds,
         );
@@ -268,7 +284,7 @@ export function createTrackService(
     setContent(user: AuthUser, id: string, { unitIds }: TrackContentUpdate): Promise<Track> {
       return withUser(db, user, async (tx) => {
         if (!(await repo.touch(tx, id))) throw notFound('Track not found');
-        await checkUnits(tx, unitIds);
+        await checkUnits(tx, unitIds, (await get(tx, id)).studyLevel);
         await repo.replaceContent(tx, id, user.id, unitIds);
         return get(tx, id);
       });

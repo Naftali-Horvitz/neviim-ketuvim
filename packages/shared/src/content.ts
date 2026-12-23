@@ -19,11 +19,13 @@ export type ContentUnit = {
   depth: number;
   /** True when the unit has no children (the unit that is marked as learned). */
   isLeaf: boolean;
-  /** Number of leaves in this unit's subtree (1 for a leaf). */
+  /**
+   * Number of units this unit is counted as, at its collection's counting level (the leaves
+   * when it has none): 1 for such a unit itself.
+   */
   leafCount: number;
   /**
-   * Type of the units that are marked as learned (`chapter`, `daf`, …), or null when they are
-   * of different types.
+   * Type of those units (`chapter`, `daf`, …), or null when they are of different types.
    */
   leafType: string | null;
   /** Sefaria reference, e.g. `Joshua 1`. */

@@ -22,22 +22,37 @@ export const inSubtree = (l: string, u: string) =>
   `(${l}.root_id = ${u}.root_id and ${l}.sort_path >= ${u}.sort_path
     and ${l}.sort_path < (${u}.sort_path[1:${u}.depth] || (${u}.sort_path[${u}.depth + 1] + 1)))`;
 
-// The leaves of a unit's subtree. A leaf is its own only leaf: no search (under RLS the search
-// cannot use the index, since array comparisons are not leakproof).
-export const LEAF_COUNT = `(case when u.is_leaf then 1 else (select count(*)::int from public.content_units l
-  where l.is_leaf and ${inSubtree('l', 'u')}) end)`;
+/**
+ * SQL condition: unit `x` is one of the units counted at level `level` (a SQL expression giving a
+ * unit type, or null for the leaves). A track counts the units of its level (`tracks.study_level`):
+ * dafim and not amudim, for example.
+ */
+export const isCounted = (x: string, level: string) =>
+  `(case when ${level} is null then ${x}.is_leaf else ${x}.unit_type = ${level} end)`;
 
-// The type of those leaves, or null when they are of different types.
-export const LEAF_TYPE = `(case when u.is_leaf then u.unit_type else (
+/** The counting level of a unit's collection (alias `u`): what the catalog counts it by. */
+export const ROOT_LEVEL = `(select r.count_level from public.content_units r where r.id = u.root_id)`;
+
+// The counted units of a unit's subtree (alias `u`). A unit that is counted itself is its own only
+// counted unit: no search (under RLS the search cannot use the index, since array comparisons
+// are not leakproof).
+export const countAt = (level: string) => `(case when ${isCounted('u', level)} then 1 else (
+  select count(*)::int from public.content_units l
+  where ${isCounted('l', level)} and ${inSubtree('l', 'u')}) end)`;
+
+// The type of those units, or null when they are of different types.
+export const typeAt = (
+  level: string,
+) => `(case when ${isCounted('u', level)} then u.unit_type else (
   select case when min(l.unit_type) = max(l.unit_type) then min(l.unit_type) end
   from public.content_units l
-  where l.is_leaf and ${inSubtree('l', 'u')}) end)`;
+  where ${isCounted('l', level)} and ${inSubtree('l', 'u')}) end)`;
 
 /** Columns of a ContentUnit (alias `u`). */
 export const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
   u.parent_id::int as "parentId", u.root_id::int as "rootId", u.unit_type as "unitType",
   u.title_he as "titleHe", u.label_he as "labelHe", u.number, u.position, u.depth::int as depth,
-  u.is_leaf as "isLeaf", ${LEAF_COUNT} as "leafCount", ${LEAF_TYPE} as "leafType", u.sefaria_ref as "sefariaRef"`;
+  u.is_leaf as "isLeaf", ${countAt(ROOT_LEVEL)} as "leafCount", ${typeAt(ROOT_LEVEL)} as "leafType", u.sefaria_ref as "sefariaRef"`;
 
 // The unit's ancestors (alias `u`), collection first, as JSON.
 const ANCESTORS = `coalesce((
@@ -109,7 +124,7 @@ export function createContentRepository(db: Db) {
       const { rows } = await db.query<CollectionStats>(
         `select r.id::int as id, r.catalog_key as "catalogKey", r.title_he as "titleHe",
            count(u.id)::int as "unitCount",
-           count(u.id) filter (where u.is_leaf)::int as "leafCount",
+           count(u.id) filter (where ${isCounted('u', 'r.count_level')})::int as "leafCount",
            (select json_object_agg(t.unit_type, t.n order by t.unit_type)
             from (select unit_type, count(*)::int as n from public.content_units
                   where root_id = r.id group by unit_type) t) as "unitTypeCounts"

@@ -1,6 +1,6 @@
 import type { ScheduleKind, TrackUnit, UnitProgress, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { inSubtree, LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
+import { countAt, inSubtree, isCounted, typeAt } from './contentRepository.ts';
 import { TRACK_UNIT_JSON } from './templateRepository.ts';
 
 /** A track row as stored; the service turns it into the API shape. */
@@ -12,6 +12,7 @@ export type TrackRow = {
   startDate: string | null;
   endDate: string | null;
   studyDays: Weekday[];
+  studyLevel: string | null;
   leafCount: number;
   leafType: string | null;
   completedCount: number;
@@ -26,6 +27,7 @@ export type NewTrack = {
   startDate: string | null;
   endDate: string | null;
   studyDays: Weekday[];
+  studyLevel: string | null;
 };
 
 /** A unit as needed to check a track's content: its position in the tree. */
@@ -33,12 +35,12 @@ export type UnitPlacement = { id: number; rootId: number; sortPath: number[] };
 
 const COLUMNS = `t.id, t.title, tt.catalog_key as "templateKey", t.schedule_kind as "scheduleKind",
   to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate",
-  to_json(t.study_days) as "studyDays",
-  (select coalesce(sum(${LEAF_COUNT}), 0)::int
+  to_json(t.study_days) as "studyDays", t.study_level as "studyLevel",
+  (select coalesce(sum(${countAt('t.study_level')}), 0)::int
      from public.track_items i join public.content_units u on u.id = i.unit_id
      where i.track_id = t.id) as "leafCount",
   (select case when bool_and(x.type is not null) and min(x.type) = max(x.type) then min(x.type) end
-     from (select ${LEAF_TYPE} as type
+     from (select ${typeAt('t.study_level')} as type
            from public.track_items i join public.content_units u on u.id = i.unit_id
            where i.track_id = t.id) x) as "leafType",
   (select count(*)::int from public.progress p where p.track_id = t.id and p.round = 1) as "completedCount",
@@ -91,11 +93,38 @@ export const trackRepository = {
     return rows;
   },
 
+  /**
+   * The default counting level of new content: the level of its collection when all the units
+   * come from collections with the same level, otherwise null (the leaves).
+   */
+  async findDefaultLevel(tx: Db, unitIds: number[]): Promise<string | null> {
+    const { rows } = await tx.query<{ level: string | null }>(
+      `select distinct r.count_level as level
+       from public.content_units u join public.content_units r on r.id = u.root_id
+       where u.id = any($1::bigint[])`,
+      [unitIds],
+    );
+    return rows.length === 1 ? rows[0]!.level : null;
+  },
+
+  /** The units among `unitIds` that contain no unit of type `level` (in order of `unitIds`). */
+  async findUnitsWithoutLevel(tx: Db, unitIds: number[], level: string): Promise<number[]> {
+    const { rows } = await tx.query<{ id: number }>(
+      `select u.id::int as id
+       from unnest($1::bigint[]) with ordinality as x(id, n)
+       join public.content_units u on u.id = x.id
+       where ${countAt('$2::text')} = 0
+       order by x.n`,
+      [unitIds, level],
+    );
+    return rows.map((r) => r.id);
+  },
+
   async insert(tx: Db, track: NewTrack, unitIds: number[]): Promise<string> {
     const { rows } = await tx.query<{ id: string }>(
       `insert into public.tracks 
-         (owner_id, title, template_id, schedule_kind, start_date, end_date, study_days)
-       values ($1, $2, $3, $4, $5, $6, $7::smallint[]) returning id`,
+         (owner_id, title, template_id, schedule_kind, start_date, end_date, study_days, study_level)
+       values ($1, $2, $3, $4, $5, $6, $7::smallint[], $8) returning id`,
       [
         track.ownerId,
         track.title,
@@ -104,6 +133,7 @@ export const trackRepository = {
         track.startDate,
         track.endDate,
         track.studyDays,
+        track.studyLevel,
       ],
     );
     const id = rows[0]!.id;
@@ -145,7 +175,10 @@ export const trackRepository = {
     return rows.length > 0;
   },
 
-  /** The user's tracks that contain leaves of the given unit, with the progress on them. */
+  /**
+   * The user's tracks that contain the given unit or units inside it, with the progress on them,
+   * each counted at its own level.
+   */
   async findUnitProgress(tx: Db, unitId: number): Promise<UnitProgress[]> {
     const { rows } = await tx.query<UnitProgress>(
       `select t.id as "trackId", t.title, count(*)::int as "leafCount",
@@ -153,17 +186,17 @@ export const trackRepository = {
          coalesce(json_agg(l.id order by l.sort_path) filter (where p.unit_id is not null), '[]'::json)
            as "completedUnitIds"
        from public.content_units x
-       -- The leaves of x (x itself when it is a leaf; see LEAF_COUNT).
+       -- x and the units inside it, read once (a leaf has nothing inside it: no search).
        join lateral (
-         select x.id, x.root_id, x.sort_path where x.is_leaf
+         select x.id, x.root_id, x.sort_path, x.unit_type, x.is_leaf where x.is_leaf
          union all
-         select l.id, l.root_id, l.sort_path from public.content_units l
-         where not x.is_leaf and l.is_leaf and ${inSubtree('l', 'x')}
+         select l.id, l.root_id, l.sort_path, l.unit_type, l.is_leaf from public.content_units l
+         where not x.is_leaf and ${inSubtree('l', 'x')}
        ) l on true
-       -- The user's track items (few) that contain them.
+       -- The user's track items (few) that contain them; each track counts its own level.
        join public.track_items i on true
        join public.content_units u on u.id = i.unit_id and ${inSubtree('l', 'u')}
-       join public.tracks t on t.id = i.track_id
+       join public.tracks t on t.id = i.track_id and ${isCounted('l', 't.study_level')}
        left join public.progress p on p.track_id = t.id and p.unit_id = l.id and p.round = 1
        where x.id = $1
        group by t.id
