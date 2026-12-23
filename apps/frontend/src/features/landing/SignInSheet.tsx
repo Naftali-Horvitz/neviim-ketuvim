@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GoogleLogo } from '../../components/GoogleLogo.tsx';
 import { Icon } from '../../components/Icon.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
@@ -9,10 +9,25 @@ import './landing.css';
 export function SignInSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { auth, signIn } = useSession();
   const [failed, setFailed] = useState(false);
+  /** From the click until the browser leaves for Google (a second or two): show that it is going. */
+  const [leaving, setLeaving] = useState(false);
+
+  // Coming back with the browser's Back button can restore this page as it was left, still busy.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setLeaving(false);
+    };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const start = () => {
     setFailed(false);
-    signIn().catch(() => setFailed(true));
+    setLeaving(true);
+    signIn().catch(() => {
+      setLeaving(false);
+      setFailed(true);
+    });
   };
 
   return (
@@ -29,9 +44,15 @@ export function SignInSheet({ open, onClose }: { open: boolean; onClose: () => v
       {auth.status === 'disabled' ? (
         <p className="sheet__note">ההתחברות אינה מוגדרת בסביבה הזו.</p>
       ) : (
-        <button type="button" className="google-button" onClick={start}>
-          <GoogleLogo />
-          המשך עם Google
+        <button
+          type="button"
+          className="google-button"
+          onClick={start}
+          disabled={leaving}
+          aria-busy={leaving}
+        >
+          {leaving ? <span className="spinner" aria-hidden="true" /> : <GoogleLogo />}
+          {leaving ? 'מעבירים ל־Google…' : 'המשך עם Google'}
         </button>
       )}
       {failed && (

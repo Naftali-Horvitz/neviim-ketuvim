@@ -100,6 +100,10 @@ Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so
 
 ## Session in the app (frontend)
 
+- **Sign-in.** "המשך עם Google" (`SignInSheet.tsx`) shows at once that it is going ("מעבירים
+  ל־Google…" with a spinner, button disabled), because the browser needs a second or two to
+  reach Google through Supabase. If the user comes back with Back, the button is usable again.
+  Back from Google, the app shows a loading state until Supabase has exchanged the code.
 - **Expired token (401).** Usually an access token that expired while the app was open (e.g.
   overnight). `useApiData` asks Supabase for a fresh token (`renewSession`, one request at a time
   for the whole app) and loads once more. A second 401 in a row signs this device out. When
