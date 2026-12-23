@@ -13,14 +13,25 @@ import type { Db } from '../types/db.ts';
  * returns numbers (ids above 2^31 would fail loudly instead of silently).
  */
 
-// Leaves of a unit's subtree share its root and start with its sort_path.
-export const LEAF_COUNT = `(select count(*)::int from public.content_units l
-  where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
+/**
+ * SQL condition: unit `l` is unit `u` or inside it (same root, and l's sort_path starts with u's).
+ * Written as a range of sort_path, from u's path up to the path of u's next sibling, so it uses the
+ * (root_id, sort_path) index instead of reading every unit of the book.
+ */
+export const inSubtree = (l: string, u: string) =>
+  `(${l}.root_id = ${u}.root_id and ${l}.sort_path >= ${u}.sort_path
+    and ${l}.sort_path < (${u}.sort_path[1:${u}.depth] || (${u}.sort_path[${u}.depth + 1] + 1)))`;
+
+// The leaves of a unit's subtree. A leaf is its own only leaf: no search (under RLS the search
+// cannot use the index, since array comparisons are not leakproof).
+export const LEAF_COUNT = `(case when u.is_leaf then 1 else (select count(*)::int from public.content_units l
+  where l.is_leaf and ${inSubtree('l', 'u')}) end)`;
 
 // The type of those leaves, or null when they are of different types.
-export const LEAF_TYPE = `(select case when min(l.unit_type) = max(l.unit_type) then min(l.unit_type) end
+export const LEAF_TYPE = `(case when u.is_leaf then u.unit_type else (
+  select case when min(l.unit_type) = max(l.unit_type) then min(l.unit_type) end
   from public.content_units l
-  where l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path)`;
+  where l.is_leaf and ${inSubtree('l', 'u')}) end)`;
 
 /** Columns of a ContentUnit (alias `u`). */
 export const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",

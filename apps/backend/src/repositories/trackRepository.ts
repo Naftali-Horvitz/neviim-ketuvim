@@ -1,6 +1,6 @@
 import type { ScheduleKind, TrackUnit, UnitProgress, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
-import { LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
+import { inSubtree, LEAF_COUNT, LEAF_TYPE } from './contentRepository.ts';
 import { TRACK_UNIT_JSON } from './templateRepository.ts';
 
 /** A track row as stored; the service turns it into the API shape. */
@@ -119,8 +119,7 @@ export const trackRepository = {
       `delete from public.progress p using public.content_units l
        where p.track_id = $1 and l.id = p.unit_id and not exists (
          select 1 from public.track_items i join public.content_units u on u.id = i.unit_id
-         where i.track_id = $1 and u.root_id = l.root_id
-           and l.sort_path[1:u.depth + 1] = u.sort_path)`,
+         where i.track_id = $1 and ${inSubtree('l', 'u')})`,
       [id],
     );
   },
@@ -154,11 +153,16 @@ export const trackRepository = {
          coalesce(json_agg(l.id order by l.sort_path) filter (where p.unit_id is not null), '[]'::json)
            as "completedUnitIds"
        from public.content_units x
-       join public.content_units l
-         on l.root_id = x.root_id and l.is_leaf and l.sort_path[1:x.depth + 1] = x.sort_path
-       join public.content_units u
-         on u.root_id = l.root_id and l.sort_path[1:u.depth + 1] = u.sort_path
-       join public.track_items i on i.unit_id = u.id
+       -- The leaves of x (x itself when it is a leaf; see LEAF_COUNT).
+       join lateral (
+         select x.id, x.root_id, x.sort_path where x.is_leaf
+         union all
+         select l.id, l.root_id, l.sort_path from public.content_units l
+         where not x.is_leaf and l.is_leaf and ${inSubtree('l', 'x')}
+       ) l on true
+       -- The user's track items (few) that contain them.
+       join public.track_items i on true
+       join public.content_units u on u.id = i.unit_id and ${inSubtree('l', 'u')}
        join public.tracks t on t.id = i.track_id
        left join public.progress p on p.track_id = t.id and p.unit_id = l.id and p.round = 1
        where x.id = $1

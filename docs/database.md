@@ -73,6 +73,14 @@ Rules enforced by constraints and triggers:
 
 Indexes: `(root_id, sort_path)` for ordered reads of a tree, `owner_id` (partial), `unit_type`.
 
+**Finding the units inside a unit.** The backend writes "`l` is inside `u`" as a range of `sort_path`
+(`inSubtree` in `contentRepository.ts`: from `u`'s path up to its next sibling's), which the
+`(root_id, sort_path)` index serves. Under RLS (queries run as the user) PostgreSQL does not use the
+index for it, because array comparisons are not _leakproof_, so a search reads the whole table. The
+queries therefore skip the search where it is not needed: a unit that is a leaf (a chapter) is its
+own only leaf. Tracks made of single chapters and private books of 900 chapters are fast that way;
+a track of whole books still searches once per book.
+
 ### Private books
 
 A book that a user adds (`/api/my-books`) is a root unit of type `book` with `owner_id` = the user, no

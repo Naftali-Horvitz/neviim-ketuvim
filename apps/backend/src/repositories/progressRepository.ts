@@ -1,5 +1,6 @@
 import type { LeafUnit, ScheduleKind, Weekday } from '@learning-tracker/shared';
 import type { Db } from '../types/db.ts';
+import { inSubtree } from './contentRepository.ts';
 
 /** What the schedule needs to know about a track. */
 export type TrackHeader = {
@@ -52,8 +53,14 @@ export const progressRepository = {
                  where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed
        from public.track_items i
        join public.content_units u on u.id = i.unit_id
-       join public.content_units l
-         on l.root_id = u.root_id and l.is_leaf and l.sort_path[1:u.depth + 1] = u.sort_path
+       -- A unit that is a leaf is its own leaf, without a search (see LEAF_COUNT).
+       join lateral (
+         select u.id, u.unit_type, u.title_he, u.label_he, u.parent_id, u.sort_path where u.is_leaf
+         union all
+         select l.id, l.unit_type, l.title_he, l.label_he, l.parent_id, l.sort_path
+         from public.content_units l
+         where not u.is_leaf and l.is_leaf and ${inSubtree('l', 'u')}
+       ) l on true
        left join public.content_units p on p.id = l.parent_id
        where i.track_id = any($1::uuid[])
        order by i.track_id, i.position, l.sort_path`,
