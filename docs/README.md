@@ -17,7 +17,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | [docker.md](docker.md)                       | Running the stack with Docker Compose                                                 |
 | [hosting.md](hosting.md)                     | Public deployment on Render: setup, checks, prices                                    |
 | [performance-audit.md](performance-audit.md) | Performance audit, phase 1 (Hebrew): problems and live measurements, no fixes         |
-| [work-plan.md](work-plan.md)                 | Work plan: user experience tasks from using the live app, with status                 |
+| [work-plan.md](work-plan.md)                 | Work plan: user experience tasks from using the live app, and the backlog             |
 | [git-workflow.md](git-workflow.md)           | Branches, commits, safety rules                                                       |
 
 ## Design documents
@@ -26,6 +26,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | ---------------------------------------------------------------------------- | -------- |
 | [design/generic-learning-tracker.md](design/generic-learning-tracker.md)     | Approved |
 | [design/daily-learning-and-reading.md](design/daily-learning-and-reading.md) | Approved |
+| [design/ai-quiz-and-summary.md](design/ai-quiz-and-summary.md)               | Proposed |
 
 ## Feature log
 

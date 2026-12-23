@@ -72,3 +72,50 @@ Done. The ⋯ button of the track screen is now "אפשרויות" with a label,
 the bottom of the screen lists the same actions (rename, edit books, start over, delete), each opening
 its confirmation directly. Checked in a browser: rename and delete from the bottom, and the options
 sheet.
+
+## Backlog (23 December 2026)
+
+Everything raised and not done yet, from the [performance audit](performance-audit.md), the design
+documents and our conversations. Items already fixed (P01–P06, P08, P10, P12a, P18, P23, P26 and the
+track screen part of P07) are not listed.
+
+### Bugs
+
+| #   | What                                                                                                  | Severity          |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------- |
+| P27 | After sign-out, a token already issued keeps working against the API until it expires (up to an hour) | medium (security) |
+| P21 | The sign-out button shows only after `/me` loaded; when the API is down, one cannot sign out          | medium            |
+| P24 | Requests have no time limit: a request that hangs leaves a loading state for ever                     | medium-low        |
+| P25 | A mark and an unmark of the same day from two devices at the same moment always end as marked         | low               |
+
+### Performance
+
+| #        | What                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------- |
+| P07      | Stats and Catalog still load some data one request after another                              |
+| P11      | Every request makes 4–6 database round trips one after another                                |
+| P12      | `/today` loads all the units of every track; `/stats` loads every track and a 35-day calendar |
+| P13      | Tracks built from a range of chapters use a query that skips the index                        |
+| P14, P15 | A private book with 900 chapters takes ~1 s; unit counts are computed per row                 |
+| P16, P17 | 10 database connections for the whole server; idle connections close after 30 s               |
+| P19      | Opening the app with an expired token waits for the refresh before loading data               |
+| P20      | The Google font blocks the first paint; all the code is one 557 KB file                       |
+| P22, P30 | Catalog lists push the content down as they arrive; the track screen loads the whole year     |
+
+### Features not started
+
+| Where                                                                 | What                                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [daily-learning-and-reading.md](design/daily-learning-and-reading.md) | H0 mockup of the new screens                                              |
+|                                                                       | H2 daily reminder in the browser (no reminder on Shabbat and holidays)    |
+|                                                                       | H3 full book hierarchy; Mishnah, Talmud Bavli, verses in Tanakh           |
+|                                                                       | H4 fixed cycles: Daf Yomi, Mishnah Yomit, 929 … (joining screen)          |
+|                                                                       | H5 Shulchan Aruch and Mishneh Torah (Rambam, Halakhah Yomit)              |
+|                                                                       | H6 book search and import · H7 reading screen with texts from Sefaria     |
+|                                                                       | H8 the user's own text (TXT / DOCX, then PDF) · H9 wave 3 of daily tracks |
+|                                                                       | H10 symbolic payment                                                      |
+| [generic-learning-tracker.md](design/generic-learning-tracker.md)     | Rounds (learning a track again), study-time estimates, streaks            |
+|                                                                       | Daily portion weighted by text length; sharing between users              |
+| [ai-quiz-and-summary.md](design/ai-quiz-and-summary.md) (new)         | A0–A5: AI quizzes on a range and daily summaries                          |
+| Hosting                                                               | Paid plan (no sleeping server); API and database in the same region       |
+| Server                                                                | Rate limiting (needed with the AI features: they cost money)              |
