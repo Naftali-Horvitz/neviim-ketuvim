@@ -99,6 +99,22 @@ describe('GET /api/catalog/collections', () => {
         leafType: 'mishnah',
         sefariaRef: 'Mishnah',
       },
+      {
+        id: await idOf('bavli'),
+        catalogKey: 'bavli',
+        parentId: null,
+        rootId: await idOf('bavli'),
+        unitType: 'collection',
+        titleHe: 'תלמוד בבלי',
+        labelHe: null,
+        number: null,
+        position: 3,
+        depth: 0,
+        isLeaf: false,
+        leafCount: 2711,
+        leafType: 'daf',
+        sefariaRef: 'Bavli',
+      },
     ]);
   });
 });
@@ -236,6 +252,14 @@ describe('GET /api/catalog/stats', () => {
           unitCount: 1 + 6 + 63 + 525 + 4192,
           leafCount: 4192,
           unitTypeCounts: { chapter: 525, collection: 1, mishnah: 4192, order: 6, tractate: 63 },
+        },
+        {
+          id: await idOf('bavli'),
+          catalogKey: 'bavli',
+          titleHe: 'תלמוד בבלי',
+          unitCount: 1 + 6 + 40 + 2711 + 5406,
+          leafCount: 2711,
+          unitTypeCounts: { amud: 5406, collection: 1, daf: 2711, order: 6, tractate: 40 },
         },
       ],
     });

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Content tree verification (phase G1). Read-only — safe to run any time.
 -- Run in the Supabase SQL Editor; every row should show passed = true.
--- Tree-integrity checks cover every unit; counts cover the Tanakh and the Mishnah.
+-- Tree-integrity checks cover every unit; counts cover the Tanakh, the Mishnah and the Talmud Bavli.
 -- =====================================================================
 
 with
@@ -44,6 +44,17 @@ mishnah_stats as (
          (array_agg(u.catalog_key order by u.sort_path desc) filter (where u.is_leaf))[1] as last_leaf
   from public.content_units u
   where u.root_id = (select id from public.content_units where catalog_key = 'mishnah')
+),
+bavli_stats as (
+  select count(*) filter (where u.unit_type = 'order')    as orders,
+         count(*) filter (where u.unit_type = 'tractate') as tractates,
+         count(*) filter (where u.unit_type = 'daf')      as dafim,
+         count(*) filter (where u.unit_type = 'amud' and u.is_leaf) as amudim,
+         count(*) filter (where u.is_leaf)                as leaves,
+         (array_agg(u.catalog_key order by u.sort_path) filter (where u.is_leaf))[1]      as first_leaf,
+         (array_agg(u.catalog_key order by u.sort_path desc) filter (where u.is_leaf))[1] as last_leaf
+  from public.content_units u
+  where u.root_id = (select id from public.content_units where catalog_key = 'bavli')
 ),
 tree_errors as (
   -- Every derived field must agree with the parent (whole table, not only Tanakh).
@@ -89,6 +100,11 @@ from (
   union all select 'mishnah leaves are mishnayot', '4192/4192', mishnayot || '/' || leaves from mishnah_stats
   union all select 'first mishnah',            'mishnah.berakhot.1.1', coalesce(first_leaf, '') from mishnah_stats
   union all select 'last mishnah',             'mishnah.oktzin.3.12',  coalesce(last_leaf, '')  from mishnah_stats
+  union all select 'bavli orders/tractates',   '6/40',   orders || '/' || tractates from bavli_stats
+  union all select 'bavli dafim (one Daf Yomi cycle)', '2711', dafim::text from bavli_stats
+  union all select 'bavli leaves are amudim',  '5406/5406', amudim || '/' || leaves from bavli_stats
+  union all select 'first amud',               'bavli.berakhot.2a', coalesce(first_leaf, '') from bavli_stats
+  union all select 'last amud',                'bavli.niddah.73a',  coalesce(last_leaf, '')  from bavli_stats
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps

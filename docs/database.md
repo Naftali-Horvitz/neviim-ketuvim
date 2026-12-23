@@ -24,9 +24,10 @@ supabase/
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
 │   ├── 11_mishnah.sql                            Mishnah tree: 6 orders, 63 tractates, 525 chapters, 4,192 mishnayot
+│   ├── 12_bavli.sql                              Talmud Bavli tree: 6 orders, 40 tractates, 2,711 dafim, 5,406 amudim
 │   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, …)
 ├── tests/                                        Read-only checks; every row must pass
-│   ├── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)
+│   ├── verify_content_units.sql                  Tanakh, Mishnah, Bavli counts + tree integrity
 │   └── verify_tracks.sql                         Templates and tracks
 └── local/emulate_supabase.sql                    Local only (tests, Docker) — never run on Supabase
 ```
@@ -124,6 +125,23 @@ the data of the Mishnah Yomit cycle in `@hebcal/learning`. Orders have keys of t
 (`seder-…`) because a tractate may share its order's name (טהרות). No counting level: tracks count
 mishnayot unless they ask for chapters. Labels are made by a Hebrew-numeral function that the seed
 creates for its own session (`pg_temp.hebrew_numeral`, 1–999).
+
+### Talmud Bavli catalog (`seeds/12_bavli.sql`)
+
+| Key                     | Type       | Count                                              |
+| ----------------------- | ---------- | -------------------------------------------------- |
+| `bavli`                 | collection | 1, `count_level = 'daf'`                           |
+| `bavli.seder-<order>`   | order      | 6                                                  |
+| `bavli.<tractate>`      | tractate   | 40, in the Daf Yomi order (`berakhot` … `niddah`)  |
+| `bavli.<tractate>.<d>`  | daf        | 2,711 (`ברכות ב׳`, `sefaria_ref` `Berakhot 2a-2b`) |
+| `bavli.<tractate>.<d>a` | amud       | 5,406, the leaves (`ע״א`, `ע״ב`)                   |
+
+The tractates and their dafim follow the Vilna edition as the Daf Yomi cycle learns it (the same
+2,711 dafim as `@hebcal/learning`): Shekalim is the Yerushalmi's 2–22, and Me'ilah runs on into
+Kinnim (23–25), Tamid (26–33) and Middot (34–37), each a tractate of its own. A last daf that has
+only an amud א has no amud ב (Berakhot ends at 64a, Niddah at 73a). Because the collection is
+counted by daf, tracks count dafim unless they ask for amudim, and the catalog shows a tractate's
+dafim as a grid.
 
 ## Profiles
 

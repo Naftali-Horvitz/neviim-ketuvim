@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { listSqlFiles, setupDatabase, type SqlRunner } from '../scripts/dbSetup.ts';
 import { readSql, SUPABASE_DIR } from './helpers/testDb.ts';
 
-/** Leaves of the shared catalog: 929 Tanakh chapters + 4,192 mishnayot. */
-const LEAVES = 929 + 4192;
+/** Leaves of the shared catalog: 929 Tanakh chapters, 4,192 mishnayot, 5,406 amudim. */
+const LEAVES = 929 + 4192 + 5406;
 
 let pg: PGlite | undefined;
 let tmp: string | undefined;
