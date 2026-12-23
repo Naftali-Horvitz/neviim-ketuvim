@@ -12,18 +12,22 @@ export function ProfilePage() {
   const { signOut } = useSession();
   const me = useApiData('me', () => api.getMe(token));
 
-  if (me.status === 'error') return <ErrorState error={me.error} onRetry={me.reload} />;
-  if (!me.data) return <LoadingState rows={2} />;
-
+  // Settings and sign-out never wait for the profile: signing out works also when the API is down.
   return (
     <div className="profile page--narrow">
-      <section className="profile__identity">
-        <span className="profile__avatar">
-          <Icon name="user" size={44} />
-        </span>
-        <h1 className="profile__name">{me.data.displayName}</h1>
-        <span className="profile__provider">מחובר עם Google</span>
-      </section>
+      {me.data ? (
+        <section className="profile__identity">
+          <span className="profile__avatar">
+            <Icon name="user" size={44} />
+          </span>
+          <h1 className="profile__name">{me.data.displayName}</h1>
+          <span className="profile__provider">מחובר עם Google</span>
+        </section>
+      ) : me.status === 'error' ? (
+        <ErrorState error={me.error} onRetry={me.reload} />
+      ) : (
+        <LoadingState rows={1} />
+      )}
       <div className="card list">
         <RowLink
           to="/settings"

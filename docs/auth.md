@@ -90,7 +90,8 @@ Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so
 - **Sign-out** (`signOut`, profile screen) signs out **this device only** (`scope: 'local'`).
   Supabase removes the session from the device before it calls the server, so it works offline
   and when the auth server fails. Other devices stay signed in. The data kept on the device for quick opening
-  (`savedCache.ts`) is removed as well.
+  (`savedCache.ts`) is removed as well. The sign-out button is shown even while the profile is
+  loading or failed to load, so one can sign out when the API is down.
 - **Another account in another tab.** The signed-in routes are keyed by the user id
   (`AppRoutes.tsx`), so when the user changes every screen starts over and nothing loaded for the
   previous user stays on screen.
