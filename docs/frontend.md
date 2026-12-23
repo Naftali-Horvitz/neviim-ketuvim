@@ -128,7 +128,7 @@ days for the preview, like the server's `scheduleEngine`.
   my books, tracks, schedule, marking, today, stats, me). Add new endpoints there. `204` responses return
   `undefined`.
 - Responses are unwrapped from `{ data }`; failures throw `ApiError` with `code` and `status`.
-  Network failures use code `NETWORK_ERROR`; non-JSON error responses `HTTP_ERROR`.
+  Network failures use code `NETWORK_ERROR`; non-JSON error responses `HTTP_ERROR`. Every request has a time limit (`REQUEST_TIMEOUT_MS`, 70 s: long enough for the free server to wake up) and then fails with `TIMEOUT`, so a request that hangs never leaves a screen loading or a button waiting for ever.
 - Response types come from `@learning-tracker/shared`.
 - Calls that need the user pass the access token: `api.getMe(session.access_token)`.
 - ESLint forbids importing database libraries (`@supabase/*`, `pg`) or backend code into the

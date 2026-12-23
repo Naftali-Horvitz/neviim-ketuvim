@@ -44,10 +44,20 @@ const isErrorBody = (body: unknown): body is ApiErrorBody =>
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 /**
+ * How long a request may take before it fails with `TIMEOUT`. Long enough for the free server to
+ * wake up (up to about a minute), so a request never waits for ever.
+ */
+export const REQUEST_TIMEOUT_MS = 70_000;
+
+/**
  * Thin client for our backend REST API. This is the frontend's only data source:
  * it never talks to the database directly.
  */
-export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
+export function createApiClient(
+  baseUrl = '',
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+) {
   const root = baseUrl.trim().replace(/\/+$/, '');
 
   type RequestOptions = {
@@ -65,14 +75,18 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const signal = AbortSignal.timeout(timeoutMs);
+    const timedOut = () => new ApiError('The API did not answer in time', 'TIMEOUT', undefined);
     let res: Response;
     try {
       res = await fetchImpl(`${root}/api${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
     } catch (err) {
+      if (signal.aborted) throw timedOut();
       throw new ApiError(
         `Cannot reach the API: ${err instanceof Error ? err.message : String(err)}`,
         'NETWORK_ERROR',
@@ -80,6 +94,7 @@ export function createApiClient(baseUrl = '', fetchImpl: typeof fetch = fetch) {
     }
     if (res.status === 204) return undefined as T;
     const json: unknown = await res.json().catch(() => undefined);
+    if (signal.aborted) throw timedOut();
     if (!res.ok && !allowStatus.includes(res.status)) {
       if (isErrorBody(json)) throw new ApiError(json.error.message, json.error.code, res.status);
       throw new ApiError(`API request failed with status ${res.status}`, 'HTTP_ERROR', res.status);

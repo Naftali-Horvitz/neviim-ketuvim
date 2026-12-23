@@ -54,6 +54,16 @@ describe('api client', () => {
     });
   });
 
+  it('fails with TIMEOUT when the backend does not answer in time', async () => {
+    const fetchImpl: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+      });
+    await expect(createApiClient('', fetchImpl, 20).getHealth()).rejects.toMatchObject({
+      code: 'TIMEOUT',
+    });
+  });
+
   it('returns the degraded health body on 503', async () => {
     const health = {
       status: 'degraded',
@@ -86,7 +96,7 @@ describe('api client', () => {
   it('PATCHes /api/me with a JSON body', async () => {
     const { fetchImpl, inits } = stubFetch(200, { data: {} });
     await createApiClient('', fetchImpl).updateMe('tok', { displayName: 'דן' });
-    expect(inits[0]).toEqual({
+    expect(inits[0]).toMatchObject({
       method: 'PATCH',
       headers: {
         Accept: 'application/json',
@@ -95,6 +105,7 @@ describe('api client', () => {
       },
       body: '{"displayName":"דן"}',
     });
+    expect(inits[0]!.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('surfaces 401 as an ApiError', async () => {
