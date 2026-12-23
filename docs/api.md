@@ -340,6 +340,10 @@ units of a track (chapters, …) are spread evenly over its days, the extra unit
 (8 chapters in 3 days: 3, 3, 2). The schedule is fixed: it never re-plans; days that were not
 learned count as "behind".
 
+Changes to a track's progress (marking and unmarking days or units) lock the track for their
+transaction, so they apply one after another in the order they reach the database: a mark and an
+unmark sent at the same moment from two devices end as the later one.
+
 A day:
 
 ```json

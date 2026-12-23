@@ -20,9 +20,14 @@ const HEADER = `t.id, t.title, t.schedule_kind as "scheduleKind",
  * limits every query to the signed-in user's own tracks and progress.
  */
 export const progressRepository = {
-  async findHeader(tx: Db, trackId: string): Promise<TrackHeader | null> {
+  /**
+   * One track's header. With `lock`, the track stays locked until the transaction ends, so changes
+   * to its progress run one after another in the order they arrived: a mark and an unmark sent at
+   * the same moment (two devices) end as the later one, not always as marked.
+   */
+  async findHeader(tx: Db, trackId: string, lock = false): Promise<TrackHeader | null> {
     const { rows } = await tx.query<TrackHeader>(
-      `select ${HEADER} from public.tracks t where t.id = $1`,
+      `select ${HEADER} from public.tracks t where t.id = $1${lock ? ' for no key update' : ''}`,
       [trackId],
     );
     return rows[0] ?? null;

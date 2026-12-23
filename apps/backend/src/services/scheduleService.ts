@@ -108,8 +108,9 @@ function changeOf(plan: Plan, day: DayPortion | undefined, today: string): Progr
 
 /** Daily boards, "today" and marking progress. Every query runs as the user (RLS). */
 export function createScheduleService(db: Db, now: () => Date = () => new Date()) {
-  const loadPlan = async (tx: Db, trackId: string): Promise<Plan> => {
-    const header = await repo.findHeader(tx, trackId);
+  /** The track's plan; `lock` before changing its progress (see `findHeader`). */
+  const loadPlan = async (tx: Db, trackId: string, lock = false): Promise<Plan> => {
+    const header = await repo.findHeader(tx, trackId, lock);
     if (!header) throw notFound('Track not found');
     const plan = makePlan(header, (await repo.findLeaves(tx, [trackId])).get(trackId)!);
     if (!plan) throw badRequest('The track has no schedule');
@@ -131,7 +132,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     ): Promise<TrackSchedule> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
-        const plan = await loadPlan(tx, trackId);
+        const plan = await loadPlan(tx, trackId, false);
         const days = plan.days.filter((d) => (!from || d.date >= from) && (!to || d.date <= to));
         return {
           trackId,
@@ -157,7 +158,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     ): Promise<ProgressChange> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
-        const plan = await loadPlan(tx, trackId);
+        const plan = await loadPlan(tx, trackId, true);
         const day = findDay(plan, date);
         const ids = plan.leaves.slice(day.from, day.to).map((l) => l.id);
         if (completed) await repo.mark(tx, trackId, user.id, ids);
@@ -171,7 +172,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     setDays(user: AuthUser, trackId: string, update: DaysUpdate): Promise<DaysChange> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
-        const plan = await loadPlan(tx, trackId);
+        const plan = await loadPlan(tx, trackId, true);
         const chosen = new Set(update.dates.map((date) => findDay(plan, date).index));
         const days = plan.days.filter((d) => chosen.has(d.index));
         const ids = days.flatMap((d) => plan.leaves.slice(d.from, d.to).map((l) => l.id));
@@ -190,7 +191,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     /** Marks everything from the start of the track through the given day (inclusive). */
     markThrough(user: AuthUser, trackId: string, date: string): Promise<void> {
       return withUser(db, user, async (tx) => {
-        const plan = await loadPlan(tx, trackId);
+        const plan = await loadPlan(tx, trackId, true);
         const day = findDay(plan, date);
         const ids = plan.leaves.slice(0, day.to).map((l) => l.id);
         await repo.mark(tx, trackId, user.id, ids);
@@ -206,7 +207,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     ): Promise<ProgressChange> {
       const today = jerusalemDate(now());
       return withUser(db, user, async (tx) => {
-        const header = await repo.findHeader(tx, trackId);
+        const header = await repo.findHeader(tx, trackId, true);
         if (!header) throw notFound('Track not found');
         const leaves = (await repo.findLeaves(tx, [trackId])).get(trackId)!;
         const index = leaves.findIndex((l) => l.id === unitId);
