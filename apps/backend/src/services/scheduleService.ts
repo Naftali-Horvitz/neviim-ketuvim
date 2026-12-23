@@ -10,7 +10,7 @@ import type {
   TrackSchedule,
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
-import { withUser } from '../auth/withUser.ts';
+import { readAsUser, withUser } from '../auth/withUser.ts';
 import {
   progressRepository as repo,
   type TrackHeader,
@@ -131,7 +131,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
       to?: string,
     ): Promise<TrackSchedule> {
       const today = jerusalemDate(now());
-      return withUser(db, user, async (tx) => {
+      return readAsUser(db, user, async (tx) => {
         const plan = await loadPlan(tx, trackId, false);
         const days = plan.days.filter((d) => (!from || d.date >= from) && (!to || d.date <= to));
         return {
@@ -227,7 +227,7 @@ export function createScheduleService(db: Db, now: () => Date = () => new Date()
     getToday(user: AuthUser): Promise<Today> {
       const date = jerusalemDate(now());
       const tomorrow = addDays(date, 1);
-      return withUser(db, user, async (tx) => {
+      return readAsUser(db, user, async (tx) => {
         const headers = await repo.findAllHeaders(tx);
         const leaves = await repo.findLeaves(
           tx,

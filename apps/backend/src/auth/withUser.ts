@@ -9,11 +9,18 @@ import type { AuthUser } from './verifyToken.ts';
  * Use it for every query on user data; the backend's own connection bypasses RLS.
  */
 export function withUser<T>(db: Db, user: AuthUser, fn: (tx: Db) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.query(
-      `select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`,
-      [JSON.stringify(user.claims)],
-    );
-    return fn(tx);
-  });
+  return db.transaction(fn, userSettings(user));
 }
+
+/**
+ * Like `withUser`, for reading only: the transaction cannot write (PostgreSQL enforces it), and the
+ * answer does not wait for the commit, one round trip to the database less.
+ */
+export function readAsUser<T>(db: Db, user: AuthUser, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return db.transaction(fn, userSettings(user), { readOnly: true });
+}
+
+const userSettings = (user: AuthUser) => ({
+  'request.jwt.claims': JSON.stringify(user.claims),
+  role: 'authenticated',
+});

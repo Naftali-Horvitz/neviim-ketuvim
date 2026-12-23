@@ -1,6 +1,6 @@
 import type { Profile, ProfileUpdate } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
-import { withUser } from '../auth/withUser.ts';
+import { readAsUser, withUser } from '../auth/withUser.ts';
 import { profileRepository as repo } from '../repositories/profileRepository.ts';
 import type { Db } from '../types/db.ts';
 import { badRequest, notFound } from '../types/errors.ts';
@@ -32,7 +32,7 @@ export function createProfileService(db: Db) {
 
   return {
     getMe(user: AuthUser): Promise<Profile> {
-      return withUser(db, user, async (tx) => toProfile(user, await repo.findById(tx, user.id)));
+      return readAsUser(db, user, async (tx) => toProfile(user, await repo.findById(tx, user.id)));
     },
 
     updateMe(user: AuthUser, update: ProfileUpdate): Promise<Profile> {

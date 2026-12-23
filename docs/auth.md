@@ -60,7 +60,14 @@ select set_config('request.jwt.claims', '<verified claims>', true),
 
 — the same mechanism Supabase's Data API uses. `auth.uid()` returns the user id, RLS policies
 apply, and both settings end with the transaction (also after an error). Authorization is enforced
-twice: in the services and by RLS. **Every query on user data must go through `withUser`.**
+twice: in the services and by RLS. **Every query on user data must go through `withUser`** (or
+`readAsUser`).
+
+The start of the transaction and these settings go to the database together, as one simple query
+(the values escaped by the driver), so they cost one round trip. `readAsUser(db, user, fn)` is the
+same for requests that only read: the transaction is `read only` (PostgreSQL rejects any write), and
+the answer is sent without waiting for the commit. A read costs two round trips (start, query) and
+a change three or more, instead of four and five before.
 
 ## Profiles
 

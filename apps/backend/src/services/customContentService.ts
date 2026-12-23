@@ -6,7 +6,7 @@ import type {
   CustomUnitType,
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
-import { withUser } from '../auth/withUser.ts';
+import { readAsUser, withUser } from '../auth/withUser.ts';
 import {
   customContentRepository as repo,
   type NewUnit,
@@ -113,15 +113,15 @@ export function createCustomContentService(db: Db) {
 
   return {
     list(user: AuthUser): Promise<CustomBook[]> {
-      return withUser(db, user, (tx) => repo.findBooks(tx));
+      return readAsUser(db, user, (tx) => repo.findBooks(tx));
     },
 
     get(user: AuthUser, id: number): Promise<CustomBook> {
-      return withUser(db, user, (tx) => find(tx, id));
+      return readAsUser(db, user, (tx) => find(tx, id));
     },
 
     listUnits(user: AuthUser, id: number): Promise<ContentUnit[]> {
-      return withUser(db, user, async (tx) => {
+      return readAsUser(db, user, async (tx) => {
         await find(tx, id);
         return repo.findUnits(tx, id);
       });

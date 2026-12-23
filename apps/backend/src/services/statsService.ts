@@ -1,6 +1,6 @@
 import type { CalendarDay, CalendarStatus, Stats, TrackStats } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
-import { withUser } from '../auth/withUser.ts';
+import { readAsUser } from '../auth/withUser.ts';
 import { countActiveDays, progressRepository as repo } from '../repositories/progressRepository.ts';
 import type { Db } from '../types/db.ts';
 import { badRequest, notFound } from '../types/errors.ts';
@@ -54,7 +54,7 @@ export function createStatsService(db: Db, now: () => Date = () => new Date()) {
         throw badRequest(`The calendar may span at most ${CALENDAR_DAYS_MAX} days`);
       }
 
-      return withUser(db, user, async (tx) => {
+      return readAsUser(db, user, async (tx) => {
         let headers = await repo.findAllHeaders(tx);
         if (options.trackId) {
           headers = headers.filter((h) => h.id === options.trackId);

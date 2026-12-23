@@ -32,15 +32,20 @@ export async function createTestDatabase(): Promise<{ pg: PGlite; db: Db }> {
       const result = await pg.query<T>(text, params);
       return { rows: result.rows };
     },
-    transaction: (fn) =>
-      pg.transaction((tx) =>
-        fn({
+    transaction: (fn, settings = {}, options = {}) =>
+      pg.transaction(async (tx) => {
+        // Like production: a read-only transaction cannot write.
+        if (options.readOnly) await tx.query('set transaction read only');
+        for (const [name, value] of Object.entries(settings)) {
+          await tx.query(`select set_config($1, $2, true)`, [name, value]);
+        }
+        return fn({
           async query<T>(text: string, params?: unknown[]) {
             return { rows: (await tx.query<T>(text, params)).rows };
           },
           transaction: () => Promise.reject(new Error('Nested transactions are not supported')),
-        }),
-      ),
+        });
+      }),
   };
   return { pg, db };
 }

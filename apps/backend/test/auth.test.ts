@@ -4,7 +4,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { errors, SignJWT, type JWTVerifyGetKey } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withUser } from '../src/auth/withUser.ts';
+import { readAsUser, withUser } from '../src/auth/withUser.ts';
 import { createTokenVerifier, type AuthUser } from '../src/auth/verifyToken.ts';
 import type { Db } from '../src/types/db.ts';
 import { HttpError } from '../src/types/errors.ts';
@@ -152,5 +152,18 @@ describe('withUser', () => {
       [USER_A],
     );
     expect(rows[0]?.display_name).toBe('a');
+  });
+
+  it('reads as the user with readAsUser, and cannot write there', async () => {
+    const uid = await readAsUser(db, await userA(), async (tx) => {
+      const { rows } = await tx.query<{ uid: string }>('select auth.uid() as uid');
+      return rows[0]?.uid;
+    });
+    expect(uid).toBe(USER_A);
+    await expect(
+      readAsUser(db, await userA(), (tx) =>
+        tx.query(`update public.profiles set display_name = 'x' where id = $1`, [USER_A]),
+      ),
+    ).rejects.toThrow(/read-only/);
   });
 });

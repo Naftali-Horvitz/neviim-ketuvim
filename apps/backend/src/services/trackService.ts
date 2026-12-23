@@ -11,7 +11,7 @@ import type {
   Weekday,
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
-import { withUser } from '../auth/withUser.ts';
+import { readAsUser, withUser } from '../auth/withUser.ts';
 import type { TemplateRepository } from '../repositories/templateRepository.ts';
 import {
   trackRepository as repo,
@@ -218,11 +218,11 @@ export function createTrackService(
     },
 
     list(user: AuthUser): Promise<TrackSummary[]> {
-      return withUser(db, user, async (tx) => (await repo.findAll(tx)).map(toSummary));
+      return readAsUser(db, user, async (tx) => (await repo.findAll(tx)).map(toSummary));
     },
 
     get(user: AuthUser, id: string): Promise<Track> {
-      return withUser(db, user, (tx) => get(tx, id));
+      return readAsUser(db, user, (tx) => get(tx, id));
     },
 
     async create(user: AuthUser, input: TrackCreate): Promise<Track> {
@@ -294,7 +294,7 @@ export function createTrackService(
 
     /** Where a catalog unit appears in the user's tracks, and what was learned of it there. */
     unitProgress(user: AuthUser, unitId: number): Promise<UnitProgress[]> {
-      return withUser(db, user, (tx) => repo.findUnitProgress(tx, unitId));
+      return readAsUser(db, user, (tx) => repo.findUnitProgress(tx, unitId));
     },
 
     remove(user: AuthUser, id: string): Promise<void> {

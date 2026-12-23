@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
-import type { Db } from '../types/db.ts';
+import type { Db, TransactionOptions, TransactionSettings } from '../types/db.ts';
 import type { AppConfig } from './env.ts';
 
 export type DatabasePool = Db & { close(): Promise<void> };
@@ -36,25 +36,47 @@ export function createDatabase(config: AppConfig): DatabasePool {
 
   const db: DatabasePool = {
     query: queryWith(pool),
-    async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+    async transaction<T>(
+      fn: (tx: Db) => Promise<T>,
+      settings: TransactionSettings = {},
+      { readOnly = false }: TransactionOptions = {},
+    ): Promise<T> {
       const client = await pool.connect();
-      let broken = false;
+      let result: T;
       const tx: Db = {
         query: queryWith(client),
         transaction: () => Promise.reject(new Error('Nested transactions are not supported')),
       };
       try {
-        await client.query('begin');
-        const result = await fn(tx);
-        await client.query('commit');
-        return result;
+        // One round trip: the start of the transaction and its settings, as one simple query.
+        // Values are escaped by the driver (escapeLiteral), since a simple query takes no parameters.
+        const set = Object.entries(settings).map(
+          ([name, value]) =>
+            `set_config(${client.escapeLiteral(name)}, ${client.escapeLiteral(value)}, true)`,
+        );
+        const begin = readOnly ? 'begin read only' : 'begin';
+        await client.query(set.length ? `${begin}; select ${set.join(', ')}` : begin);
+        result = await fn(tx);
       } catch (err) {
         // A connection that cannot even roll back is discarded, not returned to the pool.
-        await client.query('rollback').catch(() => (broken = true));
-        throw err;
-      } finally {
+        const broken = await client.query('rollback').then(
+          () => false,
+          () => true,
+        );
         client.release(broken);
+        throw err;
       }
+      const commit = client.query('commit').then(
+        () => client.release(),
+        (err: unknown) => {
+          client.release(true);
+          if (!readOnly) throw err;
+        },
+      );
+      // A read-only transaction wrote nothing, so its answer does not wait for the commit; the
+      // connection returns to the pool when the commit is done.
+      if (!readOnly) await commit;
+      return result;
     },
     close: () => pool.end(),
   };
