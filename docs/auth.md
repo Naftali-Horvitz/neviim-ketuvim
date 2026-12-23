@@ -37,6 +37,14 @@ Otherwise the response is `401 UNAUTHORIZED`. When the keys cannot be fetched or
 refused connection, an error answer, a broken key set) the response is `503 SERVICE_UNAVAILABLE`:
 a problem on our side must not look like a bad token, because the app treats 401 as "session
 ended". A token with an unknown key id is still a 401.
+
+**Signed out means signed out** (`src/auth/sessionCheck.ts`). An access token stays valid until it
+expires (up to an hour), also after the user signed out. Signing out deletes the sign-in session
+(`auth.sessions`), so the API also checks that the token's `session_id` still exists for its user;
+a token of an ended session gets `401` ("The session has ended"). A session found is remembered for
+a minute, so a signed-in user costs one small query a minute, and a token stops working at most a
+minute after sign-out. If the database user cannot read `auth.sessions` (plain PostgreSQL without
+Supabase Auth), the check is off and a warning is logged at the first request.
 `requireAuth` (`src/auth/requireAuth.ts`) is added per route; it also sets
 `Cache-Control: private, no-store`. Request bodies are parsed only after authentication.
 
@@ -101,8 +109,8 @@ Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so
 - The publishable key is public by design. A **secret** key (`sb_secret_…`, service role) must
   never be in the frontend; the app refuses to start if one is put in
   `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- Deleting a user does not invalidate access tokens that were already issued (they expire within
-  the project's JWT expiry, 1 hour by default).
+- Deleting a user, or signing out, ends their sessions; their access tokens stop working within a
+  minute (the session check above).
 - Anonymous sign-ins are rejected even if they are enabled in the project.
 
 ## Tests
@@ -111,6 +119,9 @@ Without the `VITE_SUPABASE_*` variables the app runs without sign-in and says so
   anonymous, non-UUID subject, HS256, unsigned, garbage; 503 when the keys cannot be fetched,
   401 for an unknown key id) and `withUser` (role, `auth.uid()`, RLS,
   no catalog writes, settings reset after errors, rollback).
+- `sessionCheck.test.ts` — tokens of an ended session, another user's session or no session are
+  rejected; one query a minute per session; skipped without `auth.sessions`; 503 when the database
+  is down.
 - `me.api.test.ts` — `/api/me` over HTTP: 200, 401 cases, 404, validation (400), 413, no caching.
 - `profiles.db.test.ts` — trigger and RLS of `profiles`.
 

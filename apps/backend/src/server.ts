@@ -1,4 +1,5 @@
 import { createApp } from './app.ts';
+import { withSessionCheck } from './auth/sessionCheck.ts';
 import { createSupabaseTokenVerifier } from './auth/verifyToken.ts';
 import { createDatabase } from './config/database.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
@@ -23,7 +24,7 @@ function start() {
     db,
     corsOrigins: config.corsOrigins,
     logger,
-    verifyToken: createSupabaseTokenVerifier(config.supabaseUrl),
+    verifyToken: withSessionCheck(createSupabaseTokenVerifier(config.supabaseUrl), db, logger),
   });
 
   const server = app.listen(config.port, () => {
