@@ -23,6 +23,7 @@ supabase/
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
+│   ├── 11_mishnah.sql                            Mishnah tree: 6 orders, 63 tractates, 525 chapters, 4,192 mishnayot
 │   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, …)
 ├── tests/                                        Read-only checks; every row must pass
 │   ├── verify_content_units.sql                  Tanakh counts + tree integrity (14 checks)
@@ -107,6 +108,22 @@ deeper custom structures; the API does not create them yet.
 
 Chapter labels are Hebrew numerals (`א׳`, `ט״ו`, `ט״ז`, `קי״ט`, `ק״נ`); `sefaria_ref` uses Sefaria's
 English book names (`I Samuel 31`). **Catalog keys never change** — user data will refer to them.
+
+### Mishnah catalog (`seeds/11_mishnah.sql`)
+
+| Key                          | Type       | Count                                |
+| ---------------------------- | ---------- | ------------------------------------ |
+| `mishnah`                    | collection | 1                                    |
+| `mishnah.seder-<order>`      | order      | 6 (`seder-zeraim` … `seder-tahorot`) |
+| `mishnah.<tractate>`         | tractate   | 63 (`berakhot` … `oktzin`)           |
+| `mishnah.<tractate>.<n>`     | chapter    | 525 (`ברכות א׳`)                     |
+| `mishnah.<tractate>.<n>.<m>` | mishnah    | 4,192, the leaves (`ברכות א׳, ב׳`)   |
+
+The number of mishnayot in each chapter comes from Sefaria and is identical, chapter by chapter, to
+the data of the Mishnah Yomit cycle in `@hebcal/learning`. Orders have keys of their own
+(`seder-…`) because a tractate may share its order's name (טהרות). No counting level: tracks count
+mishnayot unless they ask for chapters. Labels are made by a Hebrew-numeral function that the seed
+creates for its own session (`pg_temp.hebrew_numeral`, 1–999).
 
 ## Profiles
 

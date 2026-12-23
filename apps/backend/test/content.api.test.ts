@@ -83,6 +83,22 @@ describe('GET /api/catalog/collections', () => {
         leafType: 'chapter',
         sefariaRef: 'Tanakh',
       },
+      {
+        id: await idOf('mishnah'),
+        catalogKey: 'mishnah',
+        parentId: null,
+        rootId: await idOf('mishnah'),
+        unitType: 'collection',
+        titleHe: 'משנה',
+        labelHe: null,
+        number: null,
+        position: 2,
+        depth: 0,
+        isLeaf: false,
+        leafCount: 4192,
+        leafType: 'mishnah',
+        sefariaRef: 'Mishnah',
+      },
     ]);
   });
 });
@@ -212,6 +228,14 @@ describe('GET /api/catalog/stats', () => {
           unitCount: 1 + 3 + 39 + 929,
           leafCount: 929,
           unitTypeCounts: { book: 39, chapter: 929, collection: 1, section: 3 },
+        },
+        {
+          id: await idOf('mishnah'),
+          catalogKey: 'mishnah',
+          titleHe: 'משנה',
+          unitCount: 1 + 6 + 63 + 525 + 4192,
+          leafCount: 4192,
+          unitTypeCounts: { chapter: 525, collection: 1, mishnah: 4192, order: 6, tractate: 63 },
         },
       ],
     });

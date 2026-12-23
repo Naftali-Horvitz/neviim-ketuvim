@@ -59,7 +59,7 @@ beforeAll(async () => {
   `);
   const { rows } = await pg.query<{ key: string; id: number }>(
     `select catalog_key as key, id::int as id from public.content_units
-     where catalog_key like 'testshas%' or catalog_key = 'tanakh.psalms'`,
+     where catalog_key like 'testshas%' or catalog_key in ('tanakh.psalms', 'mishnah.berakhot')`,
   );
   for (const r of rows) unit[r.key] = r.id;
   server = await startTestServer({ db: testDb.db, verifyToken: auth.verifyToken, now: () => NOW });
@@ -180,5 +180,37 @@ describe('choosing the level', () => {
     });
     // Different collection levels: the leaves (150 chapters + 4 amudim).
     expect(body.data).toMatchObject({ studyLevel: null, leafCount: 154, leafType: null });
+  });
+});
+
+describe('the Mishnah', () => {
+  it('counts mishnayot by default, and chapters when asked (Perek Yomi)', async () => {
+    const mishnayot = await call<Track>('POST', '/api/tracks', {
+      title: 'ברכות',
+      unitIds: [unit['mishnah.berakhot']],
+      schedule,
+    });
+    expect(mishnayot.body.data).toMatchObject({
+      studyLevel: null,
+      leafCount: 57,
+      leafType: 'mishnah',
+    });
+    const chapters = await call<Track>('POST', '/api/tracks', {
+      title: 'ברכות פרק ליום',
+      unitIds: [unit['mishnah.berakhot']],
+      schedule,
+      studyLevel: 'chapter',
+    });
+    expect(chapters.body.data).toMatchObject({ studyLevel: 'chapter', leafCount: 9 });
+    const board = (
+      await call<TrackSchedule>('GET', `/api/tracks/${chapters.body.data!.id}/schedule`)
+    ).body.data!;
+    expect(board.days[0]!.units.map((u) => u.titleHe)).toEqual([
+      'ברכות א׳',
+      'ברכות ב׳',
+      'ברכות ג׳',
+      'ברכות ד׳',
+      'ברכות ה׳',
+    ]);
   });
 });

@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { listSqlFiles, setupDatabase, type SqlRunner } from '../scripts/dbSetup.ts';
 import { readSql, SUPABASE_DIR } from './helpers/testDb.ts';
 
+/** Leaves of the shared catalog: 929 Tanakh chapters + 4,192 mishnayot. */
+const LEAVES = 929 + 4192;
+
 let pg: PGlite | undefined;
 let tmp: string | undefined;
 
@@ -57,7 +60,7 @@ describe('setupDatabase', () => {
     }
     expect(
       await count(db, 'select count(*)::int as n from public.content_units where is_leaf'),
-    ).toBe(929);
+    ).toBe(LEAVES);
     expect(
       (
         await db.query<{ version: string }>(
@@ -74,7 +77,7 @@ describe('setupDatabase', () => {
     expect(again).toMatchObject({ applied: [], skipped: MIGRATIONS });
     expect(
       await count(db, 'select count(*)::int as n from public.content_units where is_leaf'),
-    ).toBe(929);
+    ).toBe(LEAVES);
   });
 
   it('rolls back everything if verification fails', async () => {

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Content tree verification (phase G1). Read-only — safe to run any time.
 -- Run in the Supabase SQL Editor; every row should show passed = true.
--- Tree-integrity checks cover every unit; counts cover the Tanakh catalog.
+-- Tree-integrity checks cover every unit; counts cover the Tanakh and the Mishnah.
 -- =====================================================================
 
 with
@@ -33,6 +33,17 @@ first_last as (
   select (array_agg(catalog_key order by sort_path))[1]          as first_chapter,
          (array_agg(catalog_key order by sort_path desc))[1]     as last_chapter
   from tanakh where is_leaf
+),
+mishnah_stats as (
+  select count(*) filter (where u.unit_type = 'order')    as orders,
+         count(*) filter (where u.unit_type = 'tractate') as tractates,
+         count(*) filter (where u.unit_type = 'chapter')  as chapters,
+         count(*) filter (where u.unit_type = 'mishnah' and u.is_leaf) as mishnayot,
+         count(*) filter (where u.is_leaf)                as leaves,
+         (array_agg(u.catalog_key order by u.sort_path) filter (where u.is_leaf))[1]      as first_leaf,
+         (array_agg(u.catalog_key order by u.sort_path desc) filter (where u.is_leaf))[1] as last_leaf
+  from public.content_units u
+  where u.root_id = (select id from public.content_units where catalog_key = 'mishnah')
 ),
 tree_errors as (
   -- Every derived field must agree with the parent (whole table, not only Tanakh).
@@ -73,6 +84,11 @@ from (
   union all select 'ketuvim books/chapters',   '13/362', coalesce((select books || '/' || chapters from section_stats where catalog_key = 'tanakh.ketuvim'), '')
   union all select 'first chapter',            'tanakh.genesis.1',       coalesce(first_chapter, '') from first_last
   union all select 'last chapter',             'tanakh.chronicles-2.36', coalesce(last_chapter, '')  from first_last
+  union all select 'mishnah orders/tractates', '6/63',   orders || '/' || tractates from mishnah_stats
+  union all select 'mishnah chapters',         '525',    chapters::text  from mishnah_stats
+  union all select 'mishnah leaves are mishnayot', '4192/4192', mishnayot || '/' || leaves from mishnah_stats
+  union all select 'first mishnah',            'mishnah.berakhot.1.1', coalesce(first_leaf, '') from mishnah_stats
+  union all select 'last mishnah',             'mishnah.oktzin.3.12',  coalesce(last_leaf, '')  from mishnah_stats
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps

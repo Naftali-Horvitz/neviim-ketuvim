@@ -6,6 +6,7 @@ const UNIT_NOUNS: Record<string, { singular: string; one: string; plural: string
   daf: { singular: 'דף', one: 'דף אחד', plural: 'דפים' },
   siman: { singular: 'סימן', one: 'סימן אחד', plural: 'סימנים' },
   page: { singular: 'עמוד', one: 'עמוד אחד', plural: 'עמודים' },
+  amud: { singular: 'עמוד', one: 'עמוד אחד', plural: 'עמודים' },
   lesson: { singular: 'שיעור', one: 'שיעור אחד', plural: 'שיעורים' },
   mishnah: { singular: 'משנה', one: 'משנה אחת', plural: 'משניות' },
   seif: { singular: 'סעיף', one: 'סעיף אחד', plural: 'סעיפים' },
