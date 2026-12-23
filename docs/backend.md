@@ -66,7 +66,11 @@ verified — set it for production.
 ## Database access
 
 `config/database.ts` creates a `pg` pool (max 10 connections, 5 s connect timeout, 10 s statement
-timeout). Repositories only see the `Db` interface (`query(text, params)` and
+timeout). Idle connections are kept for 10 minutes with TCP keep-alive: opening one costs a TLS
+handshake (~160 ms from Frankfurt to the database), so requests after a pause reuse them. A
+connection that the database closes while idle is logged and replaced, never crashes the server.
+Ten connections are enough for the expected load (a request holds one for ~50–120 ms); more would
+count against the Supabase session pooler's limit. Repositories only see the `Db` interface (`query(text, params)` and
 `transaction(fn)` — one connection, commit or rollback), so tests can pass PGlite.
 SQL aliases columns to camelCase (`name_he as "nameHe"`), so rows need no mapping.
 

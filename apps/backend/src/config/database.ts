@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import type { Db, TransactionOptions, TransactionSettings } from '../types/db.ts';
 import type { AppConfig } from './env.ts';
+import { silentLogger, type Logger } from './logger.ts';
 
 export type DatabasePool = Db & { close(): Promise<void> };
 
@@ -14,7 +15,7 @@ export function sslOptions(config: AppConfig): pg.ClientConfig['ssl'] {
 }
 
 /** Creates the PostgreSQL connection pool. Only the backend ever connects to the database. */
-export function createDatabase(config: AppConfig): DatabasePool {
+export function createDatabase(config: AppConfig, logger: Logger = silentLogger): DatabasePool {
   const ssl = sslOptions(config);
 
   const pool = new pg.Pool({
@@ -22,10 +23,17 @@ export function createDatabase(config: AppConfig): DatabasePool {
     ssl,
     max: 10,
     connectionTimeoutMillis: 5_000,
-    idleTimeoutMillis: 30_000,
+    // Opening a connection to the database costs a TLS handshake (~160 ms from the server): keep
+    // idle connections for 10 minutes, so requests after a pause do not wait for new ones.
+    idleTimeoutMillis: 10 * 60_000,
+    keepAlive: true,
     statement_timeout: 10_000,
     application_name: 'learning-tracker-backend',
   });
+
+  // An idle connection closed by the database (restart, pooler timeout) must not crash the server:
+  // the pool drops it and opens a new one when needed.
+  pool.on('error', (err) => logger.warn('Idle database connection closed', { error: err.message }));
 
   const queryWith =
     (client: pg.Pool | pg.PoolClient) =>

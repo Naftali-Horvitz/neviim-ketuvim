@@ -19,7 +19,7 @@ function start() {
   }
 
   const logger = createLogger(config.logLevel);
-  const db = createDatabase(config);
+  const db = createDatabase(config, logger);
   const app = createApp({
     db,
     corsOrigins: config.corsOrigins,
