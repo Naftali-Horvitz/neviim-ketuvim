@@ -137,7 +137,8 @@ days for the preview, like the server's `scheduleEngine`.
 - The catalog is never hardcoded in the frontend.
 - Requests a screen needs are sent together, not one after another, when they do not depend on each
   other: the track screen loads the track and its board at once (a track without a schedule answers
-  `400` to the board, read as "no board").
+  `400` to the board, read as "no board"). The catalog loads collections, the user's books and
+  the templates at once and shows them together, so no list pushes the page down as it arrives.
 
 ## Configuration
 

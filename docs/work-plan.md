@@ -81,26 +81,30 @@ track screen part of P07) are not listed.
 
 ### Bugs
 
-| #   | What                                                                                                  | Severity          |
-| --- | ----------------------------------------------------------------------------------------------------- | ----------------- |
-| P27 | After sign-out, a token already issued keeps working against the API until it expires (up to an hour) | medium (security) |
-| P21 | The sign-out button shows only after `/me` loaded; when the API is down, one cannot sign out          | medium            |
-| P24 | Requests have no time limit: a request that hangs leaves a loading state for ever                     | medium-low        |
-| P25 | A mark and an unmark of the same day from two devices at the same moment always end as marked         | low               |
+All four were fixed on 23 December 2026.
+
+| #   | What                                                                                                  | Fix                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| P27 | After sign-out, a token already issued keeps working against the API until it expires (up to an hour) | The API checks that the token's session still exists in `auth.sessions` ([auth.md](auth.md))           |
+| P21 | The sign-out button shows only after `/me` loaded; when the API is down, one cannot sign out          | The profile screen always shows the settings link and sign-out; only the name waits for `/me`          |
+| P24 | Requests have no time limit: a request that hangs leaves a loading state for ever                     | Every request fails with `TIMEOUT` after 70 s ([frontend.md](frontend.md))                             |
+| P25 | A mark and an unmark of the same day from two devices at the same moment always end as marked         | Changes of one track wait for each other (row lock), so the last one to arrive wins ([api.md](api.md)) |
 
 ### Performance
 
-| #        | What                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------- |
-| P07      | Stats and Catalog still load some data one request after another                              |
-| P11      | Every request makes 4–6 database round trips one after another                                |
-| P12      | `/today` loads all the units of every track; `/stats` loads every track and a 35-day calendar |
-| P13      | Tracks built from a range of chapters use a query that skips the index                        |
-| P14, P15 | A private book with 900 chapters takes ~1 s; unit counts are computed per row                 |
-| P16, P17 | 10 database connections for the whole server; idle connections close after 30 s               |
-| P19      | Opening the app with an expired token waits for the refresh before loading data               |
-| P20      | The Google font blocks the first paint; all the code is one 557 KB file                       |
-| P22, P30 | Catalog lists push the content down as they arrive; the track screen loads the whole year     |
+Done on 23 December 2026, measured with a 22 ms database round trip (like Frankfurt to Ireland).
+
+| #        | What                                                                            | Result                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| P11      | Every request makes 4–6 database round trips one after another                  | 2–4 round trips; reads do not wait for the commit. `/me` 91 → 47 ms, `/today` 124 → 81 ms, `/stats` 151 → 105 ms                     |
+| P13      | Tracks built from a range of chapters use a query that skips the index          | A 70-chapter range track 303 → 51 ms ([database.md](database.md))                                                                    |
+| P14, P15 | A private book with 900 chapters takes ~1 s; unit counts are computed per row   | Its units 863 → 78 ms. Creating such a book still takes ~260 ms (rare)                                                               |
+| P16, P17 | 10 database connections for the whole server; idle connections close after 30 s | Idle connections are kept for 10 minutes. 10 connections are enough for now                                                          |
+| P20      | The Google font blocks the first paint; all the code is one 557 KB file         | Only the sign-in part of supabase-js is loaded: 602 → 483 KB (140 KB compressed). The font no longer holds up the first paint        |
+| P22      | Catalog lists push the content down as they arrive                              | The three lists load together and show together: layout shift on a first visit 0.094 → 0 (phone)                                     |
+| P07, P12 | Stats and Catalog load data one after another; `/today` and `/stats` load a lot | The catalog now sends its requests together (P22); the rest already did, and comes from memory or the device since U1                |
+| P19      | Opening the app with an expired token waits for the refresh before loading data | Left: the data saved on the device shows at once, so the wait is not seen                                                            |
+| P30      | The track screen loads the whole year                                           | Left: the board needs the whole year (days to catch up, "learned up to here"); 9.6 KB compressed, loaded once and kept on the device |
 
 ### Features not started
 

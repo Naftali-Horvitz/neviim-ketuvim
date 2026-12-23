@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/Headers.tsx';
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
-import { collectionsData } from '../../lib/api/tabData.ts';
+import { collectionsData, myBooksData, templatesData } from '../../lib/api/tabData.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useSession } from '../../lib/auth/session.ts';
 import { countUnits } from '../../lib/learning.ts';
@@ -32,9 +32,18 @@ function Collections() {
   const { token } = useSession();
   const { key, load } = collectionsData();
   const collections = useApiData(key, load);
+  // The lists below are loaded at the same time, and the page shows when all of them arrived, so
+  // none of them pushes the content down as it comes. Their own errors show in their place.
+  const myBooksQuery = myBooksData(token ?? '');
+  const books = useApiData(token ? myBooksQuery.key : null, myBooksQuery.load);
+  const templatesQuery = templatesData();
+  const templates = useApiData(token ? templatesQuery.key : null, templatesQuery.load);
+  const pending = (list: { status: string; data?: unknown }) =>
+    !list.data && list.status !== 'error';
   if (collections.status === 'error')
     return <ErrorState error={collections.error} onRetry={collections.reload} />;
-  if (!collections.data) return <LoadingState />;
+  if (!collections.data || (token && (pending(books) || pending(templates))))
+    return <LoadingState />;
   return (
     <>
       <h2 className="section-title">אוספים</h2>
