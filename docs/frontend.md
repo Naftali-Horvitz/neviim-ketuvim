@@ -13,7 +13,7 @@ src/
 ├── features/       Screens, one folder per area: landing, home, today, catalog, books, tracks, stats,
 │                   profile, settings, common
 ├── lib/api/        REST client (client.ts), useApiData (loading), useAction and useMarks (changes)
-├── lib/auth/       Sign-in (supabase-js), SessionProvider + useSession/useToken
+├── lib/auth/       Sign-in (auth-js), SessionProvider + useSession/useToken
 ├── lib/preferences/ Theme and Gregorian date (kept in localStorage, per device)
 ├── lib/dates.ts    Hebrew / Gregorian dates, month and year ranges, "today" in Israel (Intl)
 ├── lib/learning.ts Portion titles (`שמואל א ט״ו–י״ז`), counts, percents, even-spread preview
@@ -132,7 +132,7 @@ days for the preview, like the server's `scheduleEngine`.
 - Response types come from `@learning-tracker/shared`.
 - Calls that need the user pass the access token: `api.getMe(session.access_token)`.
 - ESLint forbids importing database libraries (`@supabase/*`, `pg`) or backend code into the
-  frontend. The only exception is `src/lib/auth/`, which uses `@supabase/supabase-js` for sign-in
+  frontend. The only exception is `src/lib/auth/`, which uses `@supabase/auth-js` for sign-in
   only ([auth.md](auth.md)).
 - The catalog is never hardcoded in the frontend.
 - Requests a screen needs are sent together, not one after another, when they do not depend on each
@@ -157,9 +157,10 @@ days for the preview, like the server's `scheduleEngine`.
 
 Plain CSS with design tokens (CSS variables) in `src/styles/tokens.css`: light background
 `#F8FAFD`, primary blue `#2457D6`, navy daily card, gold for overdue, green for success, red for
-errors; font Heebo (Google Fonts); radii, shadows, `--touch-target` (44px). Dark mode follows the
-OS preference and can be forced with `<html data-theme="dark">` / `"light"`. Shared component
-classes live in `components/components.css` (`card`, `button--primary`, `icon-button`, …); each
+errors; font Heebo (Google Fonts, loaded without holding up the first paint: `index.html` links
+it as `media="print"` and `main.tsx` switches it to `all`; until it arrives the system font
+shows); radii, shadows, `--touch-target` (44px). Dark mode follows the OS preference and can be
+forced with `<html data-theme="dark">` / `"light"`. Shared component classes live in `components/components.css` (`card`, `button--primary`, `icon-button`, …); each
 feature has its own CSS file. BEM-style class names. `app/App.css` keeps its capitalized name
 (Windows file names are case-insensitive).
 

@@ -7,7 +7,7 @@ Sign-in with **Google only**, through Supabase Auth (phase G3). Design decisions
 
 ```text
 Browser ──(1) "התחברות עם Google"──► Supabase Auth ──► Google ──► back to the app, signed in
-   │  supabase-js keeps the session (access token + refresh token) in the browser
+   │  auth-js keeps the session (access token + refresh token) in the browser
    │
    └─(2) GET /api/me   Authorization: Bearer <access token> ──► Backend
                                                                   │ (3) verify token (JWKS)
@@ -16,8 +16,12 @@ Browser ──(1) "התחברות עם Google"──► Supabase Auth ──► 
                                                            PostgreSQL + RLS
 ```
 
-1. The frontend uses `@supabase/supabase-js` **only** to sign in and keep the session
-   (`src/lib/auth/`; ESLint forbids it anywhere else). PKCE flow, publishable key.
+1. The frontend uses the Supabase auth client (`@supabase/auth-js`, the sign-in part of supabase-js)
+   **only** to sign in and keep the session (`src/lib/auth/`; ESLint forbids it anywhere else).
+   PKCE flow, publishable key. It is set up the way supabase-js sets it up (address
+   `<VITE_SUPABASE_URL>/auth/v1`, storage key `sb-<project>-auth-token`), so sessions saved before
+   the switch from supabase-js stay valid. The rest of supabase-js (database, storage, realtime) is
+   not loaded: the app never uses it, and it was about a fifth of the JavaScript.
 2. Every call that needs the user sends the access token to **our** backend. All data still comes
    from the backend API.
 3. The backend verifies the token (`src/auth/verifyToken.ts`, library `jose`).
