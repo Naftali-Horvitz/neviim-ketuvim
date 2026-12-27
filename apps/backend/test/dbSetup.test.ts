@@ -42,7 +42,8 @@ const SEEDS = listSqlFiles(join(SUPABASE_DIR, 'seeds'));
 
 const count = async (db: PGlite, sql: string) => (await db.query<{ n: number }>(sql)).rows[0]?.n;
 
-describe('setupDatabase', () => {
+// Each test runs every seed (the whole catalog) on PGlite: slow when the suite runs in parallel.
+describe('setupDatabase', { timeout: 120_000 }, () => {
   it('applies migrations + seed on an empty database and records the migration', async () => {
     const { pg: db, runner } = await freshDb();
     const result = await setupDatabase(runner, SUPABASE_DIR);

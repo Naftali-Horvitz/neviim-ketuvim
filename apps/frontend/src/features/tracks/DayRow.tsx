@@ -2,9 +2,16 @@ import type { ScheduleDay } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { CheckButton } from '../../components/CheckButton.tsx';
 import { Icon } from '../../components/Icon.tsx';
-import { formatGregorianDate, formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
+import {
+  formatGregorianDate,
+  formatHebrewDate,
+  hebrewDate,
+  weekdayIndex,
+} from '../../lib/dates.ts';
 import { commonType, countUnits, portionTitle } from '../../lib/learning.ts';
 import { usePreferences } from '../../lib/preferences/preferences.ts';
+
+const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
 type DayRowProps = {
   day: ScheduleDay;
@@ -44,6 +51,7 @@ export function DayRow(props: DayRowProps) {
   );
   const dateBox = (
     <span className="day__date">
+      <span className="day__weekday">יום {WEEKDAYS[weekdayIndex(day.date)]}</span>
       <span className="day__number">{date.day}</span>
       <span className="day__month">{isToday ? 'היום' : date.month}</span>
     </span>

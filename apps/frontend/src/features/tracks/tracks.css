@@ -315,9 +315,15 @@ button.row:hover {
   width: 48px;
 }
 
+.day__weekday {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .day__number {
-  font-size: var(--font-size-lg);
-  font-weight: 800;
+  font-size: var(--font-size-md);
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -426,6 +432,7 @@ button.row:hover {
   box-shadow: inset -4px 0 0 var(--color-primary);
 }
 
+.day--today .day__weekday,
 .day--today .day__number,
 .day--today .day__month {
   color: var(--color-primary);

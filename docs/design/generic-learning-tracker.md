@@ -102,7 +102,7 @@ with Supabase Auth. The frontend never talks to PostgreSQL.
 - Tab **units table**: section, book, unit, sequence number in the track, learned checkbox; filter by
   section/book; "remaining only"; learned rows struck through.
 - Tab **daily board**: summary line ("386 days · ~2 chapters a day · ends 29 Elul"), then one row per
-  day: Hebrew date, civil date, amount, from, to, learned checkbox.
+  day: weekday, Hebrew date, civil date, amount, from, to, learned checkbox.
 
 **Home and Today**
 
