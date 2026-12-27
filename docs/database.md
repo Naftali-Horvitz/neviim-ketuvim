@@ -19,16 +19,17 @@ supabase/
 │   ├── 20261216000000_allow_custom_content.sql   Users write their own content units
 │   ├── 20261217000000_add_study_days.sql         Study days of custom schedules
 │   ├── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
-│   └── 20261223000000_add_study_level.sql        Counting level of collections, templates, tracks
+│   ├── 20261223000000_add_study_level.sql        Counting level of collections, templates, tracks
+│   └── 20261224000000_add_fixed_cycles.sql       Daily cycles: cycle rule of templates, fixed_cycle tracks
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
 │   ├── 11_mishnah.sql                            Mishnah tree: 6 orders, 63 tractates, 525 chapters, 4,192 mishnayot
 │   ├── 12_bavli.sql                              Talmud Bavli tree: 6 orders, 40 tractates, 2,711 dafim, 5,406 amudim
-│   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, …)
+│   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, Daf Yomi, …)
 ├── tests/                                        Read-only checks; every row must pass
 │   ├── verify_content_units.sql                  Tanakh, Mishnah, Bavli counts + tree integrity
-│   └── verify_tracks.sql                         Templates and tracks
+│   └── verify_tracks.sql                         Templates (cycles divide evenly) and tracks
 └── local/emulate_supabase.sql                    Local only (tests, Docker) — never run on Supabase
 ```
 
@@ -170,7 +171,26 @@ Predefined tracks in the shared catalog: `catalog_key` (stable, e.g. `tanakh.ann
 and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `cycle_start`) and
 `position`, and `study_level` (the counting level of its tracks; null = the leaves). Items are
 catalog units in order. Seeded: **תנ״ך בשנה** (`tanakh`, 929 chapters) and
-**נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters).
+**נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters), and five daily cycles.
+
+A daily cycle (`fixed_cycle`) is a rule, not a list of dates: its content is spread over `cycle_days`
+study days (`study_days`, days of the week) from `cycle_start`, and a new cycle starts every
+`cycle_period` days. Every wave-1 cycle learns the same number of units each study day, so the
+schedule engine gives each day its portion; a track that joins gets ordinary dates (from the cycle's
+start, or from today with the rest of the content), and `verify_tracks.sql` checks that each cycle's
+units divide evenly over its study days.
+
+| Key                     | Content          | Level   | `cycle_start` | Period | Study days        | Per day     |
+| ----------------------- | ---------------- | ------- | ------------- | ------ | ----------------- | ----------- |
+| `bavli.daf-yomi`        | `bavli`          | daf     | 2020-01-05    | 2,711  | every day         | 1 daf       |
+| `mishnah.mishnah-yomit` | `mishnah`        | mishnah | 1947-05-20    | 2,096  | every day         | 2 mishnayot |
+| `mishnah.perek-yomi`    | `mishnah`        | chapter | 2002-02-09    | 525    | every day         | 1 chapter   |
+| `tanakh.929`            | `tanakh`         | leaves  | 2018-07-15    | 1,302  | Sunday – Thursday | 1 chapter   |
+| `tanakh.nach-yomi`      | Nevi'im, Ketuvim | leaves  | 2007-11-01    | 742    | every day         | 1 chapter   |
+
+The portions were compared day by day with `@hebcal/learning` over the current and the next cycle of
+each (19,000 days): they are the same; the only difference is a spelling (Nahum / Nachum). 929 rests
+four days between cycles (its period is longer than its 929 study days).
 
 ### `tracks`
 

@@ -5,9 +5,11 @@ import type { ContentUnitRef } from './content.ts';
  * How a track's units are spread over days.
  * - `annual`: 1 Tishrei of a Hebrew year until 29 Elul of that year.
  * - `custom`: from a start date until an end date (both inclusive).
+ * - `fixed_cycle`: a daily cycle that everyone learns at the same pace (Daf Yomi, 929…); the
+ *   track's dates are part of the cycle.
  * - `none`: content only, no dates.
  */
-export type ScheduleKind = 'none' | 'annual' | 'custom';
+export type ScheduleKind = 'none' | 'annual' | 'custom' | 'fixed_cycle';
 
 /** A day of the week: 0 = Sunday … 6 = Saturday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -22,7 +24,8 @@ export type Schedule =
       endDate: string;
       /** Days of the week with learning, ascending. The other days of the range have no units. */
       studyDays: Weekday[];
-    };
+    }
+  | { kind: 'fixed_cycle'; startDate: string; endDate: string; studyDays: Weekday[] };
 
 /**
  * Schedule as sent when creating a track; the server computes the dates of an annual plan.
@@ -31,7 +34,16 @@ export type Schedule =
 export type ScheduleInput =
   | { kind: 'none' }
   | { kind: 'annual'; hebrewYear: number }
-  | { kind: 'custom'; startDate: string; endDate: string; studyDays?: Weekday[] };
+  | { kind: 'custom'; startDate: string; endDate: string; studyDays?: Weekday[] }
+  /**
+   * Joins the current cycle of a fixed-cycle template (or the next one, between cycles).
+   * `start`: from the start of the cycle; earlier portions are behind until marked.
+   * `today`: from today's portion; earlier portions are not part of the track.
+   */
+  | { kind: 'fixed_cycle'; join: 'start' | 'today' };
+
+/** The dates of a daily cycle: the current one, or the next one between cycles. */
+export type CycleDates = { startDate: string; endDate: string; studyDays: Weekday[] };
 
 /**
  * A catalog unit inside a track or template, with the number of units it counts. "Leaf" in these
@@ -52,7 +64,9 @@ export type TrackTemplate = {
   catalogKey: string;
   titleHe: string;
   descriptionHe: string | null;
-  scheduleKind: ScheduleKind | 'fixed_cycle';
+  scheduleKind: ScheduleKind;
+  /** For a fixed-cycle template: the cycle a new track joins. */
+  cycle: CycleDates | null;
   /** The unit type a track from this template is counted by; null = the leaves. */
   studyLevel: string | null;
   units: TrackUnit[];

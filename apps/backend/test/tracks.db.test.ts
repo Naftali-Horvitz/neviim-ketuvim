@@ -57,12 +57,17 @@ describe('templates', () => {
     expect(rows).toEqual([
       { catalog_key: 'tanakh.annual', units: ['tanakh'] },
       { catalog_key: 'tanakh.neviim-ketuvim.annual', units: ['tanakh.neviim', 'tanakh.ketuvim'] },
+      { catalog_key: 'bavli.daf-yomi', units: ['bavli'] },
+      { catalog_key: 'mishnah.mishnah-yomit', units: ['mishnah'] },
+      { catalog_key: 'mishnah.perek-yomi', units: ['mishnah'] },
+      { catalog_key: 'tanakh.929', units: ['tanakh'] },
+      { catalog_key: 'tanakh.nach-yomi', units: ['tanakh.neviim', 'tanakh.ketuvim'] },
     ]);
   });
 
   it('are readable by everyone and writable by no API role', async () => {
-    expect(await asUser(pg, null, () => count('public.track_templates'))).toBe(2);
-    expect(await asUser(pg, USER_A, () => count('public.track_template_items'))).toBe(3);
+    expect(await asUser(pg, null, () => count('public.track_templates'))).toBe(7);
+    expect(await asUser(pg, USER_A, () => count('public.track_template_items'))).toBe(9);
     await expect(
       asUser(pg, USER_A, () =>
         pg.query(`insert into public.track_templates (catalog_key, title_he, schedule_kind, position)

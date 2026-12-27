@@ -62,7 +62,13 @@ describe('GET /api/catalog/templates', () => {
     expect(body.data!.map((t) => [t.catalogKey, t.scheduleKind, t.leafCount])).toEqual([
       ['tanakh.annual', 'annual', 929],
       ['tanakh.neviim-ketuvim.annual', 'annual', 742],
+      ['bavli.daf-yomi', 'fixed_cycle', 2711],
+      ['mishnah.mishnah-yomit', 'fixed_cycle', 4192],
+      ['mishnah.perek-yomi', 'fixed_cycle', 525],
+      ['tanakh.929', 'fixed_cycle', 929],
+      ['tanakh.nach-yomi', 'fixed_cycle', 742],
     ]);
+    expect(body.data![0]!.cycle).toBeNull();
     expect(body.data![1]!.units.map((u) => [u.catalogKey, u.leafCount])).toEqual([
       ['tanakh.neviim', 380],
       ['tanakh.ketuvim', 362],

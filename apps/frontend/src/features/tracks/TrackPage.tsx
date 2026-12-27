@@ -89,11 +89,18 @@ export function TrackPage() {
           </button>
         }
       />
-      {track.schedule.kind === 'custom' && track.schedule.studyDays.length < 7 && (
-        <p className="hint">לומדים {describeStudyDays(track.schedule.studyDays)}</p>
-      )}
+      {(track.schedule.kind === 'custom' || track.schedule.kind === 'fixed_cycle') &&
+        track.schedule.studyDays.length < 7 && (
+          <p className="hint">לומדים {describeStudyDays(track.schedule.studyDays)}</p>
+        )}
       {schedule ? (
-        <Board key={schedule.startDate} schedule={schedule} reload={data.reload} apply={apply} />
+        <Board
+          key={schedule.startDate}
+          schedule={schedule}
+          cycle={track.schedule.kind === 'fixed_cycle'}
+          reload={data.reload}
+          apply={apply}
+        />
       ) : (
         <>
           <ProgressTile track={track} />
@@ -130,6 +137,32 @@ function ProgressTile({
   );
 }
 
+/**
+ * A daily cycle lasts years, so its main bar shows the part being learned now (the tractate, the
+ * book or the chapter of today's portion) and the whole cycle is a small line.
+ */
+function CyclePartTile({ schedule }: { schedule: TrackSchedule }) {
+  const day =
+    schedule.days.find((d) => d.date >= schedule.today && d.units.length > 0) ??
+    schedule.days.findLast((d) => d.units.length > 0);
+  const part = day?.units[0]?.parentTitleHe;
+  if (!part) return <ProgressTile track={schedule} />;
+  const units = schedule.days.flatMap((d) => d.units).filter((u) => u.parentTitleHe === part);
+  const done = units.filter((u) => u.completed).length;
+  const pct = percent(done, units.length);
+  return (
+    <div className="card tile">
+      <span className="tile__label">{part}</span>
+      <span className="tile__value">{pct}%</span>
+      <ProgressBar value={pct} label={`התקדמות ב${part}`} />
+      <span className="tile__label">
+        {done.toLocaleString('he-IL')} מתוך {countUnits(units.length, schedule.leafType)} · כל
+        המחזור {percent(schedule.completedCount, schedule.leafCount)}%
+      </span>
+    </div>
+  );
+}
+
 function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchUp: () => void }) {
   if (schedule.daysBehind > 0) {
     return (
@@ -158,6 +191,8 @@ function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchU
 /** The daily board: the days around today (more on request), or only the days to catch up. */
 type BoardProps = {
   schedule: TrackSchedule;
+  /** A daily cycle: the main tile shows the part being learned now. */
+  cycle: boolean;
   reload: () => Promise<boolean>;
   apply: (change: ProgressChange | DaysChange) => Promise<void>;
 };
@@ -165,7 +200,7 @@ type BoardProps = {
 const isChange = (answer: unknown): answer is ProgressChange | DaysChange =>
   isProgressChange(answer) || isDaysChange(answer);
 
-function Board({ schedule: loaded, reload, apply }: BoardProps) {
+function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
   const token = useToken();
   /** Marking everything up to a day: waits for the server, nothing else can be marked meanwhile. */
   const markAll = useAction();
@@ -193,8 +228,13 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
   /** The day chosen with "learned up to here", until it is confirmed. */
   const [through, setThrough] = useState<ScheduleDay | null>(null);
   const missed = days.filter((d) => d.status === 'missed');
+  // Joining a cycle from its start can leave years to catch up: the latest days come first.
+  const [behindShown, setBehindShown] = useState(DAYS_MORE);
   const firstOpen = days.find((d) => d.units.length > 0 && d.status !== 'done');
-  const shown = view === 'behind' ? missed : days.slice(range.from, range.to);
+  const shown =
+    view === 'behind'
+      ? missed.slice(Math.max(0, missed.length - behindShown))
+      : days.slice(range.from, range.to);
   /** The dates chosen to mark (or unmark) together; null when not choosing. */
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const selectable = shown.filter((d) => d.units.length > 0);
@@ -219,7 +259,7 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
   return (
     <>
       <section className="tiles">
-        <ProgressTile track={schedule} />
+        {cycle ? <CyclePartTile schedule={schedule} /> : <ProgressTile track={schedule} />}
         <StatusTile schedule={schedule} onCatchUp={() => setView('behind')} />
       </section>
       <Segmented
@@ -260,6 +300,15 @@ function Board({ schedule: loaded, reload, apply }: BoardProps) {
         <p className="hint">
           כבר למדתם חלק מהימים? לחצו על היום האחרון שלמדתם ובחרו ״למדתי עד כאן״.
         </p>
+      )}
+      {view === 'behind' && missed.length > shown.length && (
+        <button
+          type="button"
+          className="button button--quiet button--small"
+          onClick={() => setBehindShown(behindShown + DAYS_MORE)}
+        >
+          ימים קודמים
+        </button>
       )}
       {view === 'all' && range.from > 0 && (
         <button

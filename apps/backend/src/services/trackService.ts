@@ -12,7 +12,7 @@ import type {
 } from '@learning-tracker/shared';
 import type { AuthUser } from '../auth/verifyToken.ts';
 import { readAsUser, withUser } from '../auth/withUser.ts';
-import type { TemplateRepository } from '../repositories/templateRepository.ts';
+import type { TemplateRecord, TemplateRepository } from '../repositories/templateRepository.ts';
 import {
   trackRepository as repo,
   type TrackRow,
@@ -21,6 +21,7 @@ import {
 import type { Db } from '../types/db.ts';
 import { badRequest, conflict, notFound } from '../types/errors.ts';
 import {
+  addDays,
   annualRange,
   daysBetween,
   isIsoDate,
@@ -28,7 +29,13 @@ import {
   MAX_HEBREW_YEAR,
   MIN_HEBREW_YEAR,
 } from './hebrewCalendar.ts';
-import { ALL_DAYS, countStudyDays, dateOfStudyDay } from './scheduleEngine.ts';
+import {
+  ALL_DAYS,
+  countStudyDays,
+  currentCycle,
+  dateOfStudyDay,
+  portionOfDay,
+} from './scheduleEngine.ts';
 
 export const TITLE_MAX = 120;
 export const UNITS_MAX = 1000;
@@ -98,8 +105,15 @@ function parseSchedule(value: unknown): ScheduleInput {
       }
       return { kind: 'custom', startDate, endDate, studyDays };
     }
+    case 'fixed_cycle': {
+      checkKeys(value, ['kind', 'join'], 'schedule');
+      if (value.join !== 'start' && value.join !== 'today') {
+        throw badRequest('schedule.join must be start or today');
+      }
+      return { kind: 'fixed_cycle', join: value.join };
+    }
     default:
-      throw badRequest('schedule.kind must be none, annual or custom');
+      throw badRequest('schedule.kind must be none, annual, custom or fixed_cycle');
   }
 }
 
@@ -152,8 +166,8 @@ export function parseTrackUpdate(body: unknown): TrackUpdate {
   return { title: parseTitle(body.title) };
 }
 
-/** The dates a schedule input stands for. */
-export function resolveSchedule(input: ScheduleInput): Schedule {
+/** The dates a schedule input stands for (a fixed cycle is resolved with its template). */
+export function resolveSchedule(input: Exclude<ScheduleInput, { kind: 'fixed_cycle' }>): Schedule {
   if (input.kind === 'annual') return { kind: 'annual', ...annualRange(input.hebrewYear) };
   if (input.kind === 'custom') return { ...input, studyDays: input.studyDays ?? [...ALL_DAYS] };
   return input;
@@ -190,8 +204,17 @@ function toSummary({
   let schedule: Schedule;
   if (scheduleKind === 'none') schedule = { kind: 'none' };
   else if (scheduleKind === 'annual') schedule = { kind: 'annual', ...dates };
+  else if (scheduleKind === 'fixed_cycle') schedule = { kind: 'fixed_cycle', ...dates, studyDays };
   else schedule = { kind: 'custom', ...dates, studyDays };
   return { ...row, schedule };
+}
+
+/** A template as the API shows it: with the dates of the cycle a new track would join. */
+export function toTemplate(
+  { cycleRule, ...template }: TemplateRecord,
+  today: string,
+): TrackTemplate {
+  return { ...template, cycle: cycleRule && currentCycle(cycleRule, today) };
 }
 
 /** The signed-in user's tracks and the shared templates. User queries run as the user (RLS). */
@@ -216,6 +239,27 @@ export function createTrackService(
     if (empty.length > 0) throw badRequest(`Unit ${empty[0]} has no units of type ${level}`);
   };
 
+  /**
+   * The dates (and, from today, the content) of a track that joins a template's cycle. From today,
+   * the portions of the days that passed are left out of the content: the rest is spread over the
+   * remaining study days exactly as the whole is over the cycle.
+   */
+  const joinCycle = async (template: TemplateRecord, join: 'start' | 'today') => {
+    const rule = template.cycleRule!;
+    const today = jerusalemDate(now());
+    const cycle = currentCycle(rule, today);
+    const startDate = join === 'start' || today < cycle.startDate ? cycle.startDate : today;
+    const passed =
+      startDate > cycle.startDate
+        ? countStudyDays(cycle.startDate, addDays(startDate, -1), rule.studyDays)
+        : 0;
+    const skip = portionOfDay(passed, template.leafCount, rule.days).from;
+    const schedule: Schedule = { kind: 'fixed_cycle', ...cycle, startDate };
+    const unitIds =
+      skip > 0 ? await templates.findRest(template.id, template.studyLevel, skip) : null;
+    return { schedule, unitIds };
+  };
+
   const get = async (tx: Db, id: string): Promise<Track> => {
     const row = await repo.findById(tx, id);
     if (!row) throw notFound('Track not found');
@@ -224,8 +268,9 @@ export function createTrackService(
   };
 
   return {
-    listTemplates(): Promise<TrackTemplate[]> {
-      return templates.findAll();
+    async listTemplates(): Promise<TrackTemplate[]> {
+      const today = jerusalemDate(now());
+      return (await templates.findAll()).map((t) => toTemplate(t, today));
     },
 
     list(user: AuthUser): Promise<TrackSummary[]> {
@@ -240,17 +285,29 @@ export function createTrackService(
       let templateId: number | null = null;
       let unitIds: number[];
       let level: string | null | undefined;
+      let schedule: Schedule;
       if ('templateKey' in input) {
         const template = await templates.findByKey(input.templateKey);
         if (!template) throw badRequest(`Unknown template: ${input.templateKey}`);
         templateId = template.id;
         unitIds = template.units.map((u) => u.id);
         level = template.studyLevel;
+        if ((input.schedule.kind === 'fixed_cycle') !== (template.cycleRule !== null)) {
+          throw badRequest('A daily cycle, and only it, is joined with schedule kind fixed_cycle');
+        }
+        if (input.schedule.kind === 'fixed_cycle') {
+          const joined = await joinCycle(template, input.schedule.join);
+          schedule = joined.schedule;
+          if (joined.unitIds) unitIds = joined.unitIds;
+        } else schedule = resolveSchedule(input.schedule);
       } else {
+        if (input.schedule.kind === 'fixed_cycle') {
+          throw badRequest('Only a daily-cycle template is joined with schedule kind fixed_cycle');
+        }
         unitIds = input.unitIds;
         level = input.studyLevel;
+        schedule = resolveSchedule(input.schedule);
       }
-      const schedule = resolveSchedule(input.schedule);
 
       return withUser(db, user, async (tx) => {
         const studyLevel = level === undefined ? await repo.findDefaultLevel(tx, unitIds) : level;
@@ -264,7 +321,10 @@ export function createTrackService(
             scheduleKind: schedule.kind,
             startDate: schedule.kind === 'none' ? null : schedule.startDate,
             endDate: schedule.kind === 'none' ? null : schedule.endDate,
-            studyDays: schedule.kind === 'custom' ? schedule.studyDays : [...ALL_DAYS],
+            studyDays:
+              schedule.kind === 'custom' || schedule.kind === 'fixed_cycle'
+                ? schedule.studyDays
+                : [...ALL_DAYS],
             studyLevel,
           },
           unitIds,
@@ -284,7 +344,11 @@ export function createTrackService(
     setContent(user: AuthUser, id: string, { unitIds }: TrackContentUpdate): Promise<Track> {
       return withUser(db, user, async (tx) => {
         if (!(await repo.touch(tx, id))) throw notFound('Track not found');
-        await checkUnits(tx, unitIds, (await get(tx, id)).studyLevel);
+        const track = await get(tx, id);
+        if (track.schedule.kind === 'fixed_cycle') {
+          throw conflict('A daily-cycle track keeps the content of its cycle');
+        }
+        await checkUnits(tx, unitIds, track.studyLevel);
         await repo.replaceContent(tx, id, user.id, unitIds);
         return get(tx, id);
       });

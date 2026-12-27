@@ -112,8 +112,8 @@ Done on 23 December 2026, measured with a 22 ms database round trip (like Frankf
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [daily-learning-and-reading.md](design/daily-learning-and-reading.md) | H0 mockup of the new screens                                              |
 |                                                                       | H2 daily reminder in the browser (no reminder on Shabbat and holidays)    |
-|                                                                       | H3 full book hierarchy; Mishnah, Talmud Bavli, verses in Tanakh           |
-|                                                                       | H4 fixed cycles: Daf Yomi, Mishnah Yomit, 929 … (joining screen)          |
+|                                                                       | H3 Talmud chapters (a "דפים / פרקים" switch); counting level in the form  |
+|                                                                       | H4 joining the next cycle when one ends                                   |
 |                                                                       | H5 Shulchan Aruch and Mishneh Torah (Rambam, Halakhah Yomit)              |
 |                                                                       | H6 book search and import · H7 reading screen with texts from Sefaria     |
 |                                                                       | H8 the user's own text (TXT / DOCX, then PDF) · H9 wave 3 of daily tracks |

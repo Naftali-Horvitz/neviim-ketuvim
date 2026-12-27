@@ -87,3 +87,19 @@ export function daysBehind(
 ) {
   return days.filter((d) => d.date < today && d.to > d.from && !isDayComplete(d, completed)).length;
 }
+
+/**
+ * A daily cycle (design: daily-learning-and-reading.md §3): its content is spread over `days`
+ * study days from `firstStart`, and a new cycle starts every `period` days.
+ */
+export type CycleRule = { firstStart: string; period: number; days: number; studyDays: Weekday[] };
+
+/** The cycle that contains `today`, or the next one when `today` falls between two cycles. */
+export function currentCycle(rule: CycleRule, today: string) {
+  const passed = Math.max(0, Math.floor(daysBetween(rule.firstStart, today) / rule.period));
+  for (let n = passed; ; n++) {
+    const startDate = addDays(rule.firstStart, n * rule.period);
+    const endDate = dateOfStudyDay(startDate, rule.days, rule.studyDays);
+    if (endDate >= today) return { startDate, endDate, studyDays: [...rule.studyDays] };
+  }
+}

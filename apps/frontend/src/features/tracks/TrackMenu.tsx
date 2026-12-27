@@ -23,12 +23,15 @@ function TrackActionItems({
   return (
     <>
       <MenuItem icon="edit" title="שינוי שם" onClick={() => onStep('rename')} />
-      <MenuItem
-        icon="book"
-        title="עריכת ספרים"
-        text="הוספה או הסרה של ספרים"
-        onClick={() => void navigate(`/tracks/${track.id}/edit`)}
-      />
+      {/* A daily cycle keeps the content of its cycle. */}
+      {track.schedule.kind !== 'fixed_cycle' && (
+        <MenuItem
+          icon="book"
+          title="עריכת ספרים"
+          text="הוספה או הסרה של ספרים"
+          onClick={() => void navigate(`/tracks/${track.id}/edit`)}
+        />
+      )}
       <MenuItem
         icon="refresh"
         title="התחלה מחדש"

@@ -186,6 +186,8 @@ match literally.
       "titleHe": "נביאים וכתובים בשנה",
       "descriptionHe": "נביאים וכתובים, מא׳ בתשרי עד כ״ט באלול",
       "scheduleKind": "annual",
+      "studyLevel": null,
+      "cycle": null,
       "units": [
         {
           "id": 3,
@@ -209,6 +211,11 @@ match literally.
   ]
 }
 ```
+
+A daily cycle (`scheduleKind: "fixed_cycle"`: Daf Yomi, Mishnah Yomit, Perek Yomi in Mishnah, 929,
+Nach Yomi) has `cycle`: the dates of the cycle a new track joins, the current one or, between two
+cycles, the next one, e.g. `{ "startDate": "2020-01-05", "endDate": "2027-06-07", "studyDays":
+[0,1,2,3,4,5,6] }`. Other templates have `cycle: null`.
 
 ## Tracks
 
@@ -242,8 +249,8 @@ A track (`GET /api/tracks/:trackId`, and the response of `POST` and `PATCH`):
 }
 ```
 
-`schedule` is `{ "kind": "none" }`, or `annual` / `custom` with ISO `startDate` and `endDate`
-(inclusive). `units` is the content in learning order. `studyLevel` is the unit type the track is
+`schedule` is `{ "kind": "none" }`, or `annual` / `custom` / `fixed_cycle` with ISO `startDate`
+and `endDate` (inclusive); `custom` and `fixed_cycle` also have `studyDays`. `units` is the content in learning order. `studyLevel` is the unit type the track is
 divided and marked by (`daf`, `chapter`, `mishnah`…), or `null` for the leaves of its content (every
 track made before the counting level existed). `leafCount` is the number of units at that level.
 
@@ -277,7 +284,12 @@ Body (at most 64 KB): a title, a schedule, and **one** source — a template or 
   (optional, default every day) are the days of the week with learning, 0 = Sunday … 6 = Saturday, e.g.
   `[0,1,2,3,4]` without Friday and Saturday; the range must include at least one of them. The units are
   spread only over these days; the others appear in the board with status `rest`. A
-  template may be started with a custom schedule (joining mid-year and spreading from today).
+  template may be started with a custom schedule (joining mid-year and spreading from today). A
+  daily-cycle template, and only it, is joined with `{ "kind": "fixed_cycle", "join": "start" }`
+  (every portion since the cycle began; the days that passed are behind until marked) or
+  `"join": "today"` (today's portion until the end of the cycle; the
+  content is the rest of the cycle, e.g. the rest of a tractate and the tractates after it). Either
+  way the track learns the same portion as everyone on every day.
 - `unitIds`: 1–1000 distinct catalog unit ids of any level, in learning order. A range of chapters
   is sent as its chapter ids.
 - `studyLevel` (optional, with `unitIds` only): the unit type to count by, e.g. `"amud"` instead of
@@ -298,11 +310,13 @@ Exactly `{ "title": "…" }`. Returns the track.
 Body: exactly `{ "unitIds": [...] }`, the whole new content in learning order (same rules as in
 `POST`: 1–1000 ids, no repeats, no overlap → `409`, units of the track's level → `400`). Returns the track. Progress on units that stay
 is kept; progress on removed units is deleted. The days are laid out again over the same dates.
+A daily-cycle track keeps the content of its cycle: `409`.
 
 ### `POST /api/tracks/:trackId/restart`
 
 Starts over: deletes the track's progress and returns the track. A `custom` schedule moves to start
-today with the same study days and as many of them; an `annual` schedule keeps its dates.
+today with the same study days and as many of them; an `annual` or `fixed_cycle` schedule keeps its
+dates.
 
 ### `GET /api/catalog/units/:unitId/progress`
 
