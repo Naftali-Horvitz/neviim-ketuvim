@@ -40,20 +40,20 @@ the app does not work offline.
 
 Screens inside the shell:
 
-| Path                                | Screen                                                                             |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `/`                                 | Overview: daily card, most overdue track, all tracks                               |
-| `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow                    |
-| `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters             |
-| `/catalog/my-books/new`             | Adding a private book: name, division, number of units                             |
-| `/catalog/my-books/:bookId`         | A private book: its units and progress; menu to edit or delete it                  |
-| `/tracks/new`                       | Template or self-build                                                             |
-| `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                                     |
-| `/tracks/new/build?unit=`           | Self-build: content (books or ranges), then pace and study days; `unit` preselects |
-| `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, "learned up to here", menu |
-| `/tracks/:trackId/edit`             | Edit the content                                                                   |
-| `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                            |
-| `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                |
+| Path                                | Screen                                                                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/`                                 | Overview: daily card, most overdue track, all tracks                                                                 |
+| `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow                                                      |
+| `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters                                               |
+| `/catalog/my-books/new`             | Adding a private book: name, division, number of units                                                               |
+| `/catalog/my-books/:bookId`         | A private book: its units and progress; menu to edit or delete it                                                    |
+| `/tracks/new`                       | Template or self-build                                                                                               |
+| `/tracks/new/template/:templateKey` | Annual template with the mid-year choice (D18)                                                                       |
+| `/tracks/new/build?unit=`           | Self-build: content (books, or parts of them), then pace and study days; `unit` (a book or a part of one) preselects |
+| `/tracks/:trackId?view=behind`      | Board (all days / to catch up), single-chapter marking, "learned up to here", menu                                   |
+| `/tracks/:trackId/edit`             | Edit the content                                                                                                     |
+| `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                                                              |
+| `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                                                  |
 
 The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
 the level above them, if there is one; a unit whose children are counted units (chapters, dafim) shows
@@ -63,7 +63,14 @@ content of different types is counted in general "יחידות לימוד". A ne
 
 The catalog screen shows, from the top: the "ספר חדש" button in the header, the user's own books
 ("הספרים שלי", only when there are some), the ready-made templates (annual plans and daily cycles),
-then the shared collections. The user's own books (`features/books`) also appear in the catalog's
+then the shared collections. A unit's children are shown as a grid when they are numbered (chapters,
+dafim, simanim) or leaves, otherwise as a list of books.
+
+The content picker (`features/tracks/ContentPicker.tsx`) works like the catalog: the collections,
+then the books of one (with its sections as chips, and "choose all the books shown"). A book opens
+a sheet: the whole book, or chosen parts — a grid where each tap adds or removes a chapter, daf or
+siman, and a from–to range adds many. Parts need not be one range (`א׳–ה׳, ט׳`, `selection.ts`).
+Search looks for a book in every collection. The user's own books (`features/books`) also appear in the catalog's
 search, and in the content picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
 loaded from `/my-books/:id/units`, because the catalog endpoints serve only shared content.
 

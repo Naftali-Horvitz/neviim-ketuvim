@@ -6,22 +6,35 @@ export type ShelfGroup = {
   id: number;
   parentId: number | null;
   title: string;
+  /** The collection the group belongs to (the group itself when it is a collection). */
+  collection: { id: number; title: string };
   books: ContentUnit[];
 };
 
-const groupOf = (unit: ContentUnit, books: ContentUnit[]): ShelfGroup => ({
+const groupOf = (
+  unit: ContentUnit,
+  books: ContentUnit[],
+  collection = { id: unit.id, title: unit.titleHe },
+): ShelfGroup => ({
   id: unit.id,
   parentId: unit.parentId,
   title: unit.titleHe,
+  collection,
   books,
 });
 
 /** The group of the user's own books: not a unit, so its id is one that no unit has. */
-const MY_BOOKS = { id: 0, parentId: null, title: 'הספרים שלי' };
+const MY_BOOKS = {
+  id: 0,
+  parentId: null,
+  title: 'הספרים שלי',
+  collection: { id: 0, title: 'הספרים שלי' },
+};
 
 /**
  * The books below a unit. A collection may have a level of sections above its books
- * (Tanakh → section → book); then there is one group for each section.
+ * (Tanakh → section → book); then there is one group for each section. When what is below the
+ * sections is numbered (the simanim of the Shulchan Aruch's parts), the sections are the books.
  */
 export async function loadShelf(
   unit: ContentUnit,
@@ -29,11 +42,14 @@ export async function loadShelf(
 ): Promise<ShelfGroup[]> {
   const units = children ?? (await api.getChildren(unit.id));
   const first = units[0];
-  if (unit.depth === 0 && first && !first.isLeaf) {
-    const books = await api.getChildren(first.id);
-    if (books[0] && !books[0].isLeaf) {
-      const others = await Promise.all(units.slice(1).map((u) => api.getChildren(u.id)));
-      return units.map((section, i) => groupOf(section, i === 0 ? books : others[i - 1]!));
+  if (unit.depth === 0 && first && !first.isLeaf && first.number === null) {
+    // All the sections at once (one wait, not two): their children are the books when they are
+    // not numbered (the simanim of the Shulchan Aruch's parts are numbered: the parts are books).
+    const sections = await Promise.all(units.map((u) => api.getChildren(u.id)));
+    const books = sections[0]!;
+    if (books[0] && !books[0].isLeaf && books[0].number === null) {
+      const collection = { id: unit.id, title: unit.titleHe };
+      return units.map((section, i) => groupOf(section, sections[i]!, collection));
     }
   }
   return [groupOf(unit, units)];

@@ -53,6 +53,8 @@ export type CycleDates = { startDate: string; endDate: string; studyDays: Weekda
 export type TrackUnit = ContentUnitRef & {
   parentId: number | null;
   labelHe: string | null;
+  /** Order among its siblings in the catalog. */
+  position: number;
   leafCount: number;
   /** Type of the leaves, or null when they are of different types. */
   leafType: string | null;

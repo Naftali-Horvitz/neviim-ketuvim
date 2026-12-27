@@ -8,7 +8,7 @@ import { countAt, inSubtree, isCounted, typeAt } from './contentRepository.ts';
  * track: both have `study_level`). Shared by templates and tracks.
  */
 export const TRACK_UNIT_JSON = `json_build_object('id', u.id, 'parentId', u.parent_id, 'catalogKey', u.catalog_key,
-  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he,
+  'unitType', u.unit_type, 'titleHe', u.title_he, 'labelHe', u.label_he, 'position', u.position,
   'leafCount', ${countAt('t.study_level')}, 'leafType', ${typeAt('t.study_level')})`;
 
 /** A template as stored: the rule of its cycle, not the dates (they depend on the day). */

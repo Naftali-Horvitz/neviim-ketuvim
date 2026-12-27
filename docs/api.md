@@ -195,6 +195,7 @@ match literally.
           "unitType": "section",
           "titleHe": "נביאים",
           "labelHe": null,
+          "position": 2,
           "leafCount": 380
         },
         {
@@ -203,6 +204,7 @@ match literally.
           "unitType": "section",
           "titleHe": "כתובים",
           "labelHe": null,
+          "position": 3,
           "leafCount": 362
         }
       ],

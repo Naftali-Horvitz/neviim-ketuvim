@@ -1,4 +1,4 @@
-import type { Weekday } from '@learning-tracker/shared';
+import type { ContentUnit, Weekday } from '@learning-tracker/shared';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BackHeader } from '../../components/Headers.tsx';
@@ -35,18 +35,18 @@ export function BuildTrackPage() {
   const unitId = Number(useSearchParams()[0].get('unit'));
   const token = useToken();
   const library = useApiData('library', () => loadLibrary(token));
+  // The unit the track starts from (`מסלול חדש מ…` in the catalog): a book, or part of one.
+  const start = useApiData(unitId ? `unit:${unitId}:start` : null, () => api.getUnit(unitId));
   if (library.status === 'error')
     return <ErrorState error={library.error} onRetry={library.reload} />;
-  if (!library.data) return <LoadingState rows={5} />;
-  return <BuildSteps key={unitId} library={library.data} unitId={unitId} />;
+  if (start.status === 'error') return <ErrorState error={start.error} onRetry={start.reload} />;
+  if (!library.data || (unitId && !start.data)) return <LoadingState rows={5} />;
+  return <BuildSteps key={unitId} library={library.data} start={start.data ?? null} />;
 }
 
-function BuildSteps({ library, unitId }: { library: ShelfGroup[]; unitId: number }) {
+function BuildSteps({ library, start }: { library: ShelfGroup[]; start: ContentUnit | null }) {
   const [selection, setSelection] = useState<Selection>(() =>
-    toSelection(
-      library,
-      unitId ? [{ id: unitId, parentId: null, labelHe: null, leafType: null }] : [],
-    ),
+    toSelection(library, start ? [start] : []),
   );
   const [step, setStep] = useState<'content' | 'pace'>(selection.size > 0 ? 'pace' : 'content');
   const count = countSelected(selection);

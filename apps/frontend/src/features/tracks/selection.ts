@@ -2,7 +2,7 @@ import type { ContentUnit, TrackUnit } from '@learning-tracker/shared';
 import { commonType } from '../../lib/learning.ts';
 import type { ShelfGroup } from '../catalog/shelf.ts';
 
-/** What was chosen of one book: all of it, or a range of its units. */
+/** What was chosen of one book: all of it, or some of its units (chapters, dafim, simanim…). */
 export type BookChoice = { count: number; leafType: string | null } & (
   { whole: true } | { whole: false; unitIds: number[]; label: string }
 );
@@ -10,28 +10,44 @@ export type BookChoice = { count: number; leafType: string | null } & (
 /** Chosen books by book id. */
 export type Selection = ReadonlyMap<number, BookChoice>;
 
-export const wholeBook = (book: ContentUnit): BookChoice => ({
+export const wholeBook = (book: Pick<ContentUnit, 'leafCount' | 'leafType'>): BookChoice => ({
   whole: true,
   count: book.leafCount,
   leafType: book.leafType,
 });
 
-/** Units of a book as a range, e.g. `א׳–ע׳`. */
-export function rangeOf(units: Pick<ContentUnit, 'id' | 'labelHe' | 'leafType'>[]): BookChoice {
-  const [first, last] = [units[0]!, units.at(-1)!];
+/** A unit of a book, as needed to choose it. */
+export type PartUnit = Pick<ContentUnit, 'id' | 'labelHe' | 'leafType' | 'leafCount' | 'position'>;
+
+/**
+ * Some units of a book, in book order, with a label of their runs: `א׳–ה׳, ט׳, י״ב–ט״ו`.
+ * Units next to each other in the book (by position) make one run.
+ */
+export function partsOf(units: PartUnit[]): BookChoice {
+  const sorted = [...units].sort((a, b) => a.position - b.position);
+  const runs: PartUnit[][] = [];
+  for (const unit of sorted) {
+    const run = runs.at(-1);
+    if (run && run.at(-1)!.position + 1 === unit.position) run.push(unit);
+    else runs.push([unit]);
+  }
   return {
     whole: false,
-    unitIds: units.map((u) => u.id),
-    count: units.length,
-    leafType: commonType(units.map((u) => u.leafType)),
-    label: first === last ? (first.labelHe ?? '') : `${first.labelHe}–${last.labelHe}`,
+    unitIds: sorted.map((u) => u.id),
+    count: sorted.reduce((sum, u) => sum + u.leafCount, 0),
+    leafType: commonType(sorted.map((u) => u.leafType)),
+    label: runs
+      .map((run) =>
+        run.length === 1 ? (run[0]!.labelHe ?? '') : `${run[0]!.labelHe}–${run.at(-1)!.labelHe}`,
+      )
+      .join(', '),
   };
 }
 
 /** The selection that stands for a track's content (a collection or section means its books). */
 export function toSelection(
   library: ShelfGroup[],
-  units: Pick<TrackUnit, 'id' | 'parentId' | 'labelHe' | 'leafType'>[],
+  units: (PartUnit & Pick<TrackUnit, 'parentId'>)[],
 ): Selection {
   const ids = new Set(units.map((u) => u.id));
   const selection = new Map<number, BookChoice>();
@@ -40,7 +56,7 @@ export function toSelection(
     for (const book of books) {
       const chapters = units.filter((u) => u.parentId === book.id);
       if (all || ids.has(book.id)) selection.set(book.id, wholeBook(book));
-      else if (chapters.length > 0) selection.set(book.id, rangeOf(chapters));
+      else if (chapters.length > 0) selection.set(book.id, partsOf(chapters));
     }
   }
   return selection;
