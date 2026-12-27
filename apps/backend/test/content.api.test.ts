@@ -336,7 +336,7 @@ describe('Caching of shared content', () => {
       const res = await server.get(path);
       expect(res.status, path).toBe(200);
       expect(res.headers.get('cache-control'), path).toBe(
-        'public, max-age=3600, stale-while-revalidate=86400',
+        'public, max-age=60, stale-while-revalidate=86400',
       );
     }
   });

@@ -10,6 +10,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   chevronStart: 'M9 6l6 6-6 6',
   chevronEnd: 'M15 6l-6 6 6 6',
+  chevronDown: 'M6 9l6 6 6-6',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.5',

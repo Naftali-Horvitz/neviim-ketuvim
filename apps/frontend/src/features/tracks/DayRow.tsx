@@ -43,8 +43,11 @@ export function DayRow(props: DayRowProps) {
   const { gregorian } = usePreferences().preferences;
   const date = hebrewDate(day.date);
   const title = portionTitle(day.units);
+  // The topics of the day's units (הלכות שבת), when their book has topics.
+  const topics = [...new Set(day.units.flatMap((u) => u.topicTitleHe ?? []))];
   const status = (
     <span className="day__status">
+      {topics.length > 0 && `${topics.join(' · ')} · `}
       {statusText(day)}
       {gregorian && ` · ${formatGregorianDate(day.date)}`}
     </span>
@@ -81,7 +84,7 @@ export function DayRow(props: DayRowProps) {
       <div className="day__main">
         {dateBox}
         {day.units.length === 0 ? (
-          <span className="day__text day__status">{date.weekday} · אין לימוד</span>
+          <span className="day__text day__status">אין לימוד</span>
         ) : (
           <>
             <button

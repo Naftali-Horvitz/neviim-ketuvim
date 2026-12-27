@@ -1,6 +1,7 @@
 import type {
   ApiErrorBody,
   CatalogStats,
+  ContentTopic,
   ContentUnit,
   ContentUnitWithAncestors,
   CustomBook,
@@ -123,6 +124,7 @@ export function createApiClient(
     getCollections: () => request<ContentUnit[]>('/catalog/collections'),
     getUnit: (id: number) => request<ContentUnitWithAncestors>(`/catalog/units/${id}`),
     getChildren: (id: number) => request<ContentUnit[]>(`/catalog/units/${id}/children`),
+    getTopics: (id: number) => request<ContentTopic[]>(`/catalog/units/${id}/topics`),
     searchCatalog: (q: string) =>
       request<ContentUnitWithAncestors[]>(`/catalog/search${query({ q })}`),
     getTemplates: () => request<TrackTemplate[]>('/catalog/templates'),

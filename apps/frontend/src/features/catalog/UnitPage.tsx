@@ -13,14 +13,29 @@ import { BookUnits } from './BookUnits.tsx';
 import './catalog.css';
 import { NewTrackLink } from './NewTrackLink.tsx';
 import { loadShelf, type ShelfGroup } from './shelf.ts';
+import { topicRuns, type TopicRun } from './topics.ts';
 
-type UnitView = { unit: ContentUnitWithAncestors; children: ContentUnit[]; shelf: ShelfGroup[] };
+type UnitView = {
+  unit: ContentUnitWithAncestors;
+  children: ContentUnit[];
+  shelf: ShelfGroup[];
+  topics: TopicRun[];
+};
 
 async function loadUnit(id: number): Promise<UnitView> {
-  const [unit, children] = await Promise.all([api.getUnit(id), api.getChildren(id)]);
+  const [unit, children, topics] = await Promise.all([
+    api.getUnit(id),
+    api.getChildren(id),
+    api.getTopics(id),
+  ]);
   // A grid of numbered units (chapters, dafim, simanim) or of leaves; otherwise a list of books.
   const isBook = children.every((c) => c.isLeaf || c.number !== null);
-  return { unit, children, shelf: isBook ? [] : await loadShelf(unit, children) };
+  return {
+    unit,
+    children,
+    shelf: isBook ? [] : await loadShelf(unit, children),
+    topics: topicRuns(children, topics),
+  };
 }
 
 /** One unit of the catalog: a list of books, or a book with its chapters. */
@@ -34,7 +49,7 @@ export function UnitPage() {
   }
   if (view.status === 'error') return <ErrorState error={view.error} onRetry={view.reload} />;
   if (!view.data) return <LoadingState />;
-  const { unit, children, shelf } = view.data;
+  const { unit, children, shelf, topics } = view.data;
   const parent = unit.ancestors.at(-1);
   return (
     <div className="page" key={unit.id}>
@@ -46,7 +61,11 @@ export function UnitPage() {
         }
         backTo={parent ? `/catalog/${parent.id}` : '/catalog'}
       />
-      {shelf.length > 0 ? <Shelf groups={shelf} /> : <BookUnits book={unit} units={children} />}
+      {shelf.length > 0 ? (
+        <Shelf groups={shelf} />
+      ) : (
+        <BookUnits book={unit} units={children} topics={topics} />
+      )}
       <NewTrackLink unitId={unit.id}>מסלול חדש מ{unit.titleHe}</NewTrackLink>
     </div>
   );

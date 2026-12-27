@@ -9,6 +9,7 @@ import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
 import { commonType, countUnits, gridClass, unitNouns } from '../../lib/learning.ts';
 import { loadBookUnits, type ShelfGroup } from '../catalog/shelf.ts';
+import { loadTopics, topicRuns, type TopicRun } from '../catalog/topics.ts';
 import '../catalog/catalog.css';
 import { partsOf, wholeBook, type BookChoice, type Selection } from './selection.ts';
 
@@ -262,17 +263,27 @@ type PartsGridProps = {
   onSave: (choice: BookChoice | null) => void;
 };
 
-/** The units of a book as a grid: each tap adds or removes one; a range adds many at once. */
+async function loadParts(token: string | null, book: ContentUnit) {
+  const [units, topics] = await Promise.all([loadBookUnits(token!, book), loadTopics(book)]);
+  return { units, topics: topicRuns(units, topics) };
+}
+
+/**
+ * The units of a book as a grid: each tap adds or removes one; a range adds many at once. A book
+ * with topics (the parts of the Shulchan Aruch) is chosen by topic first: one tap, all its units.
+ */
 function PartsGrid({ book, chosen, onChange, onSave }: PartsGridProps) {
   const token = useToken();
-  const units = useApiData(`children:${book.id}`, () => loadBookUnits(token, book));
+  const parts = useApiData(`parts:${book.id}`, () => loadParts(token, book));
   const [range, setRange] = useState({ from: 0, to: 0 });
-  if (units.status === 'error') return <ErrorState error={units.error} onRetry={units.reload} />;
-  if (!units.data) return <LoadingState rows={1} />;
+  const [view, setView] = useState<'topics' | 'units'>('topics');
+  if (parts.status === 'error') return <ErrorState error={parts.error} onRetry={parts.reload} />;
+  if (!parts.data) return <LoadingState rows={1} />;
 
-  const all = units.data;
+  const { units: all, topics } = parts.data;
   const noun = unitNouns(commonType(all.map((u) => u.unitType)));
   const picked = all.filter((u) => chosen.has(u.id));
+  const byTopic = topics.length > 0 && view === 'topics';
   const toggle = (id: number) => {
     const next = new Set(chosen);
     if (!next.delete(id)) next.add(id);
@@ -291,64 +302,92 @@ function PartsGrid({ book, chosen, onChange, onSave }: PartsGridProps) {
   ));
   const counted = picked.reduce((sum, u) => sum + u.leafCount, 0);
 
+  const head = (
+    <div className="parts__head">
+      <span className="hint">
+        {picked.length === 0
+          ? byTopic
+            ? 'לחצו על הנושאים שתרצו ללמוד'
+            : `לחצו על ה${noun.plural} שתרצו ללמוד`
+          : `נבחרו ${picked.length} ${picked.length === 1 ? noun.singular : noun.plural}`}
+      </span>
+      <button
+        type="button"
+        className="button button--quiet button--small"
+        onClick={() => onChange(new Set(picked.length === all.length ? [] : all.map((u) => u.id)))}
+      >
+        {picked.length === all.length ? 'ניקוי' : 'בחירת הכל'}
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="range">
-        <label className="field">
-          מ{noun.singular}
-          <select
-            className="input"
-            value={range.from}
-            onChange={(e) => setRange({ ...range, from: Number(e.target.value) })}
-          >
-            {options}
-          </select>
-        </label>
-        <label className="field">
-          עד {noun.singular}
-          <select
-            className="input"
-            value={range.to}
-            onChange={(e) => setRange({ ...range, to: Number(e.target.value) })}
-          >
-            {options}
-          </select>
-        </label>
-        <button type="button" className="button button--outline button--small" onClick={addRange}>
-          הוספת הטווח
-        </button>
-      </div>
-      <div className="parts__head">
-        <span className="hint">
-          {picked.length === 0
-            ? `לחצו על ה${noun.plural} שתרצו ללמוד`
-            : `נבחרו ${picked.length} ${picked.length === 1 ? noun.singular : noun.plural}`}
-        </span>
-        <button
-          type="button"
-          className="button button--quiet button--small"
-          onClick={() =>
-            onChange(new Set(picked.length === all.length ? [] : all.map((u) => u.id)))
-          }
-        >
-          {picked.length === all.length ? 'ניקוי' : 'בחירת הכל'}
-        </button>
-      </div>
-      <ul className={`${gridClass(all)} parts`}>
-        {all.map((u) => (
-          <li key={u.id}>
+      {topics.length > 0 && (
+        <Segmented
+          label="איך בוחרים"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'topics', label: 'לפי נושאים' },
+            { value: 'units', label: `לפי ${noun.plural}` },
+          ]}
+        />
+      )}
+      {byTopic ? (
+        <>
+          {head}
+          <TopicList topics={topics} chosen={chosen} onChange={onChange} />
+        </>
+      ) : (
+        <>
+          <div className="range">
+            <label className="field">
+              מ{noun.singular}
+              <select
+                className="input"
+                value={range.from}
+                onChange={(e) => setRange({ ...range, from: Number(e.target.value) })}
+              >
+                {options}
+              </select>
+            </label>
+            <label className="field">
+              עד {noun.singular}
+              <select
+                className="input"
+                value={range.to}
+                onChange={(e) => setRange({ ...range, to: Number(e.target.value) })}
+              >
+                {options}
+              </select>
+            </label>
             <button
               type="button"
-              className={chosen.has(u.id) ? 'chapters__cell parts__cell--on' : 'chapters__cell'}
-              aria-pressed={chosen.has(u.id)}
-              aria-label={u.titleHe}
-              onClick={() => toggle(u.id)}
+              className="button button--outline button--small"
+              onClick={addRange}
             >
-              {u.labelHe ?? u.titleHe}
+              הוספת הטווח
             </button>
-          </li>
-        ))}
-      </ul>
+          </div>
+          {head}
+          <ul className={`${gridClass(all)} parts`}>
+            {all.map((u) => (
+              <li key={u.id}>
+                <button
+                  type="button"
+                  className={chosen.has(u.id) ? 'chapters__cell parts__cell--on' : 'chapters__cell'}
+                  aria-pressed={chosen.has(u.id)}
+                  aria-label={u.titleHe}
+                  onClick={() => toggle(u.id)}
+                >
+                  {u.labelHe ?? u.titleHe}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <button
         type="button"
         className="button button--primary button--block"
@@ -358,5 +397,50 @@ function PartsGrid({ book, chosen, onChange, onSave }: PartsGridProps) {
         {picked.length === 0 ? 'בחירת חלקים' : `בחירת ${countUnits(counted, book.leafType)}`}
       </button>
     </>
+  );
+}
+
+type TopicListProps = {
+  topics: TopicRun[];
+  chosen: ReadonlySet<number>;
+  onChange: (chosen: ReadonlySet<number>) => void;
+};
+
+/** The topics of a book: a tap chooses all the units of a topic, or removes them. */
+function TopicList({ topics, chosen, onChange }: TopicListProps) {
+  return (
+    <ul className="card list parts">
+      {topics.map(({ topic, units, range }) => {
+        const count = units.filter((u) => chosen.has(u.id)).length;
+        const on = count === units.length;
+        const toggle = () => {
+          const next = new Set(chosen);
+          for (const u of units) {
+            if (on) next.delete(u.id);
+            else next.add(u.id);
+          }
+          onChange(next);
+        };
+        const type = commonType(units.map((u) => u.unitType));
+        return (
+          <li key={topic.id} className={on ? 'pick pick--on' : 'pick'}>
+            <button type="button" className="row" aria-pressed={on} onClick={toggle}>
+              <span className={on ? 'pick__mark pick__mark--on' : 'pick__mark'}>
+                {on && <Icon name="check" size={16} strokeWidth={3} />}
+              </span>
+              <span className="row__text">
+                <span className="row__title">{topic.titleHe}</span>
+                <span className="row__subtitle">
+                  {range} ·{' '}
+                  {count > 0 && !on
+                    ? `נבחרו ${count} מתוך ${units.length}`
+                    : countUnits(units.length, type)}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -16,6 +16,8 @@ export type LeafUnit = {
    * (a mishnah's tractate, not its chapter; a se'if's part of the Shulchan Aruch).
    */
   bookTitleHe: string | null;
+  /** The topic the unit is in (הלכות שבת), when its book has topics. */
+  topicTitleHe: string | null;
   completed: boolean;
 };
 

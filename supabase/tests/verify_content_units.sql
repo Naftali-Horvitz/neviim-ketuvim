@@ -81,6 +81,26 @@ mt_stats as (
   from public.content_units u
   where u.root_id = (select id from public.content_units where catalog_key = 'mishneh-torah')
 ),
+topic_stats as (
+  -- Every siman of the Shulchan Aruch is in exactly one topic; a topic is a run of its unit's
+  -- children, first to last.
+  select (select count(*) from public.content_topics) as topics,
+         (select count(*) from public.content_topics t
+          join public.content_units f on f.id = t.first_unit_id
+          join public.content_units l on l.id = t.last_unit_id
+          where f.parent_id <> t.unit_id or l.parent_id <> t.unit_id or f.position > l.position) as bad,
+         (select count(*) from public.content_units s
+          where s.unit_type = 'siman'
+            and s.root_id = (select id from public.content_units where catalog_key = 'shulchan-arukh')
+            and (select count(*) from public.content_topics t
+                 join public.content_units f on f.id = t.first_unit_id
+                 join public.content_units l on l.id = t.last_unit_id
+                 where t.unit_id = s.parent_id and s.position between f.position and l.position) <> 1)
+           as uncovered,
+         (select string_agg(t.title_he, ',') from public.content_topics t
+          join public.content_units f on f.id = t.first_unit_id
+          where f.catalog_key = 'shulchan-arukh.orach-chayim.242') as shabbat
+),
 tree_errors as (
   -- Every derived field must agree with the parent (whole table, not only Tanakh).
   select count(*) as n
@@ -141,6 +161,10 @@ from (
   union all select 'positive mitzvot, second part', 'מצוות עשה פ״ד–קס״ו', coalesce(pos2, '') from mt_stats
   union all select 'first leaf of the mishneh torah', 'mishneh-torah.transmission-of-the-oral-law.1.1', coalesce(first_leaf, '') from mt_stats
   union all select 'last halacha',             'mishneh-torah.kings-and-wars.12.5', coalesce(last_leaf, '') from mt_stats
+  union all select 'shulchan arukh topics',   '132', topics::text from topic_stats
+  union all select 'topics are runs of children', '0', bad::text from topic_stats
+  union all select 'simanim not in exactly one topic', '0', uncovered::text from topic_stats
+  union all select 'topic of orach chayim 242', 'הלכות שבת', coalesce(shabbat, '') from topic_stats
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps

@@ -1,4 +1,9 @@
-import type { CatalogStats, ContentUnit, ContentUnitWithAncestors } from '@learning-tracker/shared';
+import type {
+  CatalogStats,
+  ContentTopic,
+  ContentUnit,
+  ContentUnitWithAncestors,
+} from '@learning-tracker/shared';
 import type { ContentRepository } from '../repositories/contentRepository.ts';
 import { badRequest, notFound } from '../types/errors.ts';
 
@@ -32,6 +37,12 @@ export function createCatalogService(content: ContentRepository) {
       const unit = await content.findUnitById(id);
       if (!unit) throw notFound(`Unit ${id} not found`);
       return content.findChildren(id);
+    },
+
+    async listTopics(id: number): Promise<ContentTopic[]> {
+      const unit = await content.findUnitById(id);
+      if (!unit) throw notFound(`Unit ${id} not found`);
+      return content.findTopics(id);
     },
 
     /** Shared units (not leaves) whose title contains `text`, at most SEARCH_LIMIT. */

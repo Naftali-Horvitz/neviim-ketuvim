@@ -12,10 +12,10 @@ Endpoints marked **auth** need `Authorization: Bearer <Supabase access token>` (
 sent with `Cache-Control: private, no-store`.
 
 Shared content, the same for everyone (`/api/catalog/collections`, `units/:unitId`,
-`units/:unitId/children`, `stats`, `templates`, `search`), is sent with
-`Cache-Control: public, max-age=3600, stale-while-revalidate=86400`: browsers keep it for an hour
+`units/:unitId/children`, `units/:unitId/topics`, `stats`, `templates`, `search`), is sent with
+`Cache-Control: public, max-age=60, stale-while-revalidate=86400`: browsers keep it for a minute
 and then show it at once while they check for a newer one, so a change in the catalog
-(`npm run db:setup`) reaches the screens within about an hour. Errors are always `no-store`.
+(`npm run db:setup`) reaches the screens at the next visit. Errors are always `no-store`.
 
 Types: `packages/shared/src` (`ContentUnit`, `ContentUnitWithAncestors`, `CollectionStats`,
 `Profile`, `ProfileUpdate`, `CustomBook`, `CustomBookCreate`, `CustomBookUpdate`,
@@ -107,6 +107,15 @@ A unit with its breadcrumbs, from the collection down to the parent.
 
 The unit's children in order (`[]` for a leaf). Same `400` / `404` as above.
 Tanakh → Torah, Nevi'im, Ketuvim → books → chapters.
+
+### `GET /api/catalog/units/:unitId/topics`
+
+The topics of a unit, in order: named runs of its children (`[]` for most units). Same `400` /
+`404` as above.
+
+```json
+[{ "id": 14, "titleHe": "הלכות שבת", "firstUnitId": 9512, "lastUnitId": 9614 }]
+```
 
 ## `GET /api/catalog/stats`
 
@@ -382,6 +391,7 @@ A day:
       "labelHe": "ט״ו",
       "parentTitleHe": "שמואל א",
       "bookTitleHe": "שמואל א",
+      "topicTitleHe": null,
       "completed": false
     }
   ]

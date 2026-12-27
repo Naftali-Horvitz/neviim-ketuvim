@@ -66,3 +66,28 @@
     border-top: none;
   }
 }
+
+/* A topic of a book (הלכות שבת): a row that opens the grid of its units. */
+.topic > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.topic > summary::-webkit-details-marker {
+  display: none;
+}
+
+.topic__arrow {
+  flex: none;
+  display: flex;
+  color: var(--color-text-muted);
+  transition: transform 0.15s;
+}
+
+.topic[open] .topic__arrow {
+  transform: rotate(180deg);
+}
+
+.topic > .chapters {
+  padding: 0 var(--space-3) var(--space-3);
+}

@@ -1,5 +1,6 @@
 import type {
   CollectionStats,
+  ContentTopic,
   ContentUnit,
   ContentUnitWithAncestors,
 } from '@learning-tracker/shared';
@@ -115,6 +116,19 @@ export function createContentRepository(db: Db) {
          where u.parent_id = $1 and u.owner_id is null
          order by u.position`,
         [parentId],
+      );
+      return rows;
+    },
+
+    /** The topics of a shared unit, in order (none for most units). */
+    async findTopics(unitId: number): Promise<ContentTopic[]> {
+      const { rows } = await db.query<ContentTopic>(
+        `select t.id::int as id, t.title_he as "titleHe", t.first_unit_id::int as "firstUnitId",
+           t.last_unit_id::int as "lastUnitId"
+         from public.content_topics t
+         where t.unit_id = $1
+         order by t.position`,
+        [unitId],
       );
       return rows;
     },

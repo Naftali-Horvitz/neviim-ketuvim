@@ -7,9 +7,15 @@ import { useApiData } from '../../lib/api/useApiData.ts';
 import { useSession } from '../../lib/auth/session.ts';
 import { commonType, countUnits, gridClass, unitNouns } from '../../lib/learning.ts';
 import './catalog.css';
+import type { TopicRun } from './topics.ts';
 
-/** A book with its units; those learned in one of the user's tracks are marked. */
-export function BookUnits({ book, units }: { book: ContentUnit; units: ContentUnit[] }) {
+type BookUnitsProps = { book: ContentUnit; units: ContentUnit[]; topics?: TopicRun[] };
+
+/**
+ * A book with its units; those learned in one of the user's tracks are marked. A book with topics
+ * (a part of the Shulchan Aruch) shows a list of topics, each opening the grid of its units.
+ */
+export function BookUnits({ book, units, topics = [] }: BookUnitsProps) {
   const { token } = useSession();
   const progress = useApiData(token ? `unit-progress:${book.id}` : null, () =>
     api.getUnitProgress(token!, book.id),
@@ -33,20 +39,54 @@ export function BookUnits({ book, units }: { book: ContentUnit; units: ContentUn
           </span>
         </Link>
       ))}
-      <h2 className="section-title">
-        {unitNouns(commonType(units.map((u) => u.unitType)) ?? book.leafType).plural}
-      </h2>
-      <ul className={gridClass(units)}>
-        {units.map((c) => (
-          <li
-            key={c.id}
-            className={learned.has(c.id) ? 'chapters__cell chapters__cell--done' : 'chapters__cell'}
-          >
-            {c.labelHe ?? c.titleHe}
-            {learned.has(c.id) && <span className="visually-hidden"> נלמד</span>}
-          </li>
-        ))}
-      </ul>
+      {topics.length > 0 ? (
+        <>
+          <h2 className="section-title">נושאים</h2>
+          <ul className="card list">
+            {topics.map(({ topic, units: run, range }) => (
+              <li key={topic.id}>
+                <details className="topic">
+                  <summary className="row">
+                    <span className="row__text">
+                      <span className="row__title">{topic.titleHe}</span>
+                      <span className="row__subtitle">
+                        {range} · {countUnits(run.length, commonType(run.map((u) => u.unitType)))}
+                      </span>
+                    </span>
+                    <span className="topic__arrow">
+                      <Icon name="chevronDown" size={20} />
+                    </span>
+                  </summary>
+                  <UnitGrid units={run} learned={learned} />
+                </details>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <h2 className="section-title">
+            {unitNouns(commonType(units.map((u) => u.unitType)) ?? book.leafType).plural}
+          </h2>
+          <UnitGrid units={units} learned={learned} />
+        </>
+      )}
     </>
+  );
+}
+
+function UnitGrid({ units, learned }: { units: ContentUnit[]; learned: ReadonlySet<number> }) {
+  return (
+    <ul className={gridClass(units)}>
+      {units.map((c) => (
+        <li
+          key={c.id}
+          className={learned.has(c.id) ? 'chapters__cell chapters__cell--done' : 'chapters__cell'}
+        >
+          {c.labelHe ?? c.titleHe}
+          {learned.has(c.id) && <span className="visually-hidden"> נלמד</span>}
+        </li>
+      ))}
+    </ul>
   );
 }

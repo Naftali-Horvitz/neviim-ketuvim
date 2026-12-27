@@ -19,6 +19,7 @@ const unit = (id: number, completed = false): LeafUnit => ({
   labelHe: null,
   parentTitleHe: null,
   bookTitleHe: null,
+  topicTitleHe: null,
   completed,
 });
 

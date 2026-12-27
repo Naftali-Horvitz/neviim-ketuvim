@@ -19,6 +19,10 @@ export function createCatalogController(service: CatalogService) {
       send(res, await service.listChildren(parsePositiveInt(req.params.unitId, 'unitId')));
     },
 
+    async listTopics(req: Request<{ unitId: string }>, res: Response) {
+      send(res, await service.listTopics(parsePositiveInt(req.params.unitId, 'unitId')));
+    },
+
     async search(req: Request, res: Response) {
       send(res, await service.search(parseSearchText(req.query.q)));
     },

@@ -38,6 +38,17 @@ export type ContentUnitRef = Pick<ContentUnit, 'id' | 'catalogKey' | 'unitType' 
 /** A unit with its ancestors, from the collection down to the parent. */
 export type ContentUnitWithAncestors = ContentUnit & { ancestors: ContentUnitRef[] };
 
+/**
+ * A topic of a unit: a named run of its children, from `firstUnitId` to `lastUnitId`
+ * (הלכות שבת: simanim רמ״ב–שמ״ד of אורח חיים).
+ */
+export type ContentTopic = {
+  id: number;
+  titleHe: string;
+  firstUnitId: number;
+  lastUnitId: number;
+};
+
 /** Statistics of one shared collection. */
 export type CollectionStats = {
   id: number;

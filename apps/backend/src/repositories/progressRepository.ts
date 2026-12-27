@@ -51,6 +51,13 @@ export const progressRepository = {
          l.label_he as "labelHe", p.title_he as "parentTitleHe",
          -- The book: the nearest ancestor that is not numbered (a tractate above its chapters).
          case when p.number is null then p.title_he else gp.title_he end as "bookTitleHe",
+         -- The topic of the unit's book whose run of children holds the unit (or its parent).
+         (select ct.title_he from public.content_topics ct
+          join public.content_units f on f.id = ct.first_unit_id
+          join public.content_units la on la.id = ct.last_unit_id
+          where ct.unit_id in (p.id, gp.id) and l.sort_path >= f.sort_path
+            and l.sort_path < (la.sort_path[1:la.depth] || (la.sort_path[la.depth + 1] + 1))
+          limit 1) as "topicTitleHe",
          exists (select 1 from public.progress pr
                  where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed
        from public.track_items i

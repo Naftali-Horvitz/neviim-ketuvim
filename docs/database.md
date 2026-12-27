@@ -20,7 +20,8 @@ supabase/
 │   ├── 20261217000000_add_study_days.sql         Study days of custom schedules
 │   ├── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
 │   ├── 20261223000000_add_study_level.sql        Counting level of collections, templates, tracks
-│   └── 20261224000000_add_fixed_cycles.sql       Daily cycles: cycle rule of templates, fixed_cycle tracks
+│   ├── 20261224000000_add_fixed_cycles.sql       Daily cycles: cycle rule of templates, fixed_cycle tracks
+│   └── 20261227000000_add_content_topics.sql     Topics of a book (הלכות שבת: simanim 242–344)
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
@@ -28,6 +29,7 @@ supabase/
 │   ├── 12_bavli.sql                              Talmud Bavli tree: 6 orders, 40 tractates, 2,711 dafim, 5,406 amudim
 │   ├── 13_shulchan_arukh.sql                     Shulchan Aruch tree: 4 parts, 1,704 simanim, 13,397 se'ifim
 │   ├── 14_mishneh_torah.sql                      Mishneh Torah tree: 15 sections, 88 books, 1,018 chapters
+│   ├── 15_shulchan_arukh_topics.sql              The 132 topics of the Shulchan Aruch's parts
 │   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, Daf Yomi, …)
 ├── tests/                                        Read-only checks; every row must pass
 │   ├── verify_content_units.sql                  Catalog counts + tree integrity
@@ -178,6 +180,24 @@ are chapters. Their leaves are mitzvot (613) and paragraphs (`mitzvah`, `paragra
 paragraphs after the negative mitzvot are `סיום א׳–ה׳` of the third part. סדר התפילה has 5 chapters;
 the one-chapter cycle reads them in 4 days.
 
+### `content_topics`
+
+A topic of a book: a named run of consecutive children (הלכות שבת is simanim 242–344 of Orach
+Chayim). The tree is unchanged; a topic only names a run of it.
+
+| Column          | Type        | Notes                                                |
+| --------------- | ----------- | ---------------------------------------------------- |
+| `id`            | `bigint` PK | Identity                                             |
+| `unit_id`       | `bigint`    | The book (a part of the Shulchan Aruch)              |
+| `position`      | `integer`   | Order among the book's topics; unique with `unit_id` |
+| `title_he`      | `text`      | `הלכות שבת`                                          |
+| `first_unit_id` | `bigint`    | The first child in the topic                         |
+| `last_unit_id`  | `bigint`    | The last child in the topic                          |
+
+The topics of the Shulchan Aruch (`seeds/15_shulchan_arukh_topics.sql`) come from Sefaria: 29, 60,
+8 and 35 for the four parts, covering every siman once. Topics are whole simanim: where Sefaria
+divides a siman between two topics they are one here (Yoreh De'ah 297, Choshen Mishpat 171–175).
+
 ## Profiles
 
 ### `profiles`
@@ -280,6 +300,7 @@ inserts the rows of its units. Rows are only inserted or deleted, never updated.
   write policy: the catalog changes only through migrations and seeds. `anon` has only `SELECT`.
 - `profiles`: `authenticated` reads its own row and may update only `display_name` of its own row
   (`using` + `with check`); no insert/delete; `anon` has no access.
+- `content_topics`: `SELECT` for everyone; no writes.
 - `track_templates`, `track_template_items`: `SELECT` for everyone; no writes.
 - `tracks`, `track_items`: `authenticated` only, own rows only (`owner_id = auth.uid()`);
   `tracks` allows insert/delete and update of `title`, `updated_at`, `start_date` and `end_date`

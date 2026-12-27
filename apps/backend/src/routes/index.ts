@@ -33,6 +33,7 @@ export function createApiRouter(
   router.get('/catalog/collections', sharedCache, catalog.listCollections);
   router.get('/catalog/units/:unitId', sharedCache, catalog.getUnit);
   router.get('/catalog/units/:unitId/children', sharedCache, catalog.listChildren);
+  router.get('/catalog/units/:unitId/topics', sharedCache, catalog.listTopics);
   router.get('/catalog/stats', sharedCache, catalog.getStats);
   router.get('/catalog/templates', sharedCache, track.listTemplates);
   router.get('/catalog/search', sharedCache, catalog.search);

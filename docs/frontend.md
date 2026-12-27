@@ -65,12 +65,14 @@ The catalog screen shows, from the top: the "ספר חדש" button in the header
 ("הספרים שלי", only when there are some), the ready-made templates (annual plans and daily cycles),
 then the shared collections. A unit's children are shown as a grid when they are numbered (chapters,
 dafim, simanim) or leaves, otherwise as a list of books. A grid has wider cells when a label is long
-(`פ״ד–קס״ו`).
+(`פ״ד–קס״ו`). A book with topics (a part of the Shulchan Aruch) shows its topics instead, each
+opening the grid of its units.
 
 The content picker (`features/tracks/ContentPicker.tsx`) works like the catalog: the collections,
 then the books of one (with its sections as chips, and "choose all the books shown"). A book opens
 a sheet: the whole book, or chosen parts — a grid where each tap adds or removes a chapter, daf or
-siman, and a from–to range adds many. Parts need not be one range (`א׳–ה׳, ט׳`, `selection.ts`).
+siman, and a from–to range adds many. A book with topics is chosen by topic first (one tap, all its
+simanim), or by siman. Parts need not be one range (`א׳–ה׳, ט׳`, `selection.ts`).
 Search looks for a book in every collection. The user's own books (`features/books`) also appear in the catalog's
 search, and in the content picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
 loaded from `/my-books/:id/units`, because the catalog endpoints serve only shared content.
@@ -135,7 +137,8 @@ days for the preview, like the server's `scheduleEngine`.
   the server has. They are chosen as a range by default (tap the first day, then the last: every day
   with units between them, also days not shown yet), or one by one.
 - The days of a board scroll inside their own box, almost as high as the screen
-  (`.board__scroll`), not the whole page. The catch-up list opens at the latest days.
+  (`.board__scroll`), not the whole page; on a phone the box ends above the bottom bar, and its
+  scrollbar stays visible. The catch-up list opens at the latest days.
 - A daily-cycle track shows, in its last month and after it, the offer to join the next cycle (unless
   the user already has a later track of it); its main tile shows the book being learned now
   (`LeafUnit.bookTitleHe`: the tractate, not the chapter, of a mishnah).
