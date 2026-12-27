@@ -129,8 +129,15 @@ days for the preview, like the server's `scheduleEngine`.
   "tomorrow" line of Today (`TodayTrack.tomorrow`).
   "Learned up to here" still uses `useAction` and locks the board while it runs.
   Several days chosen on a board ("בחירת כמה ימים") are one change with a key for each day: they
-  show at once like single days, go to the server in one request (`api.setDays`, answered with a
-  `DaysChange`), and if it fails, all of them return to what the server has.
+  show at once like single days, go to the server together (`api.setDays`, answered with a
+  `DaysChange`; more than 1,000 days in parts of 1,000), and if it fails, all of them return to what
+  the server has. They are chosen as a range by default (tap the first day, then the last: every day
+  with units between them, also days not shown yet), or one by one.
+- The days of a board scroll inside their own box, almost as high as the screen
+  (`.board__scroll`), not the whole page. The catch-up list opens at the latest days.
+- A daily-cycle track shows, in its last month and after it, the offer to join the next cycle (unless
+  the user already has a later track of it); its main tile shows the book being learned now
+  (`LeafUnit.bookTitleHe`: the tractate, not the chapter, of a mishnah).
 
 ## Data access
 

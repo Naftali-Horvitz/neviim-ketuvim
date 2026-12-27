@@ -290,7 +290,8 @@ Body (at most 64 KB): a title, a schedule, and **one** source — a template or 
   daily-cycle template, and only it, is joined with `{ "kind": "fixed_cycle", "join": "start" }`
   (every portion since the cycle began; the days that passed are behind until marked) or
   `"join": "today"` (today's portion until the end of the cycle; the
-  content is the rest of the cycle, e.g. the rest of a tractate and the tractates after it). Either
+  content is the rest of the cycle, e.g. the rest of a tractate and the tractates after it), or
+  `"join": "next"` (the cycle after the current one, from its start: joining it ahead of time). Every
   way the track learns the same portion as everyone on every day.
 - `unitIds`: 1–1000 distinct catalog unit ids of any level, in learning order. A range of chapters
   is sent as its chapter ids.
@@ -380,6 +381,7 @@ A day:
       "titleHe": "שמואל א ט״ו",
       "labelHe": "ט״ו",
       "parentTitleHe": "שמואל א",
+      "bookTitleHe": "שמואל א",
       "completed": false
     }
   ]

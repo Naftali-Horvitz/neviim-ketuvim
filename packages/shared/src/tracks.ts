@@ -39,8 +39,9 @@ export type ScheduleInput =
    * Joins the current cycle of a fixed-cycle template (or the next one, between cycles).
    * `start`: from the start of the cycle; earlier portions are behind until marked.
    * `today`: from today's portion; earlier portions are not part of the track.
+   * `next`: from the start of the cycle after the current one (joining it ahead of time).
    */
-  | { kind: 'fixed_cycle'; join: 'start' | 'today' };
+  | { kind: 'fixed_cycle'; join: 'start' | 'today' | 'next' };
 
 /** The dates of a daily cycle: the current one, or the next one between cycles. */
 export type CycleDates = { startDate: string; endDate: string; studyDays: Weekday[] };

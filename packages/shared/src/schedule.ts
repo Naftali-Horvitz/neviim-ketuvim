@@ -11,6 +11,11 @@ export type LeafUnit = {
   labelHe: string | null;
   /** Title of the parent unit, e.g. `שמואל א`. */
   parentTitleHe: string | null;
+  /**
+   * Title of the book the unit is in: the parent, or the grandparent when the parent is numbered
+   * (a mishnah's tractate, not its chapter; a se'if's part of the Shulchan Aruch).
+   */
+  bookTitleHe: string | null;
   completed: boolean;
 };
 

@@ -6,7 +6,7 @@ import type {
   TrackSchedule,
 } from '@learning-tracker/shared';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Segmented } from '../../components/Controls.tsx';
 import { BackHeader } from '../../components/Headers.tsx';
 import { Icon } from '../../components/Icon.tsx';
@@ -14,11 +14,13 @@ import { Sheet } from '../../components/Sheet.tsx';
 import { ProgressBar } from '../../components/Progress.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api, ApiError } from '../../lib/api/client.ts';
+import { tracksData } from '../../lib/api/tabData.ts';
 import { useAction } from '../../lib/api/useAction.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useMarks } from '../../lib/api/useMarks.ts';
 import { useToken } from '../../lib/auth/session.ts';
-import { formatHebrewDate, hebrewDate } from '../../lib/dates.ts';
+import { daysBetween, formatHebrewDate, hebrewDate, todayIso } from '../../lib/dates.ts';
+import { useFormatDate } from '../../lib/preferences/preferences.ts';
 import {
   applyToSchedule,
   dayKey,
@@ -107,8 +109,74 @@ export function TrackPage() {
           <p className="hint">למסלול הזה אין לוח ימים.</p>
         </>
       )}
+      {track.schedule.kind === 'fixed_cycle' && track.templateKey && (
+        <NextCycleOffer
+          title={track.title}
+          templateKey={track.templateKey}
+          endDate={track.schedule.endDate}
+        />
+      )}
       <TrackActions track={track} onStep={setMenu} />
       <TrackMenu track={track} step={menu} onStep={setMenu} onChanged={data.reload} />
+    </div>
+  );
+}
+
+/** How long before the end of a cycle the next one is offered. */
+const NEXT_CYCLE_DAYS = 30;
+
+/**
+ * Near the end of a daily cycle (its last month), or after it: joining the next cycle, from its
+ * start. Not offered when the user already has a track of that cycle that starts later.
+ */
+function NextCycleOffer(props: { title: string; templateKey: string; endDate: string }) {
+  const token = useToken();
+  const navigate = useNavigate();
+  const formatDate = useFormatDate();
+  const join = useAction();
+  const today = todayIso();
+  const near = daysBetween(today, props.endDate) < NEXT_CYCLE_DAYS;
+  const tracksQuery = tracksData(token);
+  const tracks = useApiData(near ? tracksQuery.key : null, tracksQuery.load);
+  if (!near || !tracks.data) return null;
+  const joined = tracks.data.some(
+    (t) =>
+      t.templateKey === props.templateKey &&
+      t.schedule.kind === 'fixed_cycle' &&
+      t.schedule.startDate > props.endDate,
+  );
+  if (joined) return null;
+  const ended = props.endDate < today;
+  const submit = async () => {
+    let id = '';
+    const ok = await join.run(async () => {
+      // After the end, the current cycle is already the next one.
+      const schedule = { kind: 'fixed_cycle', join: ended ? 'start' : 'next' } as const;
+      ({ id } = await api.createTrack(token, {
+        title: props.title,
+        templateKey: props.templateKey,
+        schedule,
+      }));
+    });
+    if (ok) void navigate(`/tracks/${id}`);
+  };
+  return (
+    <div className="card next-cycle" role="status">
+      <Icon name="refresh" />
+      <span className="next-cycle__text">
+        {ended
+          ? 'המחזור הסתיים. ממשיכים יחד עם כולם במחזור הבא?'
+          : `המחזור מסתיים ב־${formatDate(props.endDate)}. להצטרף כבר עכשיו למחזור הבא?`}
+      </span>
+      {join.failed && <SaveError />}
+      <button
+        type="button"
+        className="button button--primary button--small"
+        disabled={join.busy}
+        onClick={() => void submit()}
+      >
+        {join.busy ? 'מצטרפים…' : 'הצטרפות למחזור הבא'}
+      </button>
     </div>
   );
 }
@@ -138,16 +206,19 @@ function ProgressTile({
 }
 
 /**
- * A daily cycle lasts years, so its main bar shows the part being learned now (the tractate, the
- * book or the chapter of today's portion) and the whole cycle is a small line.
+ * A daily cycle lasts years, so its main bar shows the book being learned now (the tractate or
+ * the book of today's portion, `bookTitleHe`) and the whole cycle is a small line.
  */
 function CyclePartTile({ schedule }: { schedule: TrackSchedule }) {
   const day =
     schedule.days.find((d) => d.date >= schedule.today && d.units.length > 0) ??
     schedule.days.findLast((d) => d.units.length > 0);
-  const part = day?.units[0]?.parentTitleHe;
+  const first = day?.units[0];
+  const part = first?.bookTitleHe ?? first?.parentTitleHe;
   if (!part) return <ProgressTile track={schedule} />;
-  const units = schedule.days.flatMap((d) => d.units).filter((u) => u.parentTitleHe === part);
+  const units = schedule.days
+    .flatMap((d) => d.units)
+    .filter((u) => (u.bookTitleHe ?? u.parentTitleHe) === part);
   const done = units.filter((u) => u.completed).length;
   const pct = percent(done, units.length);
   return (
@@ -189,6 +260,25 @@ function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchU
 }
 
 /** The daily board: the days around today (more on request), or only the days to catch up. */
+/** The most days the server marks in one request (`PUT …/days`). */
+const DAYS_PER_REQUEST = 1000;
+
+/** Marks (or unmarks) any number of days: a long range is sent in parts, one after another. */
+async function setManyDays(
+  token: string,
+  trackId: string,
+  dates: string[],
+  done: boolean,
+): Promise<DaysChange> {
+  let answer: DaysChange | null = null;
+  const changed: ScheduleDay[] = [];
+  for (let i = 0; i < dates.length; i += DAYS_PER_REQUEST) {
+    answer = await api.setDays(token, trackId, dates.slice(i, i + DAYS_PER_REQUEST), done);
+    changed.push(...answer.days);
+  }
+  return { ...answer!, days: changed };
+}
+
 type BoardProps = {
   schedule: TrackSchedule;
   /** A daily cycle: the main tile shows the part being learned now. */
@@ -237,22 +327,42 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
       : days.slice(range.from, range.to);
   /** The dates chosen to mark (or unmark) together; null when not choosing. */
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
+  /** Choosing a range (tap the first day, then the last) or single days. */
+  const [pickMode, setPickMode] = useState<'range' | 'single'>('range');
+  /** The first day of a range, until its last day is chosen. */
+  const [anchor, setAnchor] = useState<string | null>(null);
   const selectable = shown.filter((d) => d.units.length > 0);
   const allSelected = selected !== null && selectable.every((d) => selected.has(d.date));
-  const toggle = (date: string) =>
-    setSelected((current) => {
-      const next = new Set(current);
+  const startSelecting = () => {
+    setSelected(new Set());
+    setAnchor(null);
+  };
+  const pick = (date: string) => {
+    const next = new Set(selected);
+    if (pickMode === 'single') {
       if (!next.delete(date)) next.add(date);
-      return next;
-    });
+    } else if (anchor === null) {
+      next.add(date);
+      setAnchor(date);
+    } else {
+      // Every day with units between the two, also days not shown yet (of this view).
+      const [from, to] = anchor < date ? [anchor, date] : [date, anchor];
+      const pool = view === 'behind' ? missed : days;
+      for (const d of pool)
+        if (d.units.length > 0 && d.date >= from && d.date <= to) next.add(d.date);
+      setAnchor(null);
+    }
+    setSelected(next);
+  };
   const markSelected = (done: boolean) => {
     if (!selected || selected.size === 0) return;
     const dates = [...selected].sort();
     setSelected(null);
+    setAnchor(null);
     mark(
       dates.map((date) => dayKey(trackId, date)),
       done,
-      () => api.setDays(token, trackId, dates, done),
+      () => setManyDays(token, trackId, dates, done),
     );
   };
 
@@ -276,20 +386,39 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
           type="button"
           className="button button--outline button--small board__select"
           disabled={markAll.busy || selectable.length === 0}
-          onClick={() => setSelected(new Set())}
+          onClick={startSelecting}
         >
           <Icon name="check" size={18} strokeWidth={2.6} />
           בחירת כמה ימים
         </button>
       ) : (
         <div className="board__selecting">
-          <p className="hint">בחרו את הימים, ואז סמנו אותם יחד כנלמדו או בטלו את הסימון.</p>
+          <Segmented
+            label="איך בוחרים"
+            value={pickMode}
+            onChange={(mode) => {
+              setPickMode(mode);
+              setAnchor(null);
+            }}
+            options={[
+              { value: 'range', label: 'טווח' },
+              { value: 'single', label: 'ימים בודדים' },
+            ]}
+          />
+          <p className="hint" role="status">
+            {pickMode === 'single'
+              ? 'לחצו על הימים שתרצו לסמן, ואז סמנו אותם יחד.'
+              : anchor === null
+                ? 'לחצו על היום הראשון בטווח, ואז על היום האחרון. אפשר לבחור כמה טווחים.'
+                : 'עכשיו לחצו על היום האחרון בטווח.'}
+          </p>
           <button
             type="button"
             className="button button--quiet button--small"
-            onClick={() =>
-              setSelected(allSelected ? new Set() : new Set(selectable.map((d) => d.date)))
-            }
+            onClick={() => {
+              setAnchor(null);
+              setSelected(allSelected ? new Set() : new Set(selectable.map((d) => d.date)));
+            }}
           >
             {allSelected ? 'ניקוי הבחירה' : 'בחירת כל הימים המוצגים'}
           </button>
@@ -301,63 +430,67 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
           כבר למדתם חלק מהימים? לחצו על היום האחרון שלמדתם ובחרו ״למדתי עד כאן״.
         </p>
       )}
-      {view === 'behind' && missed.length > shown.length && (
-        <button
-          type="button"
-          className="button button--quiet button--small"
-          onClick={() => setBehindShown(behindShown + DAYS_MORE)}
-        >
-          ימים קודמים
-        </button>
-      )}
-      {view === 'all' && range.from > 0 && (
-        <button
-          type="button"
-          className="button button--quiet button--small"
-          onClick={() => setRange({ ...range, from: Math.max(0, range.from - DAYS_MORE) })}
-        >
-          ימים קודמים
-        </button>
-      )}
-      {shown.length > 0 ? (
-        <ol className="card list">
-          {shown.map((day) => (
-            <DayRow
-              key={day.date}
-              day={day}
-              isToday={day.date === today}
-              saving={isMarking(day, trackId, marks)}
-              busy={markAll.busy}
-              selected={selected?.has(day.date)}
-              onSelect={selected ? () => toggle(day.date) : undefined}
-              onDay={(done) =>
-                mark(dayKey(trackId, day.date), done, () =>
-                  api.setDay(token, trackId, day.date, done),
-                )
-              }
-              onThrough={firstOpen && firstOpen.date < day.date ? () => setThrough(day) : undefined}
-              onUnit={(unitId, done) =>
-                mark(unitKey(trackId, unitId), done, () =>
-                  api.setUnit(token, trackId, unitId, done),
-                )
-              }
-            />
-          ))}
-        </ol>
-      ) : (
-        <p className="hint" role="status">
-          הכול מעודכן, אין ימים להשלמה. <Link to="/today">ללימוד של היום</Link>
-        </p>
-      )}
-      {view === 'all' && range.to < days.length && (
-        <button
-          type="button"
-          className="button button--quiet button--small"
-          onClick={() => setRange({ ...range, to: Math.min(days.length, range.to + DAYS_MORE) })}
-        >
-          ימים נוספים
-        </button>
-      )}
+      <div className="board__scroll">
+        {view === 'behind' && missed.length > shown.length && (
+          <button
+            type="button"
+            className="button button--quiet button--small"
+            onClick={() => setBehindShown(behindShown + DAYS_MORE)}
+          >
+            ימים קודמים
+          </button>
+        )}
+        {view === 'all' && range.from > 0 && (
+          <button
+            type="button"
+            className="button button--quiet button--small"
+            onClick={() => setRange({ ...range, from: Math.max(0, range.from - DAYS_MORE) })}
+          >
+            ימים קודמים
+          </button>
+        )}
+        {shown.length > 0 ? (
+          <ol className="card list">
+            {shown.map((day) => (
+              <DayRow
+                key={day.date}
+                day={day}
+                isToday={day.date === today}
+                saving={isMarking(day, trackId, marks)}
+                busy={markAll.busy}
+                selected={selected?.has(day.date)}
+                onSelect={selected ? () => pick(day.date) : undefined}
+                onDay={(done) =>
+                  mark(dayKey(trackId, day.date), done, () =>
+                    api.setDay(token, trackId, day.date, done),
+                  )
+                }
+                onThrough={
+                  firstOpen && firstOpen.date < day.date ? () => setThrough(day) : undefined
+                }
+                onUnit={(unitId, done) =>
+                  mark(unitKey(trackId, unitId), done, () =>
+                    api.setUnit(token, trackId, unitId, done),
+                  )
+                }
+              />
+            ))}
+          </ol>
+        ) : (
+          <p className="hint" role="status">
+            הכול מעודכן, אין ימים להשלמה. <Link to="/today">ללימוד של היום</Link>
+          </p>
+        )}
+        {view === 'all' && range.to < days.length && (
+          <button
+            type="button"
+            className="button button--quiet button--small"
+            onClick={() => setRange({ ...range, to: Math.min(days.length, range.to + DAYS_MORE) })}
+          >
+            ימים נוספים
+          </button>
+        )}
+      </div>
       {selected !== null && (
         <div className="action-bar board__bar">
           <span className="selection-summary" role="status">

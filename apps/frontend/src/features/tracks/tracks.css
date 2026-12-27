@@ -367,6 +367,27 @@ button.row:hover {
   margin: 0;
 }
 
+/* The days of the board scroll inside their own box, almost as high as the screen, and not the
+   whole page: long lists (years to catch up) stay in one place. */
+.board__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-lg, 16px);
+}
+
+/* The list keeps its full height inside the box (it must not shrink to fit and spill out). */
+.board__scroll > * {
+  flex: none;
+}
+
+.board__scroll > .button {
+  align-self: center;
+}
+
 .board__bar {
   flex-wrap: wrap;
 }
@@ -472,4 +493,18 @@ button.row:hover {
 
 .track-actions__list {
   padding-inline: var(--space-3);
+}
+
+/* The offer to join the next cycle, at the end of a daily cycle. */
+.next-cycle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.next-cycle__text {
+  flex: 1 1 200px;
+  font-weight: 600;
 }

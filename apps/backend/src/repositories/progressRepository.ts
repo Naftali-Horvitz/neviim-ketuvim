@@ -49,6 +49,8 @@ export const progressRepository = {
     const { rows } = await tx.query<LeafUnit & { trackId: string }>(
       `select i.track_id as "trackId", l.id::int as id, l.unit_type as "unitType", l.title_he as "titleHe",
          l.label_he as "labelHe", p.title_he as "parentTitleHe",
+         -- The book: the nearest ancestor that is not numbered (a tractate above its chapters).
+         case when p.number is null then p.title_he else gp.title_he end as "bookTitleHe",
          exists (select 1 from public.progress pr
                  where pr.track_id = i.track_id and pr.unit_id = l.id and pr.round = 1) as completed
        from public.track_items i
@@ -65,6 +67,7 @@ export const progressRepository = {
            and ${inSubtree('l', 'u')}
        ) l on true
        left join public.content_units p on p.id = l.parent_id
+       left join public.content_units gp on gp.id = p.parent_id
        where i.track_id = any($1::uuid[])
        order by i.track_id, i.position, l.sort_path`,
       [trackIds],

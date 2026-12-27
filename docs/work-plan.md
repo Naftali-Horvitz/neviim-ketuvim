@@ -108,18 +108,17 @@ Done on 23 December 2026, measured with a 22 ms database round trip (like Frankf
 
 ### Features not started
 
-| Where                                                                 | What                                                                      |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [daily-learning-and-reading.md](design/daily-learning-and-reading.md) | H0 mockup of the new screens                                              |
-|                                                                       | H2 daily reminder in the browser (no reminder on Shabbat and holidays)    |
-|                                                                       | H3 Talmud chapters (a "דפים / פרקים" switch); counting level in the form  |
-|                                                                       | H4 joining the next cycle when one ends                                   |
-|                                                                       | H5 Shulchan Aruch and Mishneh Torah (Rambam, Halakhah Yomit)              |
-|                                                                       | H6 book search and import · H7 reading screen with texts from Sefaria     |
-|                                                                       | H8 the user's own text (TXT / DOCX, then PDF) · H9 wave 3 of daily tracks |
-|                                                                       | H10 symbolic payment                                                      |
-| [generic-learning-tracker.md](design/generic-learning-tracker.md)     | Rounds (learning a track again), study-time estimates, streaks            |
-|                                                                       | Daily portion weighted by text length; sharing between users              |
-| [ai-quiz-and-summary.md](design/ai-quiz-and-summary.md) (new)         | A0–A5: AI quizzes on a range and daily summaries                          |
-| Hosting                                                               | Paid plan (no sleeping server); API and database in the same region       |
-| Server                                                                | Rate limiting (needed with the AI features: they cost money)              |
+| Where                                                                 | What                                                                                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [daily-learning-and-reading.md](design/daily-learning-and-reading.md) | H0 mockup of the new screens                                                                                            |
+|                                                                       | H2 daily reminder in the browser (no reminder on Shabbat and holidays)                                                  |
+|                                                                       | H3 Talmud chapters; counting level in the form                                                                          |
+|                                                                       | H5 Mishneh Torah, Rambam and wave 2 (Daf HaYomi B'Halacha: skipped for now, its schedule is known only until 31.8.2027) |
+|                                                                       | H6 book search and import · H7 reading screen with texts from Sefaria                                                   |
+|                                                                       | H8 the user's own text (TXT / DOCX, then PDF) · H9 wave 3 of daily tracks                                               |
+|                                                                       | H10 symbolic payment                                                                                                    |
+| [generic-learning-tracker.md](design/generic-learning-tracker.md)     | Rounds (learning a track again), study-time estimates, streaks                                                          |
+|                                                                       | Daily portion weighted by text length; sharing between users                                                            |
+| [ai-quiz-and-summary.md](design/ai-quiz-and-summary.md) (new)         | A0–A5: AI quizzes on a range and daily summaries                                                                        |
+| Hosting                                                               | Paid plan (no sleeping server); API and database in the same region                                                     |
+| Server                                                                | Rate limiting (needed with the AI features: they cost money)                                                            |

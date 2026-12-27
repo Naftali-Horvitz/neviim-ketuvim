@@ -107,8 +107,8 @@ function parseSchedule(value: unknown): ScheduleInput {
     }
     case 'fixed_cycle': {
       checkKeys(value, ['kind', 'join'], 'schedule');
-      if (value.join !== 'start' && value.join !== 'today') {
-        throw badRequest('schedule.join must be start or today');
+      if (value.join !== 'start' && value.join !== 'today' && value.join !== 'next') {
+        throw badRequest('schedule.join must be start, today or next');
       }
       return { kind: 'fixed_cycle', join: value.join };
     }
@@ -244,10 +244,11 @@ export function createTrackService(
    * the portions of the days that passed are left out of the content: the rest is spread over the
    * remaining study days exactly as the whole is over the cycle.
    */
-  const joinCycle = async (template: TemplateRecord, join: 'start' | 'today') => {
+  const joinCycle = async (template: TemplateRecord, join: 'start' | 'today' | 'next') => {
     const rule = template.cycleRule!;
     const today = jerusalemDate(now());
-    const cycle = currentCycle(rule, today);
+    const current = currentCycle(rule, today);
+    const cycle = join === 'next' ? currentCycle(rule, addDays(current.endDate, 1)) : current;
     const startDate = join === 'start' || today < cycle.startDate ? cycle.startDate : today;
     const passed =
       startDate > cycle.startDate

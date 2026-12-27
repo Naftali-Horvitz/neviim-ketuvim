@@ -33,7 +33,7 @@ async function call<T>(method: string, path: string, body?: unknown) {
   return { status: res.status, body: (text ? JSON.parse(text) : {}) as Body<T> };
 }
 
-const join = (templateKey: string, how: 'start' | 'today') =>
+const join = (templateKey: string, how: 'start' | 'today' | 'next') =>
   call<Track>('POST', '/api/tracks', {
     title: 'מחזור',
     templateKey,
@@ -109,13 +109,26 @@ describe('daily cycles', () => {
     expect(schedule.daysBehind).toBe(0);
   });
 
-  it('joins Mishnah Yomit from today with today’s two mishnayot', async () => {
+  it('joins Mishnah Yomit from today with today’s two mishnayot, in their tractate', async () => {
     const { body } = await join('mishnah.mishnah-yomit', 'today');
     expect(body.data!.leafCount).toBe((2096 - 1828) * 2);
-    expect((await todayKeys(body.data!.id)).keys).toEqual([
-      'mishnah.negaim.11.9',
-      'mishnah.negaim.11.10',
-    ]);
+    const { schedule, keys } = await todayKeys(body.data!.id);
+    expect(keys).toEqual(['mishnah.negaim.11.9', 'mishnah.negaim.11.10']);
+    // The book of a mishnah is its tractate (its chapter is numbered).
+    expect(schedule.days[0]!.units[0]).toMatchObject({
+      parentTitleHe: 'נגעים י״א',
+      bookTitleHe: 'נגעים',
+    });
+  });
+
+  it('joins the next cycle ahead of time, from its start', async () => {
+    const { body } = await join('mishnah.perek-yomi', 'next');
+    expect(body.data!.schedule).toMatchObject({
+      kind: 'fixed_cycle',
+      startDate: '2027-12-25',
+      endDate: '2029-06-01',
+    });
+    expect(body.data!.leafCount).toBe(525);
   });
 
   it('joins 929, learned Sunday to Thursday', async () => {
