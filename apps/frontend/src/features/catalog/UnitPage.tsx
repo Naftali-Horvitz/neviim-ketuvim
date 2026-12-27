@@ -18,11 +18,8 @@ type UnitView = { unit: ContentUnitWithAncestors; children: ContentUnit[]; shelf
 
 async function loadUnit(id: number): Promise<UnitView> {
   const [unit, children] = await Promise.all([api.getUnit(id), api.getChildren(id)]);
-  // A grid of units (chapters, dafim) when each child is a leaf or one unit that is counted (a daf,
-  // whose amudim are below it); otherwise a list of books.
-  const isBook = children.every(
-    (c) => c.isLeaf || (c.leafCount === 1 && c.leafType === c.unitType),
-  );
+  // A grid of numbered units (chapters, dafim, simanim) or of leaves; otherwise a list of books.
+  const isBook = children.every((c) => c.isLeaf || c.number !== null);
   return { unit, children, shelf: isBook ? [] : await loadShelf(unit, children) };
 }
 

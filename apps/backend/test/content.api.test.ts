@@ -115,6 +115,22 @@ describe('GET /api/catalog/collections', () => {
         leafType: 'daf',
         sefariaRef: 'Bavli',
       },
+      {
+        id: await idOf('shulchan-arukh'),
+        catalogKey: 'shulchan-arukh',
+        parentId: null,
+        rootId: await idOf('shulchan-arukh'),
+        unitType: 'collection',
+        titleHe: 'שולחן ערוך',
+        labelHe: null,
+        number: null,
+        position: 4,
+        depth: 0,
+        isLeaf: false,
+        leafCount: 13397,
+        leafType: 'seif',
+        sefariaRef: 'Shulchan Arukh',
+      },
     ]);
   });
 });
@@ -260,6 +276,14 @@ describe('GET /api/catalog/stats', () => {
           unitCount: 1 + 6 + 40 + 2711 + 5406,
           leafCount: 2711,
           unitTypeCounts: { amud: 5406, collection: 1, daf: 2711, order: 6, tractate: 40 },
+        },
+        {
+          id: await idOf('shulchan-arukh'),
+          catalogKey: 'shulchan-arukh',
+          titleHe: 'שולחן ערוך',
+          unitCount: 1 + 4 + 1704 + 13397,
+          leafCount: 13397,
+          unitTypeCounts: { collection: 1, section: 4, siman: 1704, seif: 13397 },
         },
       ],
     });

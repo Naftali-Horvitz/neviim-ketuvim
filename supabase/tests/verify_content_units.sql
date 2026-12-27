@@ -56,6 +56,18 @@ bavli_stats as (
   from public.content_units u
   where u.root_id = (select id from public.content_units where catalog_key = 'bavli')
 ),
+sa_stats as (
+  select count(*) filter (where u.unit_type = 'section') as parts,
+         count(*) filter (where u.unit_type = 'siman')   as simanim,
+         count(*) filter (where u.unit_type = 'seif' and u.is_leaf) as seifim,
+         count(*) filter (where u.is_leaf)               as leaves,
+         (select title_he from public.content_units where catalog_key = 'shulchan-arukh.orach-chayim.272') as oc272,
+         (select label_he from public.content_units where catalog_key = 'shulchan-arukh.yoreh-deah.168') as yd168,
+         (array_agg(u.catalog_key order by u.sort_path) filter (where u.is_leaf))[1]      as first_leaf,
+         (array_agg(u.catalog_key order by u.sort_path desc) filter (where u.is_leaf))[1] as last_leaf
+  from public.content_units u
+  where u.root_id = (select id from public.content_units where catalog_key = 'shulchan-arukh')
+),
 tree_errors as (
   -- Every derived field must agree with the parent (whole table, not only Tanakh).
   select count(*) as n
@@ -105,6 +117,12 @@ from (
   union all select 'bavli leaves are amudim',  '5406/5406', amudim || '/' || leaves from bavli_stats
   union all select 'first amud',               'bavli.berakhot.2a', coalesce(first_leaf, '') from bavli_stats
   union all select 'last amud',                'bavli.niddah.73a',  coalesce(last_leaf, '')  from bavli_stats
+  union all select 'shulchan arukh parts/simanim', '4/1704', parts || '/' || simanim from sa_stats
+  union all select 'shulchan arukh leaves are se''ifim', '13397/13397', seifim || '/' || leaves from sa_stats
+  union all select 'siman 272 avoids רע',      'אורח חיים ער״ב', coalesce(oc272, '') from sa_stats
+  union all select 'yoreh deah 168-169 as one', 'קס״ח–קס״ט', coalesce(yd168, '') from sa_stats
+  union all select 'first se''if',             'shulchan-arukh.orach-chayim.1.1', coalesce(first_leaf, '') from sa_stats
+  union all select 'last se''if',              'shulchan-arukh.choshen-mishpat.427.10', coalesce(last_leaf, '') from sa_stats
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps
