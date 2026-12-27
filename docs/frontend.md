@@ -56,12 +56,15 @@ Screens inside the shell:
 | `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                |
 
 The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
-the level above them, if there is one. The names of the units (פרקים, דפים, סימנים…) are set in
+the level above them, if there is one; a unit whose children are counted units (chapters, dafim) shows
+them as a grid. The names of the units (פרקים, דפים, סימנים…) are set in
 one place (`unitNouns` / `countUnits` in `lib/learning.ts`), by the `leafType` that the API returns;
 content of different types is counted in general "יחידות לימוד". A new unit type needs a line there.
 
-The user's own books (`features/books`) appear in the catalog screen, in its search, and in the content
-picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
+The catalog screen shows, from the top: the "ספר חדש" button in the header, the user's own books
+("הספרים שלי", only when there are some), the ready-made templates (annual plans and daily cycles),
+then the shared collections. The user's own books (`features/books`) also appear in the catalog's
+search, and in the content picker as a last group, "הספרים שלי". They are recognized by `catalogKey === null`; their units are
 loaded from `/my-books/:id/units`, because the catalog endpoints serve only shared content.
 
 Both screens that create a custom schedule use `StudyDaysField` (days of the week, with quick choices

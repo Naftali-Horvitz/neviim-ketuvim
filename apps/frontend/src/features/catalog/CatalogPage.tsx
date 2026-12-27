@@ -1,7 +1,9 @@
 import type { ContentUnit } from '@learning-tracker/shared';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { SearchField } from '../../components/Controls.tsx';
 import { PageHeader } from '../../components/Headers.tsx';
+import { Icon } from '../../components/Icon.tsx';
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api } from '../../lib/api/client.ts';
@@ -14,14 +16,26 @@ import { TemplateList } from '../tracks/TemplateList.tsx';
 
 const SEARCH_DELAY_MS = 250;
 
-/** The open catalog: collections, ready-made plans and search over all titles. */
+/** The open catalog: the user's books, ready-made plans, collections and search over all titles. */
 export function CatalogPage() {
+  const { token } = useSession();
   const [text, setText] = useState('');
   const query = useDelayed(text.trim(), SEARCH_DELAY_MS);
 
   return (
     <div className="page">
-      <PageHeader title="קטלוג ספרים" icon="book" />
+      <PageHeader
+        title="קטלוג ספרים"
+        icon="book"
+        actions={
+          token && (
+            <Link to="/catalog/my-books/new" className="button button--outline button--small">
+              <Icon name="plus" size={18} strokeWidth={2.6} />
+              ספר חדש
+            </Link>
+          )
+        }
+      />
       <SearchField value={text} onChange={setText} />
       {query ? <SearchResults query={query} /> : <Collections />}
     </div>
@@ -46,6 +60,13 @@ function Collections() {
     return <LoadingState />;
   return (
     <>
+      {token && (
+        <>
+          <MyBookList />
+          <h2 className="section-title">תבניות מוכנות</h2>
+          <TemplateList />
+        </>
+      )}
       <h2 className="section-title">אוספים</h2>
       <div className="card list">
         {collections.data.map((c, i) => (
@@ -58,14 +79,6 @@ function Collections() {
           />
         ))}
       </div>
-      {token && (
-        <>
-          <h2 className="section-title">הספרים שלי</h2>
-          <MyBookList />
-          <h2 className="section-title">תבניות מוכנות</h2>
-          <TemplateList />
-        </>
-      )}
       <p className="hint">
         האוספים משותפים לכל המשתמשים. הספרים שתוסיפו והמסלולים שתיצרו אישיים שלכם.
       </p>
