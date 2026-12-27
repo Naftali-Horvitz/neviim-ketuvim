@@ -27,9 +27,10 @@ supabase/
 │   ├── 11_mishnah.sql                            Mishnah tree: 6 orders, 63 tractates, 525 chapters, 4,192 mishnayot
 │   ├── 12_bavli.sql                              Talmud Bavli tree: 6 orders, 40 tractates, 2,711 dafim, 5,406 amudim
 │   ├── 13_shulchan_arukh.sql                     Shulchan Aruch tree: 4 parts, 1,704 simanim, 13,397 se'ifim
+│   ├── 14_mishneh_torah.sql                      Mishneh Torah tree: 15 sections, 88 books, 1,018 chapters
 │   └── 20_track_templates.sql                    Ready-made plans (Tanakh in a year, Daf Yomi, …)
 ├── tests/                                        Read-only checks; every row must pass
-│   ├── verify_content_units.sql                  Tanakh, Mishnah, Bavli counts + tree integrity
+│   ├── verify_content_units.sql                  Catalog counts + tree integrity
 │   └── verify_tracks.sql                         Templates (cycles divide evenly) and tracks
 └── local/emulate_supabase.sql                    Local only (tests, Docker) — never run on Supabase
 ```
@@ -46,7 +47,8 @@ Lookup of unit kinds: `code` (PK, `^[a-z][a-z_]*$`) and `name_he`. Seeded values
 ### `content_units`
 
 Every learning unit, as a tree of any depth: Tanakh → section → book → chapter;
-Mishnah → order → tractate → chapter → mishnah; Shulchan Aruch → section → siman → seif.
+Mishnah → order → tractate → chapter → mishnah; Shulchan Aruch → section → siman → seif;
+Mishneh Torah → section → book (הלכות …) → chapter → halacha.
 
 | Column        | Type          | Notes                                                                         |
 | ------------- | ------------- | ----------------------------------------------------------------------------- |
@@ -158,6 +160,23 @@ The se'ifim of every siman come from Sefaria; in Orach Chayim 1–514 none of th
 Daf HaYomi B'Halacha (`@hebcal/learning`) goes beyond them. Yoreh De'ah 168 and 169 are printed as
 one siman: there is no siman 169, and 168 is labelled `קס״ח–קס״ט` (27 se'ifim). Numerals follow
 Sefaria: 270–279 are `ע״ר`, `ער״א` … (not `רע`). Tracks count se'ifim unless they ask for simanim.
+
+### Mishneh Torah catalog (`seeds/14_mishneh_torah.sql`)
+
+| Key                            | Type       | Count                                                              |
+| ------------------------------ | ---------- | ------------------------------------------------------------------ |
+| `mishneh-torah`                | collection | 1, counted by chapter (`count_level`)                              |
+| `mishneh-torah.<section>`      | section    | 15 (`introduction`, `sefer-madda` … `sefer-shoftim`)               |
+| `mishneh-torah.<book>`         | book       | 88 (`human-dispositions`: `הלכות דעות`)                            |
+| `mishneh-torah.<book>.<n>`     | chapter    | 1,018 (`הלכות דעות ג׳`)                                            |
+| `mishneh-torah.<book>.<n>.<m>` | halacha    | 15,142 (`הלכות דעות ג׳, ה׳`); with the introduction, 15,947 leaves |
+
+The books, their order and their chapters are those of the daily Rambam (`@hebcal/learning`); the
+halachot of every chapter come from Sefaria. The four books of the introduction have no chapters:
+each is divided into three parts, as the daily Rambam reads them (`מצוות עשה א׳–פ״ג`), and the parts
+are chapters. Their leaves are mitzvot (613) and paragraphs (`mitzvah`, `paragraph`); the 5 closing
+paragraphs after the negative mitzvot are `סיום א׳–ה׳` of the third part. סדר התפילה has 5 chapters;
+the one-chapter cycle reads them in 4 days.
 
 ## Profiles
 

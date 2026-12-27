@@ -14,6 +14,9 @@ insert into public.unit_types (code, name_he) values
   ('daf',        'דף'),
   ('siman',      'סימן'),
   ('seif',       'סעיף'),
+  ('halacha',    'הלכה'),
+  ('mitzvah',    'מצווה'),
+  ('paragraph',  'פסקה'),
   ('page',       'עמוד'),
   ('amud',       'עמוד'),          -- a side of a daf in the Talmud (2a, 2b)
   ('lesson',     'שיעור'),

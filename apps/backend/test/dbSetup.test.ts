@@ -7,7 +7,7 @@ import { listSqlFiles, setupDatabase, type SqlRunner } from '../scripts/dbSetup.
 import { readSql, SUPABASE_DIR } from './helpers/testDb.ts';
 
 /** Leaves of the shared catalog: 929 Tanakh chapters, 4,192 mishnayot, 5,406 amudim. */
-const LEAVES = 929 + 4192 + 5406 + 13397;
+const LEAVES = 929 + 4192 + 5406 + 13397 + 15947;
 
 let pg: PGlite | undefined;
 let tmp: string | undefined;

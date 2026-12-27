@@ -194,7 +194,7 @@ describe('using a book in a track', () => {
 
 describe('privacy', () => {
   it('hides a book from other users and from the public catalog', async () => {
-    const { id } = await createBook('סודי');
+    const { id } = await createBook('ספר סודי שלי');
     for (const [method, path, body] of [
       ['GET', `/api/my-books/${id}`],
       ['GET', `/api/my-books/${id}/units`],
@@ -206,7 +206,11 @@ describe('privacy', () => {
       expect((await call(method, path, USER_B, body)).status).toBe(404);
     }
     expect((await call('GET', '/api/my-books', USER_B)).body.data).toEqual([]);
-    const search = await call('GET', `/api/catalog/search?q=${encodeURIComponent('סודי')}`, null);
+    const search = await call(
+      'GET',
+      `/api/catalog/search?q=${encodeURIComponent('ספר סודי שלי')}`,
+      null,
+    );
     expect(search.body.data).toEqual([]);
     // Another user cannot put it in a track either.
     const track = await call('POST', '/api/tracks', USER_B, {

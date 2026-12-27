@@ -68,6 +68,19 @@ sa_stats as (
   from public.content_units u
   where u.root_id = (select id from public.content_units where catalog_key = 'shulchan-arukh')
 ),
+mt_stats as (
+  select count(*) filter (where u.unit_type = 'section') as sections,
+         count(*) filter (where u.unit_type = 'book')    as books,
+         count(*) filter (where u.unit_type = 'chapter') as chapters,
+         count(*) filter (where u.unit_type = 'halacha') as halachot,
+         count(*) filter (where u.unit_type = 'mitzvah') as mitzvot,
+         count(*) filter (where u.is_leaf)               as leaves,
+         (select title_he from public.content_units where catalog_key = 'mishneh-torah.positive-mitzvot.2') as pos2,
+         (array_agg(u.catalog_key order by u.sort_path) filter (where u.is_leaf))[1]      as first_leaf,
+         (array_agg(u.catalog_key order by u.sort_path desc) filter (where u.is_leaf))[1] as last_leaf
+  from public.content_units u
+  where u.root_id = (select id from public.content_units where catalog_key = 'mishneh-torah')
+),
 tree_errors as (
   -- Every derived field must agree with the parent (whole table, not only Tanakh).
   select count(*) as n
@@ -123,6 +136,11 @@ from (
   union all select 'yoreh deah 168-169 as one', 'קס״ח–קס״ט', coalesce(yd168, '') from sa_stats
   union all select 'first se''if',             'shulchan-arukh.orach-chayim.1.1', coalesce(first_leaf, '') from sa_stats
   union all select 'last se''if',              'shulchan-arukh.choshen-mishpat.427.10', coalesce(last_leaf, '') from sa_stats
+  union all select 'mishneh torah sections/books/chapters', '15/88/1018', sections || '/' || books || '/' || chapters from mt_stats
+  union all select 'mishneh torah halachot/mitzvot/leaves', '15142/613/15947', halachot || '/' || mitzvot || '/' || leaves from mt_stats
+  union all select 'positive mitzvot, second part', 'מצוות עשה פ״ד–קס״ו', coalesce(pos2, '') from mt_stats
+  union all select 'first leaf of the mishneh torah', 'mishneh-torah.transmission-of-the-oral-law.1.1', coalesce(first_leaf, '') from mt_stats
+  union all select 'last halacha',             'mishneh-torah.kings-and-wars.12.5', coalesce(last_leaf, '') from mt_stats
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps

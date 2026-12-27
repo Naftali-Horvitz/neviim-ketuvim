@@ -64,7 +64,8 @@ content of different types is counted in general "יחידות לימוד". A ne
 The catalog screen shows, from the top: the "ספר חדש" button in the header, the user's own books
 ("הספרים שלי", only when there are some), the ready-made templates (annual plans and daily cycles),
 then the shared collections. A unit's children are shown as a grid when they are numbered (chapters,
-dafim, simanim) or leaves, otherwise as a list of books.
+dafim, simanim) or leaves, otherwise as a list of books. A grid has wider cells when a label is long
+(`פ״ד–קס״ו`).
 
 The content picker (`features/tracks/ContentPicker.tsx`) works like the catalog: the collections,
 then the books of one (with its sections as chips, and "choose all the books shown"). A book opens

@@ -5,7 +5,7 @@ import { BookTile } from '../../components/Rows.tsx';
 import { api } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useSession } from '../../lib/auth/session.ts';
-import { commonType, countUnits, unitNouns } from '../../lib/learning.ts';
+import { commonType, countUnits, gridClass, unitNouns } from '../../lib/learning.ts';
 import './catalog.css';
 
 /** A book with its units; those learned in one of the user's tracks are marked. */
@@ -36,7 +36,7 @@ export function BookUnits({ book, units }: { book: ContentUnit; units: ContentUn
       <h2 className="section-title">
         {unitNouns(commonType(units.map((u) => u.unitType)) ?? book.leafType).plural}
       </h2>
-      <ul className="chapters">
+      <ul className={gridClass(units)}>
         {units.map((c) => (
           <li
             key={c.id}

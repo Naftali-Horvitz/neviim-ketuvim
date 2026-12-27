@@ -7,6 +7,10 @@
   list-style: none;
 }
 
+.chapters--wide {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
 .chapters__cell {
   display: flex;
   align-items: center;

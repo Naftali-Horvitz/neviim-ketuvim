@@ -131,6 +131,22 @@ describe('GET /api/catalog/collections', () => {
         leafType: 'seif',
         sefariaRef: 'Shulchan Arukh',
       },
+      {
+        id: await idOf('mishneh-torah'),
+        catalogKey: 'mishneh-torah',
+        parentId: null,
+        rootId: await idOf('mishneh-torah'),
+        unitType: 'collection',
+        titleHe: 'משנה תורה',
+        labelHe: null,
+        number: null,
+        position: 5,
+        depth: 0,
+        isLeaf: false,
+        leafCount: 1018,
+        leafType: 'chapter',
+        sefariaRef: 'Mishneh Torah',
+      },
     ]);
   });
 });
@@ -284,6 +300,22 @@ describe('GET /api/catalog/stats', () => {
           unitCount: 1 + 4 + 1704 + 13397,
           leafCount: 13397,
           unitTypeCounts: { collection: 1, section: 4, siman: 1704, seif: 13397 },
+        },
+        {
+          id: await idOf('mishneh-torah'),
+          catalogKey: 'mishneh-torah',
+          titleHe: 'משנה תורה',
+          unitCount: 1 + 15 + 88 + 1018 + 15947,
+          leafCount: 1018,
+          unitTypeCounts: {
+            book: 88,
+            chapter: 1018,
+            collection: 1,
+            halacha: 15142,
+            mitzvah: 613,
+            paragraph: 192,
+            section: 15,
+          },
         },
       ],
     });

@@ -129,6 +129,7 @@ describe('Tanakh catalog', () => {
        join public.content_units s on s.id = b.parent_id
        join public.content_units c on c.parent_id = b.id
        where b.unit_type = 'book' and b.owner_id is null
+         and b.root_id = (select id from public.content_units where catalog_key = 'tanakh')
        group by b.id, s.catalog_key order by b.sort_path`,
     );
     expect(rows.map((r) => [r.section.replace('tanakh.', ''), r.title, r.chapters])).toEqual(

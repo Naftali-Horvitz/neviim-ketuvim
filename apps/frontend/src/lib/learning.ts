@@ -10,6 +10,9 @@ const UNIT_NOUNS: Record<string, { singular: string; one: string; plural: string
   lesson: { singular: 'שיעור', one: 'שיעור אחד', plural: 'שיעורים' },
   mishnah: { singular: 'משנה', one: 'משנה אחת', plural: 'משניות' },
   seif: { singular: 'סעיף', one: 'סעיף אחד', plural: 'סעיפים' },
+  halacha: { singular: 'הלכה', one: 'הלכה אחת', plural: 'הלכות' },
+  mitzvah: { singular: 'מצווה', one: 'מצווה אחת', plural: 'מצוות' },
+  paragraph: { singular: 'פסקה', one: 'פסקה אחת', plural: 'פסקאות' },
 };
 const MIXED = { singular: 'יחידת לימוד', one: 'יחידת לימוד אחת', plural: 'יחידות לימוד' };
 
@@ -62,3 +65,7 @@ export function splitEvenly(units: number, days: number) {
     unitsBefore: (day: number) => perDay * day + Math.min(day, extraDays),
   };
 }
+
+/** The class of a grid of units: wider cells when a label is long (פ״ד–קס״ו, ד׳, ח׳). */
+export const gridClass = (units: { labelHe: string | null; titleHe: string }[]) =>
+  units.some((u) => (u.labelHe ?? u.titleHe).length > 4) ? 'chapters chapters--wide' : 'chapters';

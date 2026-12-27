@@ -7,7 +7,7 @@ import { Sheet } from '../../components/Sheet.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { useApiData } from '../../lib/api/useApiData.ts';
 import { useToken } from '../../lib/auth/session.ts';
-import { commonType, countUnits, unitNouns } from '../../lib/learning.ts';
+import { commonType, countUnits, gridClass, unitNouns } from '../../lib/learning.ts';
 import { loadBookUnits, type ShelfGroup } from '../catalog/shelf.ts';
 import '../catalog/catalog.css';
 import { partsOf, wholeBook, type BookChoice, type Selection } from './selection.ts';
@@ -334,7 +334,7 @@ function PartsGrid({ book, chosen, onChange, onSave }: PartsGridProps) {
           {picked.length === all.length ? 'ניקוי' : 'בחירת הכל'}
         </button>
       </div>
-      <ul className="chapters parts">
+      <ul className={`${gridClass(all)} parts`}>
         {all.map((u) => (
           <li key={u.id}>
             <button
