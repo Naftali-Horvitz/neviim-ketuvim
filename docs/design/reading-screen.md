@@ -284,11 +284,11 @@ type TextPassage = {
 
 Each step is one branch, with its tests and its documentation, and stops for approval.
 
-| Step | Scope                                                                                                                                   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| R1   | Backend (done, 29 December 2026): `is_segment`, text versions, Sefaria client, the API, tests, verification script                      |
-| R2   | The reader from the catalog: reading mode, the icon in lists and headers, continuous scrolling with fetching ahead, the "צורת הדף" link |
-| R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"                                              |
+| Step | Scope                                                                                                                                                                                                                                               |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1   | Backend (done, 29 December 2026): `is_segment`, text versions, Sefaria client, the API, tests, verification script                                                                                                                                  |
+| R2   | The reader from the catalog (done, 29 December 2026): reading mode, the icon in lists and headers, continuous scrolling with fetching ahead. The amudim of a daf appear only in reading mode (the user's choice); the "צורת הדף" link waits for R-6 |
+| R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"                                                                                                                                                          |
 
 ## 9. Decisions
 

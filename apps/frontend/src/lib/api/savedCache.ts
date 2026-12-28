@@ -9,7 +9,8 @@ import { todayIso } from '../dates.ts';
  *   removed on sign-out (SessionProvider).
  * - Data that depends on the day (today, a track's board, stats) is restored only on the day it
  *   was loaded: yesterday's "today" could otherwise be marked by mistake.
- * - Search results are not kept; nothing older than a week is restored.
+ * - Search results and texts of the reading screen are not kept (texts are never stored: see
+ *   docs/design/reading-screen.md); nothing older than a week is restored.
  */
 
 const STORAGE_KEY = 'maakav:cache';
@@ -19,7 +20,7 @@ const SAVE_DELAY_MS = 1000;
 
 /** Keys (see useApiData) whose data is valid for the day it was loaded only. */
 const DAILY = ['today', 'track:', 'stats:', 'calendar:'];
-const NOT_KEPT = ['search:'];
+const NOT_KEPT = ['search:', 'text:'];
 
 type Saved = { version: number; queries: ReturnType<typeof dehydrate>['queries'] };
 

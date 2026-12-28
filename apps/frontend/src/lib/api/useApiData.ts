@@ -30,7 +30,12 @@ const isUnauthorized = (err: unknown) => err instanceof ApiError && err.status =
  * A 401 answer usually means the access token expired (e.g. an app left open overnight): the
  * session is renewed and the data loaded once more. A second 401 in a row signs this device out.
  */
-export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiData<T> {
+export function useApiData<T>(
+  key: string | null,
+  load: () => Promise<T>,
+  /** How long loaded data counts as fresh (default: the app's, queryClient.ts). */
+  options: { staleTime?: number } = {},
+): ApiData<T> {
   const { auth, signOut, renewSession } = useSession();
   const user = auth.status === 'signed-in' ? auth.session.user.id : null;
   const queryClient = useQueryClient();
@@ -39,6 +44,7 @@ export function useApiData<T>(key: string | null, load: () => Promise<T>): ApiDa
     queryKey,
     queryFn: () => load(),
     enabled: key !== null,
+    ...(options.staleTime === undefined ? {} : { staleTime: options.staleTime }),
   });
   const { data, error, refetch } = query;
   const renewed = useRef(false);

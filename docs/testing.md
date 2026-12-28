@@ -46,7 +46,8 @@ Supabase-like access tokens with a locally generated ES256 key and returns a mat
 - `lib/api/client.test.ts` — API client with a stubbed `fetch`.
 - `lib/dates.test.ts` — Hebrew / Gregorian date formatting.
 - `lib/learning.test.ts` — portion titles, even-spread preview, percents.
-- `lib/preferences/preferences.test.ts` — reading stored display settings.
+- `lib/preferences/preferences.test.ts` — reading stored display settings (also the reader's text size and vowels).
+- `features/reading/textDisplay.test.ts` — the reader's vowels (te'amim, vowels, letters only; the maqaf and punctuation stay), which marks a text has, license labels.
 - `features/tracks/selection.test.ts` — books and chosen parts ↔ a track's unit ids; the label of the parts' runs (`א׳–ג׳, ט׳`).
 - `features/today/todayTracks.test.ts` — what is due today, tracks to catch up.
 - `components/States.test.tsx` — connection error vs. server error message.

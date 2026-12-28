@@ -13,12 +13,19 @@ export function BookTile({ index = 0 }: { index?: number }) {
   );
 }
 
-type RowLinkProps = { to: string; lead: ReactNode; title: string; subtitle?: string };
+type RowLinkProps = {
+  to: string;
+  /** Passed to the screen it opens (e.g. where to go back to). */
+  state?: unknown;
+  lead: ReactNode;
+  title: string;
+  subtitle?: string;
+};
 
 /** A row of a card list that leads to another screen. */
-export function RowLink({ to, lead, title, subtitle }: RowLinkProps) {
+export function RowLink({ to, state, lead, title, subtitle }: RowLinkProps) {
   return (
-    <Link to={to} className="row">
+    <Link to={to} state={state} className="row">
       {lead}
       <span className="row__text">
         <span className="row__title">{title}</span>

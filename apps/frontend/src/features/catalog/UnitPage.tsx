@@ -1,14 +1,17 @@
 import type { ContentUnit, ContentUnitWithAncestors } from '@learning-tracker/shared';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { Chips, SearchField } from '../../components/Controls.tsx';
 import { BackHeader } from '../../components/Headers.tsx';
 import { BookTile, RowLink } from '../../components/Rows.tsx';
 import { ErrorState, LoadingState } from '../../components/States.tsx';
 import { api, ApiError } from '../../lib/api/client.ts';
 import { useApiData } from '../../lib/api/useApiData.ts';
+import { useSession } from '../../lib/auth/session.ts';
 import { countUnits } from '../../lib/learning.ts';
 import { NotFoundPage } from '../common/NotFoundPage.tsx';
+import { readingPath, type ReaderState } from '../reading/paths.ts';
+import { ReadLink } from '../reading/ReadLink.tsx';
 import { BookUnits } from './BookUnits.tsx';
 import './catalog.css';
 import { NewTrackLink } from './NewTrackLink.tsx';
@@ -38,9 +41,15 @@ async function loadUnit(id: number): Promise<UnitView> {
   };
 }
 
-/** One unit of the catalog: a list of books, or a book with its chapters. */
-export function UnitPage() {
+/**
+ * One unit of the catalog: a list of books, or a book with its chapters. In reading mode
+ * (`reading`, docs/design/reading-screen.md section 3.2) every cell is a link: a unit with children
+ * opens its own division, and the last level opens the reading screen.
+ */
+export function UnitPage({ reading = false }: { reading?: boolean }) {
   const id = Number(useParams().unitId);
+  const { token } = useSession();
+  const back = (useLocation().state as ReaderState)?.back;
   const valid = Number.isInteger(id) && id > 0;
   const view = useApiData(valid ? `unit:${id}` : null, () => loadUnit(id));
 
@@ -51,6 +60,23 @@ export function UnitPage() {
   if (!view.data) return <LoadingState />;
   const { unit, children, shelf, topics } = view.data;
   const parent = unit.ancestors.at(-1);
+  const parentPath = parent ? `/catalog/${parent.id}` : '/catalog';
+  if (reading) {
+    return (
+      <div className="page page--fill" key={`read-${unit.id}`}>
+        <BackHeader
+          title={`לימוד: ${unit.titleHe}`}
+          subtitle="בחרו מקום ללימוד"
+          backTo={back ?? parentPath}
+        />
+        {shelf.length > 0 ? (
+          <Shelf groups={shelf} reading />
+        ) : (
+          <BookUnits book={unit} units={children} topics={topics} reading />
+        )}
+      </div>
+    );
+  }
   return (
     <div className="page page--fill" key={unit.id}>
       <BackHeader
@@ -59,7 +85,8 @@ export function UnitPage() {
           unit.ancestors.map((a) => a.titleHe).join(' › ') ||
           countUnits(unit.leafCount, unit.leafType)
         }
-        backTo={parent ? `/catalog/${parent.id}` : '/catalog'}
+        backTo={parentPath}
+        actions={token && unit.readable ? <ReadLink unit={unit} /> : undefined}
       />
       {shelf.length > 0 ? (
         <Shelf groups={shelf} />
@@ -71,13 +98,17 @@ export function UnitPage() {
   );
 }
 
-function Shelf({ groups }: { groups: ShelfGroup[] }) {
+function Shelf({ groups, reading = false }: { groups: ShelfGroup[]; reading?: boolean }) {
+  const { token } = useSession();
+  const { pathname } = useLocation();
   const [text, setText] = useState('');
   const [groupId, setGroupId] = useState<number | null>(null);
   const query = text.trim();
   const books = groups.flatMap((group, index) =>
     groupId === null || group.id === groupId
-      ? group.books.filter((b) => b.titleHe.includes(query)).map((book) => ({ book, group, index }))
+      ? group.books
+          .filter((b) => b.titleHe.includes(query) && (!reading || b.readable))
+          .map((book) => ({ book, group, index }))
       : [],
   );
   return (
@@ -100,15 +131,27 @@ function Shelf({ groups }: { groups: ShelfGroup[] }) {
         </p>
       ) : (
         <div className="card list shelf page__scroll">
-          {books.map(({ book, group, index }) => (
-            <RowLink
-              key={book.id}
-              to={`/catalog/${book.id}`}
-              lead={<BookTile index={index} />}
-              title={book.titleHe}
-              subtitle={`${groups.length > 1 ? `${group.title} · ` : ''}${countUnits(book.leafCount, book.leafType)}`}
-            />
-          ))}
+          {books.map(({ book, group, index }) => {
+            const row = (
+              <RowLink
+                key={book.id}
+                to={reading ? readingPath(book.id) : `/catalog/${book.id}`}
+                state={reading ? ({ back: pathname } satisfies ReaderState) : undefined}
+                lead={<BookTile index={index} />}
+                title={book.titleHe}
+                subtitle={`${groups.length > 1 ? `${group.title} · ` : ''}${countUnits(book.leafCount, book.leafType)}`}
+              />
+            );
+            // Outside reading mode, a readable book has the book icon next to its row.
+            return !reading && token && book.readable ? (
+              <div key={book.id} className="row-action">
+                {row}
+                <ReadLink unit={book} />
+              </div>
+            ) : (
+              row
+            );
+          })}
         </div>
       )}
     </>

@@ -1,0 +1,142 @@
+/* The reading screen (docs/design/reading-screen.md, section 3.1). */
+
+/* The text scrolls inside its own area; the header and the bottom button stay in place. The
+   screen keeps the passage being read in place itself (ReaderPage), so the browser does not. */
+.reader__scroll {
+  /* Positions inside it (offsetTop) are measured from its top. */
+  position: relative;
+  overflow-anchor: none;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.reader__content {
+  display: flex;
+  flex-direction: column;
+  /* A comfortable line length on wide screens. */
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.reader__edge {
+  min-height: 1px;
+  text-align: center;
+}
+
+.reader__edge .hint {
+  display: block;
+  padding: var(--space-3) 0;
+}
+
+.reader__passage + .reader__passage {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.reader__title {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  color: var(--color-text-soft);
+}
+
+.reader__text {
+  font-family: 'Noto Serif Hebrew', 'David', 'Times New Roman', serif;
+  line-height: 1.9;
+  color: var(--color-text);
+}
+
+.reader__segment {
+  margin: 0 0 var(--space-3);
+  padding: 2px var(--space-2);
+  border-radius: 8px;
+}
+
+/* The chosen unit: softly highlighted. */
+.reader__segment--focus {
+  background: var(--color-tint);
+  box-shadow: inset -3px 0 0 var(--color-primary);
+}
+
+.reader__label {
+  margin-inline-end: var(--space-2);
+  font-family: var(--font-family-base);
+  font-size: 0.7em;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.reader__source {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.reader__source a {
+  color: inherit;
+}
+
+.reader__note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.reader-menu__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.reader-menu__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+/* The book icon next to a row (a book in a catalog list): opens the book in reading mode. */
+.row-action {
+  display: flex;
+  align-items: center;
+}
+
+.row-action + .row-action {
+  border-top: 1px solid var(--color-border);
+}
+
+.row-action > .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.read-button {
+  flex: none;
+  margin-inline-end: var(--space-2);
+  color: var(--color-primary);
+}
+
+/* A cell of reading mode is a link. */
+a.chapters__cell {
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+}
+
+a.chapters__cell:not(.chapters__cell--done) {
+  color: var(--color-text);
+}
+
+a.chapters__cell:hover {
+  background: var(--color-tint);
+}
+
+@media (min-width: 900px) {
+  .shelf .row-action:nth-child(2) {
+    border-top: none;
+  }
+}

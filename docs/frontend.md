@@ -45,6 +45,8 @@ Screens inside the shell:
 | `/`                                 | Overview: daily card, most overdue track, all tracks                                                                 |
 | `/today`                            | Today's portions: mark a whole day, "well done" sheet, tomorrow                                                      |
 | `/catalog`, `/catalog/:unitId`      | Collections, templates, search; a shelf of books, or a book's chapters                                               |
+| `/catalog/:unitId/read`             | Reading mode: the unit's division, every cell a link; the last level opens the reader                                |
+| `/read/:unitId`                     | Reader: the text from Sefaria, opened at the unit, scrolling on through the collection                               |
 | `/catalog/my-books/new`             | Adding a private book: name, division, number of units                                                               |
 | `/catalog/my-books/:bookId`         | A private book: its units and progress; menu to edit or delete it                                                    |
 | `/tracks/new`                       | Template or self-build                                                                                               |
@@ -54,6 +56,26 @@ Screens inside the shell:
 | `/tracks/:trackId/edit`             | Edit the content                                                                                                     |
 | `/stats`                            | Totals, learning days, Hebrew-month calendar, per track                                                              |
 | `/profile`, `/settings`             | Name, sign-out; display name, theme, Gregorian date                                                                  |
+
+**Reading** ([design/reading-screen.md](design/reading-screen.md), `features/reading`), signed-in
+users only:
+
+- A readable unit (`readable`) has the book icon (`ReadLink`): next to a book in a shelf, and in the
+  header of a catalog unit. It opens the unit in reading mode (`UnitPage reading`): its division,
+  where a unit with children opens its own division (a tractate → its dafim → a daf's amudim), and
+  the last level opens the reader. The marks of the user's tracks stay on the cells. Links carry
+  `state.back`, so the back arrow returns to where the user came from.
+- The reader (`ReaderPage`) opens at the unit: a segment (a mishnah) at the top of its passage (the
+  chapter), softly highlighted. The user scrolls back and on: about one screen before an edge, the
+  next passage is added on that side (`IntersectionObserver`), and at most 6 stay on the screen. The
+  passage being read stays in place when text is added or loads above it (its position is kept and
+  restored; `overflow-anchor` is off). Every loaded passage fetches its neighbours ahead
+  (`prefetchQuery`), and the server fetches them ahead too, so the edges do not wait.
+- Texts are loaded once per opening of the app (`staleTime: Infinity`) and are never kept on the
+  device (`savedCache.ts`). They are shown as plain text; the menu (⋯) sets the text size (four
+  steps) and the vowels (with te'amim / vowels / none: `textDisplay.ts`, only the choices the text
+  has), kept in the preferences, and opens the place at Sefaria. Every passage ends with its source
+  line: Sefaria, the version and its license.
 
 The catalog screens are generic: `features/catalog/shelf.ts` shows a collection's books grouped by
 the level above them, if there is one; a unit whose children are counted units (chapters, dafim) shows

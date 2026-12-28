@@ -5,6 +5,9 @@ const PATHS = {
     'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4M9 15l2 2 4-4',
   book: 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z',
   stats: 'M5 20V11M12 20V5M19 20v-6M3 20h18',
+  // An open book with lines of text: opens the reading screen.
+  bookOpen:
+    'M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2zM12 6.5v14M6 9h3M6 12h3M15 9h3M15 12h3',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   check: 'M5 12l5 5L20 7',
   plus: 'M12 5v14M5 12h14',

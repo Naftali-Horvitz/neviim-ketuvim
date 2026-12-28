@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react';
 import { formatGregorianDate, formatHebrewDate } from '../dates.ts';
+import {
+  DEFAULT_TEXT_SIZE,
+  TEXT_SIZES,
+  type VowelMode,
+} from '../../features/reading/textDisplay.ts';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -8,9 +13,17 @@ export type Preferences = {
   theme: Theme;
   /** Show the Gregorian date next to the Hebrew one. */
   gregorian: boolean;
+  /** The reading screen: its text size (an index of TEXT_SIZES) and which vowels it shows. */
+  textSize: number;
+  vowels: VowelMode;
 };
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'system', gregorian: true };
+export const DEFAULT_PREFERENCES: Preferences = {
+  theme: 'system',
+  gregorian: true,
+  textSize: DEFAULT_TEXT_SIZE,
+  vowels: 'full',
+};
 
 const STORAGE_KEY = 'learning-tracker.preferences';
 
@@ -22,10 +35,18 @@ export function parsePreferences(text: string | null): Preferences {
   } catch {
     // Not JSON: use the defaults.
   }
-  const { theme, gregorian } = value;
+  const { theme, gregorian, textSize, vowels } = value;
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : DEFAULT_PREFERENCES.theme,
     gregorian: typeof gregorian === 'boolean' ? gregorian : DEFAULT_PREFERENCES.gregorian,
+    textSize:
+      typeof textSize === 'number' &&
+      Number.isInteger(textSize) &&
+      textSize >= 0 &&
+      textSize < TEXT_SIZES.length
+        ? textSize
+        : DEFAULT_PREFERENCES.textSize,
+    vowels: vowels === 'nikkud' || vowels === 'none' ? vowels : DEFAULT_PREFERENCES.vowels,
   };
 }
 

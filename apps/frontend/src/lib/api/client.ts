@@ -21,6 +21,7 @@ import type {
   TrackSummary,
   TrackTemplate,
   UnitProgress,
+  UnitText,
 } from '@learning-tracker/shared';
 
 /** Error from the backend API (or from failing to reach it). */
@@ -154,6 +155,9 @@ export function createApiClient(
       request<Track>(`${track(id)}/content`, { method: 'PUT', token, body: { unitIds } }),
     restartTrack: (token: string, id: string) =>
       request<Track>(`${track(id)}/restart`, { method: 'POST', token }),
+    /** The text of a unit for the reading screen, from Sefaria through the backend. */
+    getUnitText: (token: string, unitId: number) =>
+      request<UnitText>(`/catalog/units/${unitId}/text`, { token }),
     getUnitProgress: (token: string, unitId: number) =>
       request<UnitProgress[]>(`/catalog/units/${unitId}/progress`, { token }),
     getSchedule: (token: string, id: string, range: { from?: string; to?: string } = {}) =>

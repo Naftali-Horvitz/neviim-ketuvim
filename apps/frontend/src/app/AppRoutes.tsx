@@ -14,6 +14,7 @@ import { TodayPage } from '../features/today/TodayPage.tsx';
 import { BuildTrackPage } from '../features/tracks/BuildTrackPage.tsx';
 import { EditContentPage } from '../features/tracks/EditContentPage.tsx';
 import { NewTrackPage } from '../features/tracks/NewTrackPage.tsx';
+import { ReaderPage } from '../features/reading/ReaderPage.tsx';
 import { StartTemplatePage } from '../features/tracks/StartTemplatePage.tsx';
 import { TrackPage } from '../features/tracks/TrackPage.tsx';
 import { useSession } from '../lib/auth/session.ts';
@@ -57,6 +58,8 @@ export function AppRoutes() {
         <Route path="today" element={<TodayPage />} />
         <Route path="catalog" element={<CatalogPage />} />
         <Route path="catalog/:unitId" element={<UnitPage />} />
+        <Route path="catalog/:unitId/read" element={<UnitPage reading />} />
+        <Route path="read/:unitId" element={<ReaderPage />} />
         <Route path="catalog/my-books/new" element={<NewBookPage />} />
         <Route path="catalog/my-books/:bookId" element={<MyBookPage />} />
         <Route path="stats" element={<StatsPage />} />
