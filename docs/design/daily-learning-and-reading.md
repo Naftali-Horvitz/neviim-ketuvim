@@ -160,8 +160,9 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
 
 ## 5. Reading the text
 
-- The text of a unit is fetched through `sefaria_ref` on first opening, stored, and served from the
-  database afterwards.
+- **Detailed design: [reading-screen.md](reading-screen.md).** It replaces the storing of texts: the
+  text of a unit is fetched through `sefaria_ref` each time the screen is opened, with a short memory
+  cache only, and nothing is stored in the database.
 - **Every text version has its own license**, stored with the text and shown under it:
 
   | Text                            | Can be shown in a paid app                  | Cannot be shown without permission         |
@@ -214,16 +215,16 @@ contents with AI is not planned: a wrong chapter count would silently spoil a wh
 
 All through new migrations; nothing existing is removed.
 
-| Addition                                                                        | For                                              |
-| ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `unit_types`: `amud`, `verse`, `halakhah`, `portion`                            | Full hierarchy; portions that do not match units |
-| `tracks.schedule_kind = 'fixed_cycle'`, `tracks.study_level`                    | Daily tracks; counting by daf or chapter         |
-| `template_days` (template, date or day number, first unit, last unit)           | Cycle dates as data                              |
-| `unit_divisions` (tractate or book, name, position, exact first and last point) | Talmud chapters, parashot, topics                |
-| `source_books` (source, key, Hebrew title, imported unit)                       | Book search                                      |
-| `unit_texts` (unit, version, license, attribution, text, fetched at)            | Reading                                          |
-| `user_texts` and a private storage bucket                                       | The user's own content                           |
-| `push_subscriptions`, `reminder_settings`, `reminder_log`                       | Reminder                                         |
+| Addition                                                                          | For                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `unit_types`: `amud`, `verse`, `halakhah`, `portion`                              | Full hierarchy; portions that do not match units |
+| `tracks.schedule_kind = 'fixed_cycle'`, `tracks.study_level`                      | Daily tracks; counting by daf or chapter         |
+| `template_days` (template, date or day number, first unit, last unit)             | Cycle dates as data                              |
+| `unit_divisions` (tractate or book, name, position, exact first and last point)   | Talmud chapters, parashot, topics                |
+| `source_books` (source, key, Hebrew title, imported unit)                         | Book search                                      |
+| `unit_types.is_segment` (no stored texts: [reading-screen.md](reading-screen.md)) | Reading                                          |
+| `user_texts` and a private storage bucket                                         | The user's own content                           |
+| `push_subscriptions`, `reminder_settings`, `reminder_log`                         | Reminder                                         |
 
 ## 9. Phases
 

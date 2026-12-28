@@ -26,6 +26,7 @@ change that affects it (see [git-workflow.md](git-workflow.md)).
 | ---------------------------------------------------------------------------- | -------- |
 | [design/generic-learning-tracker.md](design/generic-learning-tracker.md)     | Approved |
 | [design/daily-learning-and-reading.md](design/daily-learning-and-reading.md) | Approved |
+| [design/reading-screen.md](design/reading-screen.md)                         | Proposed |
 | [design/ai-quiz-and-summary.md](design/ai-quiz-and-summary.md)               | Proposed |
 
 ## Feature log

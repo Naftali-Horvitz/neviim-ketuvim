@@ -1,0 +1,260 @@
+# Design: Reading Screen (H7)
+
+| Status   | Proposed: waiting for approval before any code                                       |
+| -------- | ------------------------------------------------------------------------------------ |
+| Builds   | [daily-learning-and-reading.md](daily-learning-and-reading.md) section 5, phase H7   |
+| Replaces | That section's plan to store texts in the database (`unit_texts`): nothing is stored |
+
+The user learns the text itself inside the app. A book icon opens it: from a day of a track, at that
+day's portion; from the catalog, through the book's division, down to the unit to read. **The app keeps
+no copy of the texts.** Every unit already holds its Sefaria reference (`content_units.sefaria_ref`); the
+text is fetched from Sefaria when the screen is opened, and only then.
+
+## 1. Goals and limits
+
+- Read today's portion in one tap, and mark it as learned on the same screen.
+- Reach any place in a book from the catalog, one level at a time, as the catalog works today.
+- Show only texts the app may show (section 4). A unit without such a text shows no icon (rule 7 of
+  the stage: no promises).
+- Not in this phase: commentaries (Rashi), translations, search inside the text, notes, highlights,
+  reading the user's own books (H8), offline reading, AI (its own design).
+
+## 2. Where the icon appears
+
+The icon is `bookOpen` (a new icon, the same size and color as the other row icons), on the end side of
+the row, as its own button with its own label ("לימוד: ברכות"). The rest of the row keeps its current
+action.
+
+| Place                               | Tapping the icon opens                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| A day on the track board (`DayRow`) | The reader of that day's portion                                       |
+| A track on Today (`TrackTask`)      | The reader of today's portion                                          |
+| A book in a catalog list (`Shelf`)  | The book's division in reading mode (section 3.2)                      |
+| The header of a catalog unit page   | The same unit's division in reading mode                               |
+| A cell in reading mode              | One level down; on the last level, the reader at that unit (section 3) |
+
+Hidden on rest days, while choosing days to mark together, for units without a readable text
+(`readable: false`), and for the user's own books.
+
+## 3. Screens
+
+### 3.1 The reader
+
+```text
+Reader, from a track                     Reader, from the catalog
+┌──────────────────────────────────┐     ┌──────────────────────────────────┐
+│ →  דף יומי · ברכות ב׳          ⋯ │     │ →  משנה ברכות א׳               ⋯ │
+├──────────────────────────────────┤     ├──────────────────────────────────┤
+│ ברכות ב׳ ע״א                     │     │ א  מאימתי קורין את שמע בערבית... │
+│ מאימתי קורין את שמע              │     │ ┃ב  מאימתי קורין את שמע בשחרית...│ ← the chosen
+│ בערבין...                        │     │ ג  בית שמאי אומרים...            │   mishnah
+│ ...                              │     │ ...                              │
+│ ברכות ב׳ ע״ב                     │     │                                  │
+│ ...                              │     │ מקור: ספריא · Mishnah, ed. Romm, │
+│ מקור: ספריא · Wikisource ·       │     │ Vilna 1913 · נחלת הכלל           │
+│ CC-BY-SA                         │     ├──────────────────────────────────┤
+├──────────────────────────────────┤     │ ‹ ברכות ב׳          פאה א׳ ›     │
+│ [          למדתי ✓             ] │     └──────────────────────────────────┘
+└──────────────────────────────────┘
+```
+
+- **Routes:** `/read/:unitId` (from the catalog) and `/tracks/:trackId/days/:date/read` (from a track).
+  Both are inner screens of the shell, without a tab of their own, and with a back arrow that returns
+  to where the reader was opened from (the catalog page, the board or Today).
+- **What one screen shows: a passage.** A passage is one text section of Sefaria: a Tanakh chapter, an
+  amud, a Mishnah chapter, a siman, a Mishneh Torah chapter. A unit that is a segment of a passage
+  (a mishnah, a se'if, a halacha, a mitzvah, a paragraph) opens its whole passage, scrolled to it and
+  softly highlighted. A single mishnah on its own screen gives no context and needs a tap for every
+  mishnah.
+- **From a track,** the screen shows the passages of all the day's units, one after another, each with
+  a small heading ("ברכות ב׳ ע״א"). Units of the day that are segments are highlighted inside their
+  passage, as above. The screen opens at the first unit not yet learned. The primary action, at the
+  bottom, is **"למדתי ✓"**: it marks the day, as the check on the board does, and goes back. When the
+  day is already marked it shows "נלמד ✓", and tapping it unmarks.
+- **From the catalog,** the bottom bar has the previous and next passage, with their names. They
+  continue across chapters, books and tractates, inside the same collection. No marking here: that
+  stays in the tracks (one primary action per screen).
+- **The text:** large (20px by default), a serif Hebrew font from the system (`Noto Serif Hebrew`,
+  `David`, `Times New Roman`, serif: no font download), line height 1.9, one paragraph per segment,
+  with its small letter (א, ב…) on the start side. Plain text only, never HTML (section 5).
+- **Menu (⋯):** text size (four steps); vowels "מלא / ניקוד / ללא" (only when the text has them,
+  usually Tanakh); "פתיחה בספריא" (a link to the same place at sefaria.org). The choices are kept on
+  the device with the other preferences.
+- **Source line** under every passage: "מקור: ספריא · <version> · <license>", with links to the
+  version's source and to the license. No Sefaria logo: their name and marks need written consent,
+  except their "Powered by Sefaria" badge, which may be added later.
+- **States:** loading (the existing skeleton, per passage, so the first passage shows while the next
+  ones load); error, "הטקסט לא זמין כרגע", with "נסו שוב" and "פתיחה בספריא"; a portion with more
+  than 20 passages (a long self-built day) loads 20 and shows "הצג עוד".
+- **Layout:** like every screen (`page--fill`). Only the text area scrolls, and the header and the
+  bottom bar stay in place, on the phone too.
+
+### 3.2 Reading mode of the catalog
+
+```text
+Catalog list                          Reading mode: tractate              Reading mode: chapter
+┌───────────────────────────────┐     ┌──────────────────────────────┐    ┌───────────────────────────┐
+│ משנה › סדר זרעים              │     │ →  לימוד: ברכות              │    │ →  לימוד: ברכות א׳        │
+│ ┌───────────────────────────┐ │     │ בחרו מקום ללימוד             │    │ בחרו מקום ללימוד          │
+│ │ ברכות · 57 משניות     📖 │ │ ──▶ │ [א׳] [ב׳] [ג׳] [ד׳] ...      │──▶ │ [א׳] [ב׳] [ג׳] [ד׳] [ה׳]  │──▶ reader at
+│ │ פאה · 69 משניות       📖 │ │     │ (learned cells stay green)   │    │                           │    mishnah ג׳
+│ └───────────────────────────┘ │     └──────────────────────────────┘    └───────────────────────────┘
+```
+
+- **Route:** `/catalog/:unitId/read`. It is the existing unit page (`UnitPage`), with a `reading`
+  flag; it is not a new screen.
+- Its title is "לימוד: <unit>", with one hint line, "בחרו מקום ללימוד". The page's "מסלול חדש" button
+  is hidden.
+- **Every cell and row becomes a link**, also those that are not links today: a unit with children
+  opens its own page in reading mode, and the last level opens the reader. Topics (Shulchan Aruch)
+  open as today, and their cells are links too.
+- The marks of the user's tracks stay on the cells, so the user sees what was learned.
+- The normal page (`/catalog/:unitId`) does not change, except for the icon in its header.
+
+## 4. Text sources and licenses
+
+**Sefaria's terms of use** (last updated 14 December 2026, read on 28 December 2026), section 3:
+"Content may be used for commercial purposes only to the extent permitted by the license applicable to
+that Content and these Terms of Use", and "Bulk, automated or machine-repeated access to Content must
+be made through the data export." Section 4.2: "Any reuse must comply with the underlying license(s),
+including any restriction on commercial use or derivative works." Fetching one passage when a user
+opens it, keeping no copy, matches these terms.
+
+**Not read yet:** section 18 of the terms, on developers and the API (caching, rate limits). It must
+be read in full before the symbolic fee (H10) starts. Until then, the backend follows the strictest
+reading: on demand only, a short memory cache, and a low rate.
+
+**Allowed licenses** (decision P1: the app will charge a symbolic fee): Public Domain (also written
+"PD"), CC0, CC-BY, CC-BY-SA. Anything else, including "unknown", an empty license and "Copyright", is
+not shown. The backend checks the license **of every response**, not only of the list below, because a
+version's license can change at Sefaria.
+
+| Collection     | Version (Hebrew)                                    | License       | Vowels  |
+| -------------- | --------------------------------------------------- | ------------- | ------- |
+| Tanakh         | Tanach with Ta'amei Hamikra                         | Public Domain | Yes     |
+| Mishnah        | Mishnah, ed. Romm, Vilna 1913                       | Public Domain | No      |
+| Talmud Bavli   | Wikisource Talmud Bavli                             | CC-BY-SA      | No      |
+| Shulchan Aruch | Maginei Eretz (Lemberg 1893), per part: to be found | Public Domain | No      |
+| Mishneh Torah  | Wikisource Mishneh Torah - Hebrew                   | CC-BY-SA      | Partial |
+
+- The versions with vowels of the Talmud (William Davidson) and the Mishnah (Torat Emet, Kehati) are
+  CC-BY-NC or under copyright, so they are not used.
+- The version of each part of the Shulchan Aruch, and of every book in the Mishneh Torah, is checked
+  by the verification script (section 7) before the step ships. A collection may list more than one
+  version, in order of preference; the first one that exists with an allowed license is used.
+- CC-BY-SA asks for credit (the source line) and for sharing changes under the same license. The text
+  is shown as it is, without changes. Removing vowels on the screen is a way of viewing it, done on the
+  device; it is not a new text.
+
+## 5. Backend
+
+### API
+
+`GET /api/catalog/units/:unitId/text`: public, like the rest of the catalog, with `sharedCache`
+(texts do not depend on the user).
+
+```ts
+/** The text of one passage (packages/shared). */
+type TextPassage = {
+  unitId: number; // the passage unit (a chapter, an amud, a siman)
+  titleHe: string;
+  sefariaUrl: string; // the same place at sefaria.org
+  segments: { unitId: number | null; labelHe: string | null; text: string }[];
+  version: { title: string; license: string; sourceUrl: string | null };
+  prevUnitId: number | null; // neighbouring passages in the collection
+  nextUnitId: number | null;
+};
+// Response: { passages: TextPassage[]; focusUnitId: number | null }
+```
+
+- **The unit asked for** decides the passages: a segment returns its parent passage, with
+  `focusUnitId`; a passage (a chapter, an amud, a siman with its se'ifim) returns itself; a unit just
+  above passages (a daf, with its two amudim) returns its passages, when they are 4 or fewer. A larger
+  unit (a tractate) is refused with `422 text_too_long`: the reader never asks for one.
+- The track reader asks for each unit of the day, a few at a time, in order.
+- Errors: `404` unknown unit; `404 text_unavailable` no readable text (no reference, a collection
+  without an allowed version, a user's own book); `502 text_source_failed` Sefaria failed or was too
+  slow.
+
+### Structure
+
+- **Which units are segments:** a new column, `unit_types.is_segment` (true for `mishnah`, `seif`,
+  `halacha`, `mitzvah`, `paragraph`), in a new migration. The tree stays the source of truth: a passage
+  is a leaf that is not a segment, or the parent of segment leaves. `ContentUnit` gets
+  `readable: boolean`: there is a reference, and the unit's collection has text versions.
+- **Text versions:** a small list in the backend code (`services/textSources.ts`): for each collection
+  key, the Hebrew versions in order of preference. The allowed licenses are in the same file. This is
+  configuration, not catalog content, so it does not need a table.
+- **`services/sefariaClient.ts`:** the only code that talks to Sefaria.
+  `GET https://www.sefaria.org/api/v3/texts/<ref>?version=hebrew|<versionTitle>&return_format=text_only`.
+  - Timeout of 8 seconds, at most 2 requests at the same time, and one request per passage even when
+    several users open it together.
+  - A generic `User-Agent` with the app's name and public address, and nothing about the user.
+  - An optional free Sefaria API key in a backend variable, `SEFARIA_API_KEY`, never in the frontend.
+  - The response's `versions[0].license` is checked against the allowed list; the nested `text` array
+    is flattened into segments and matched to the passage's segment units by order. When the counts
+    differ, the extra text is shown without a label and the mismatch is logged.
+- **Memory cache:** up to 300 passages for 12 hours, in the server's memory only, so that a popular
+  daily portion is fetched once and not by every user. It is lost on every restart. This is a cache,
+  not a copy: nothing is written to the database.
+- **No HTML reaches the screen:** `text_only` removes Sefaria's markup; the backend also removes any
+  tag that is left, and the frontend shows the text as text (never `dangerouslySetInnerHTML`).
+
+## 6. Frontend
+
+- New: `features/reading/ReaderPage.tsx` (both routes), `ReadingText.tsx` (passage, segments,
+  highlight, source line), `textDisplay.ts` (removing vowels and te'amim, with tests),
+  `ReaderMenu.tsx`. The `bookOpen` icon.
+- Changed: `DayRow`, `TodayPage` (`TrackTask`), `UnitPage`, `BookUnits`, `Shelf` (the icon and reading
+  mode), `AppRoutes`, `lib/api/client.ts` (`getUnitText`), and preferences (`textSize`, `vowels`).
+- The query key `text:<unitId>`. Texts are **not** kept on the device (`savedCache.ts`, `NOT_KEPT`): no
+  copy of a text is stored anywhere, and a whole tractate in local storage would also fill it.
+- "למדתי ✓" uses the existing `markDay` / `unmarkDay` and the same cache updates as the board, so the
+  board and Today are correct after going back.
+
+## 7. Tests and checks
+
+- **Backend tests** with a fake Sefaria client (no network in CI): a passage for each collection
+  type; a segment opens its parent with `focusUnitId`; a daf returns its two amudim; a tractate is
+  refused; a refused license returns `text_unavailable`; a timeout returns `502`; two requests at
+  once make one fetch; the cache; previous and next across a book boundary; no HTML in the result;
+  `readable` in the catalog.
+- **Frontend tests:** removing vowels (keeps letters, maqaf and punctuation); the targets of reading
+  mode links (a unit with children, a leaf, a segment).
+- **Verification script** (development only, not CI, slow and polite: one request every 2 seconds):
+  for every collection, every book's chosen version exists with an allowed license, and for a sample
+  of passages the number of segments equals the number of segment units. Its results go into this
+  document before the step ships.
+- **On the screen** (the local harness, phone and desktop, light and dark): the icon on all the places
+  of section 2; reading mode down to the reader; the reader from a track, marking and going back; the
+  text area scrolls alone; an error from Sefaria shows the error state.
+
+## 8. Steps
+
+Each step is one branch, with its tests and its documentation, and stops for approval.
+
+| Step | Scope                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------- |
+| R1   | Backend: `is_segment`, text versions, Sefaria client, the API, tests, verification script   |
+| R2   | The reader from the catalog: reading mode, the icon in lists and headers, previous and next |
+| R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"  |
+
+## 9. Decisions
+
+| #   | Decision                                                                                    | Status   |
+| --- | ------------------------------------------------------------------------------------------- | -------- |
+| R-1 | No text is stored: fetched from Sefaria on opening, a memory cache only                     | Decided  |
+| R-2 | A segment (mishnah, se'if, halacha) opens its whole passage, scrolled to it and highlighted | Proposed |
+| R-3 | Mishnah from the Vilna edition, without vowels (the version with vowels, Kaufmann, is a     | Proposed |
+|     | manuscript that differs from the printed text); Talmud from Wikisource, without vowels      |          |
+| R-4 | Guests (in the public catalog) can read too; the icon on a track only for its user          | Proposed |
+| R-5 | Section 18 of Sefaria's terms is read in full before the symbolic fee (H10)                 | Open     |
+
+## Sources
+
+- Sefaria terms of use (published as a document embedded in
+  [sefaria.org/terms](https://www.sefaria.org/terms)), last updated 14 December 2026
+- [Sefaria: usage of the name and logo, text licenses](https://developers.sefaria.org/docs/usage-of-our-name-and-logo)
+- [Sefaria API: v3 texts](https://developers.sefaria.org/reference/get-v3-texts)
+- Version lists: `https://www.sefaria.org/api/texts/versions/<book>` (Berakhot, Mishnah Berakhot,
+  Genesis, Shulchan Arukh Orach Chayim, Mishneh Torah Human Dispositions), read on 28 December 2026
