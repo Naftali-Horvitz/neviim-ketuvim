@@ -10,11 +10,16 @@ export type TrackHeader = {
   startDate: string | null;
   endDate: string | null;
   studyDays: Weekday[];
+  /** Units learned on the same day as the unit before them: those of a daily cycle's template. */
+  joinedUnitIds: number[];
 };
 
 const HEADER = `t.id, t.title, t.schedule_kind as "scheduleKind",
   to_char(t.start_date, 'YYYY-MM-DD') as "startDate", to_char(t.end_date, 'YYYY-MM-DD') as "endDate",
-  to_json(t.study_days) as "studyDays"`;
+  to_json(t.study_days) as "studyDays",
+  case when t.schedule_kind = 'fixed_cycle' then coalesce(
+    (select to_json(tt.joined_units) from public.track_templates tt where tt.id = t.template_id),
+    '[]') else '[]' end as "joinedUnitIds"`;
 
 /**
  * SQL for schedules and progress. Always called with the transaction from withUser, so RLS

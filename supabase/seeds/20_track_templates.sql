@@ -52,3 +52,31 @@ from (values
 join public.track_templates t on t.catalog_key = i.template_key
 join public.content_units   u on u.catalog_key = i.unit_key
 on conflict do nothing;
+
+-- The daily Rambam: the Mishneh Torah by chapter, every day, since 29 April 1984 (@hebcal/learning).
+-- The one-chapter cycle reads chapters 4 and 5 of סדר התפילה on one day; the three-chapter cycle
+-- counts chapters 8 and 9 of הלכות חמץ ומצה as one (joined_units): 1,017 portions either way.
+insert into public.track_templates
+  (catalog_key, title_he, description_he, schedule_kind, study_level,
+   cycle_start, cycle_period, cycle_days, study_days, position)
+values
+  ('rambam.3-chapters', 'רמב״ם יומי – 3 פרקים', 'שלושה פרקים במשנה תורה בכל יום, כל הספר בשנה',
+   'fixed_cycle', 'chapter', '1984-04-29', 339,  339,  '{0,1,2,3,4,5,6}', 8),
+  ('rambam.1-chapter',  'רמב״ם יומי – פרק אחד', 'פרק אחד במשנה תורה בכל יום, כל הספר בשלוש שנים',
+   'fixed_cycle', 'chapter', '1984-04-29', 1017, 1017, '{0,1,2,3,4,5,6}', 9)
+on conflict (catalog_key) do nothing;
+
+update public.track_templates t
+set joined_units = array[(select id from public.content_units where catalog_key = j.unit_key)]
+from (values
+  ('rambam.3-chapters', 'mishneh-torah.leavened-and-unleavened-bread.9'),
+  ('rambam.1-chapter',  'mishneh-torah.order-of-prayer.5')
+) as j(template_key, unit_key)
+where t.catalog_key = j.template_key and t.joined_units = '{}';
+
+insert into public.track_template_items (template_id, unit_id, position)
+select t.id, u.id, 1
+from public.track_templates t
+join public.content_units u on u.catalog_key = 'mishneh-torah'
+where t.catalog_key in ('rambam.3-chapters', 'rambam.1-chapter')
+on conflict do nothing;

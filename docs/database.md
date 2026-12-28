@@ -21,7 +21,8 @@ supabase/
 │   ├── 20261218000000_drop_legacy_catalog.sql    Drops the former books/chapters tables
 │   ├── 20261223000000_add_study_level.sql        Counting level of collections, templates, tracks
 │   ├── 20261224000000_add_fixed_cycles.sql       Daily cycles: cycle rule of templates, fixed_cycle tracks
-│   └── 20261227000000_add_content_topics.sql     Topics of a book (הלכות שבת: simanim 242–344)
+│   ├── 20261227000000_add_content_topics.sql     Topics of a book (הלכות שבת: simanim 242–344)
+│   └── 20261228000000_add_joined_units.sql       Units a daily cycle learns with the unit before them
 ├── seeds/                                        Run in filename order; all idempotent
 │   ├── 01_unit_types.sql                         Unit types (book, chapter, daf, siman…)
 │   ├── 10_tanakh.sql                             Tanakh tree: 3 sections, 39 books, 929 chapters
@@ -225,14 +226,19 @@ Predefined tracks in the shared catalog: `catalog_key` (stable, e.g. `tanakh.ann
 and description, `schedule_kind` (`none`, `annual`, `custom`, `fixed_cycle` + `cycle_start`) and
 `position`, and `study_level` (the counting level of its tracks; null = the leaves). Items are
 catalog units in order. Seeded: **תנ״ך בשנה** (`tanakh`, 929 chapters) and
-**נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters), and five daily cycles.
+**נביאים וכתובים בשנה** (`tanakh.neviim` + `tanakh.ketuvim`, 742 chapters), and seven daily cycles.
 
 A daily cycle (`fixed_cycle`) is a rule, not a list of dates: its content is spread over `cycle_days`
 study days (`study_days`, days of the week) from `cycle_start`, and a new cycle starts every
-`cycle_period` days. Every wave-1 cycle learns the same number of units each study day, so the
-schedule engine gives each day its portion; a track that joins gets ordinary dates (from the cycle's
-start, or from today with the rest of the content), and `verify_tracks.sql` checks that each cycle's
-units divide evenly over its study days.
+`cycle_period` days. Every cycle learns the same number of units each study day, so the schedule
+engine gives each day its portion; a track that joins gets ordinary dates (from the cycle's start, or
+from today with the rest of the content), and `verify_tracks.sql` checks that each cycle's units
+divide evenly over its study days.
+
+`joined_units` lists the units a cycle learns on the same day as the unit before them: the engine
+spreads places, and a joined unit shares the place before it. The one-chapter daily Rambam reads
+סדר התפילה 4 and 5 on one day; the three-chapter one counts הלכות חמץ ומצה 8 and 9 as one chapter.
+Both have 1,018 chapters in 1,017 places. A track of a cycle takes the joins of its template.
 
 | Key                     | Content          | Level   | `cycle_start` | Period | Study days        | Per day     |
 | ----------------------- | ---------------- | ------- | ------------- | ------ | ----------------- | ----------- |
@@ -241,6 +247,8 @@ units divide evenly over its study days.
 | `mishnah.perek-yomi`    | `mishnah`        | chapter | 2002-02-09    | 525    | every day         | 1 chapter   |
 | `tanakh.929`            | `tanakh`         | leaves  | 2018-07-15    | 1,302  | Sunday – Thursday | 1 chapter   |
 | `tanakh.nach-yomi`      | Nevi'im, Ketuvim | leaves  | 2007-11-01    | 742    | every day         | 1 chapter   |
+| `rambam.3-chapters`     | `mishneh-torah`  | chapter | 1984-04-29    | 339    | every day         | 3 chapters  |
+| `rambam.1-chapter`      | `mishneh-torah`  | chapter | 1984-04-29    | 1,017  | every day         | 1 chapter   |
 
 The portions were compared day by day with `@hebcal/learning` over the current and the next cycle of
 each (19,000 days): they are the same; the only difference is a spelling (Nahum / Nachum). 929 rests

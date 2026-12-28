@@ -52,7 +52,7 @@ export function UnitPage() {
   const { unit, children, shelf, topics } = view.data;
   const parent = unit.ancestors.at(-1);
   return (
-    <div className="page" key={unit.id}>
+    <div className="page page--fill" key={unit.id}>
       <BackHeader
         title={unit.titleHe}
         subtitle={
@@ -99,7 +99,7 @@ function Shelf({ groups }: { groups: ShelfGroup[] }) {
           לא נמצאו ספרים.
         </p>
       ) : (
-        <div className="card list shelf">
+        <div className="card list shelf page__scroll">
           {books.map(({ book, group, index }) => (
             <RowLink
               key={book.id}

@@ -43,20 +43,6 @@ function TrackActionItems({
   );
 }
 
-/** The track's actions at the bottom of the track screen, open without looking for a menu. */
-export function TrackActions(props: { track: Track; onStep: (step: TrackMenuStep) => void }) {
-  return (
-    <section className="track-actions" aria-labelledby="track-actions-title">
-      <h2 className="section-title" id="track-actions-title">
-        ניהול המסלול
-      </h2>
-      <div className="card menu track-actions__list">
-        <TrackActionItems {...props} />
-      </div>
-    </section>
-  );
-}
-
 type TrackMenuProps = {
   track: Track;
   /** What the sheet shows; null when it is closed. */

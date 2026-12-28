@@ -5,6 +5,7 @@ import {
   dateOfStudyDay,
   daysBehind,
   isDayComplete,
+  placeStarts,
   portionOfDay,
 } from '../src/services/scheduleEngine.ts';
 
@@ -106,5 +107,18 @@ describe('buildDays / daysBehind', () => {
   it('never counts a day without units', () => {
     const empty = buildDays(1, '2026-12-01', '2026-12-03');
     expect(daysBehind(empty, [true], '2026-12-10')).toBe(0);
+  });
+});
+
+describe('joined leaves (the daily Rambam)', () => {
+  it('spreads places: a joined leaf goes with the leaf before it', () => {
+    expect(placeStarts(5)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(placeStarts(5, [2])).toEqual([0, 1, 3, 4, 5]);
+    // 7 leaves, leaf 4 joined to 3: 6 places over 2 days, 3 each.
+    const days = buildDays(7, '2027-01-01', '2027-01-02', undefined, [4]);
+    expect(days.map((d) => [d.from, d.to])).toEqual([
+      [0, 3],
+      [3, 7],
+    ]);
   });
 });

@@ -34,6 +34,7 @@ import {
   countStudyDays,
   currentCycle,
   dateOfStudyDay,
+  placeStarts,
   portionOfDay,
 } from './scheduleEngine.ts';
 
@@ -254,7 +255,15 @@ export function createTrackService(
       startDate > cycle.startDate
         ? countStudyDays(cycle.startDate, addDays(startDate, -1), rule.studyDays)
         : 0;
-    const skip = portionOfDay(passed, template.leafCount, rule.days).from;
+    // The days that passed learned their places; a joined unit goes with the place before it.
+    const starts =
+      passed > 0
+        ? placeStarts(
+            template.leafCount,
+            await templates.findJoinedIndexes(template.id, template.studyLevel),
+          )
+        : [0];
+    const skip = starts[portionOfDay(passed, starts.length - 1, rule.days).from]!;
     const schedule: Schedule = { kind: 'fixed_cycle', ...cycle, startDate };
     const unitIds =
       skip > 0 ? await templates.findRest(template.id, template.studyLevel, skip) : null;

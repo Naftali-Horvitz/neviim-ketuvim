@@ -42,7 +42,7 @@ export function BookUnits({ book, units, topics = [] }: BookUnitsProps) {
       {topics.length > 0 ? (
         <>
           <h2 className="section-title">נושאים</h2>
-          <ul className="card list">
+          <ul className="card list page__scroll">
             {topics.map(({ topic, units: run, range }) => (
               <li key={topic.id}>
                 <details className="topic">
@@ -68,7 +68,9 @@ export function BookUnits({ book, units, topics = [] }: BookUnitsProps) {
           <h2 className="section-title">
             {unitNouns(commonType(units.map((u) => u.unitType)) ?? book.leafType).plural}
           </h2>
-          <UnitGrid units={units} learned={learned} />
+          <div className="page__scroll">
+            <UnitGrid units={units} learned={learned} />
+          </div>
         </>
       )}
     </>

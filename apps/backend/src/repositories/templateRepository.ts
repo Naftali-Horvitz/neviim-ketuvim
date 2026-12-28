@@ -59,6 +59,26 @@ export function createTemplateRepository(db: Db) {
       return rows[0] ? withLeafCount(rows[0]) : null;
     },
 
+    /** The indexes, among the template's units of the counting level, of its joined units. */
+    async findJoinedIndexes(templateId: number, level: string | null): Promise<number[]> {
+      const { rows } = await db.query<{ idx: number }>(
+        `with items as (
+           select x.root_id, x.sort_path, x.depth, i.position
+           from public.track_template_items i join public.content_units x on x.id = i.unit_id
+           where i.template_id = $1),
+         counted as (
+           select l.id, row_number() over (order by it.position, l.sort_path) - 1 as idx
+           from items it join public.content_units l on ${inSubtree('l', 'it')}
+           where ${isCounted('l', '$2::text')})
+         select c.idx::int as idx
+         from counted c
+         join public.track_templates t on t.id = $1 and c.id = any(t.joined_units)
+         order by c.idx`,
+        [templateId, level],
+      );
+      return rows.map((r) => r.idx);
+    },
+
     /**
      * The template's content without its first `skip` units of the counting level, as the fewest
      * catalog units in learning order: the rest of a tractate, then the next tractates, and so on.

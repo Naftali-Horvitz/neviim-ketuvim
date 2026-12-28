@@ -373,14 +373,13 @@ button.row:hover {
   margin: 0;
 }
 
-/* The days of the board scroll inside their own box, almost as high as the screen, and not the
-   whole page: long lists (years to catch up) stay in one place. */
+/* The days of the board scroll inside their own box, and not the whole page: the box takes the
+   rest of the screen (.page--fill), above the bottom bar. */
 .board__scroll {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  /* Fits between the top of the screen and the bottom bar (phones), with room around it. */
-  max-height: calc(100dvh - 240px - env(safe-area-inset-bottom));
+  min-height: 160px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--radius-lg, 16px);
@@ -389,10 +388,8 @@ button.row:hover {
   scrollbar-color: var(--color-text-muted) transparent;
 }
 
-@media (min-width: 900px) {
-  .board__scroll {
-    max-height: calc(100dvh - 160px);
-  }
+.page--fill > .board__scroll {
+  flex: 1 1 0;
 }
 
 /* The list keeps its full height inside the box (it must not shrink to fit and spill out). */
@@ -499,17 +496,6 @@ button.row:hover {
 
 .study-days__day:disabled {
   cursor: default;
-}
-
-.track-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.track-actions__list {
-  padding-inline: var(--space-3);
 }
 
 /* The offer to join the next cycle, at the end of a daily cycle. */

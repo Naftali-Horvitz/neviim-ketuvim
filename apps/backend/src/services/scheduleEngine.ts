@@ -6,6 +6,10 @@
  * and the others get q (D11: 8 leaves in 3 days → 3, 3, 2). D counts the study days: those of
  * the range that fall on the chosen days of the week (D22; every day by default). The other days
  * stay in the schedule without leaves. When N < D the last study days have no leaves. The schedule never re-plans (D12).
+ *
+ * A few daily cycles learn two leaves on one day (the daily Rambam: סדר התפילה 4 and 5). Such a
+ * leaf is joined to the leaf before it: the leaves are spread as places, a joined leaf sharing the
+ * place of the one before it.
  */
 import type { Weekday } from '@learning-tracker/shared';
 import { addDays, daysBetween, weekdayOf } from './hebrewCalendar.ts';
@@ -21,6 +25,18 @@ export function portionOfDay(index: number, leafCount: number, dayCount: number)
   const r = leafCount % dayCount;
   const from = index < r ? index * (q + 1) : r * (q + 1) + (index - r) * q;
   return { from, to: from + (index < r ? q + 1 : q) };
+}
+
+/**
+ * The first leaf of every place, then `leafCount`: a leaf whose index is in `joined` shares the
+ * place of the leaf before it.
+ */
+export function placeStarts(leafCount: number, joined: readonly number[] = []): number[] {
+  const isJoined = new Set(joined);
+  const starts: number[] = [];
+  for (let i = 0; i < leafCount; i++) if (i === 0 || !isJoined.has(i)) starts.push(i);
+  starts.push(leafCount);
+  return starts;
 }
 
 /** Number of study days from `startDate` to `endDate` (inclusive). */
@@ -51,22 +67,27 @@ export function dateOfStudyDay(
 
 /**
  * Every day from `startDate` to `endDate` (inclusive) with its portion of `leafCount` leaves.
- * A day that is not a study day gets an empty portion.
+ * A day that is not a study day gets an empty portion. `joined`: the indexes of the leaves learned
+ * with the leaf before them.
  */
 export function buildDays(
   leafCount: number,
   startDate: string,
   endDate: string,
   studyDays: readonly Weekday[] = ALL_DAYS,
+  joined: readonly number[] = [],
 ): DayPortion[] {
   const studyDayCount = countStudyDays(startDate, endDate, studyDays);
+  const starts = placeStarts(leafCount, joined);
   let studied = 0;
   let next = 0;
   return Array.from({ length: daysBetween(startDate, endDate) + 1 }, (_, index) => {
     const date = addDays(startDate, index);
-    const portion = studyDays.includes(weekdayOf(date))
-      ? portionOfDay(studied++, leafCount, studyDayCount)
-      : { from: next, to: next };
+    let portion = { from: next, to: next };
+    if (studyDays.includes(weekdayOf(date))) {
+      const places = portionOfDay(studied++, starts.length - 1, studyDayCount);
+      portion = { from: starts[places.from]!, to: starts[places.to]! };
+    }
     next = portion.to;
     return { index, date, ...portion };
   });

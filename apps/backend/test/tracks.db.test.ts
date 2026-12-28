@@ -62,12 +62,14 @@ describe('templates', () => {
       { catalog_key: 'mishnah.perek-yomi', units: ['mishnah'] },
       { catalog_key: 'tanakh.929', units: ['tanakh'] },
       { catalog_key: 'tanakh.nach-yomi', units: ['tanakh.neviim', 'tanakh.ketuvim'] },
+      { catalog_key: 'rambam.3-chapters', units: ['mishneh-torah'] },
+      { catalog_key: 'rambam.1-chapter', units: ['mishneh-torah'] },
     ]);
   });
 
   it('are readable by everyone and writable by no API role', async () => {
-    expect(await asUser(pg, null, () => count('public.track_templates'))).toBe(7);
-    expect(await asUser(pg, USER_A, () => count('public.track_template_items'))).toBe(9);
+    expect(await asUser(pg, null, () => count('public.track_templates'))).toBe(9);
+    expect(await asUser(pg, USER_A, () => count('public.track_template_items'))).toBe(11);
     await expect(
       asUser(pg, USER_A, () =>
         pg.query(`insert into public.track_templates (catalog_key, title_he, schedule_kind, position)

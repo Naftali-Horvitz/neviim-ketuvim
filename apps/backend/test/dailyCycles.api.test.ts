@@ -1,7 +1,8 @@
 /**
  * Daily cycles (H4): joining a fixed-cycle template from the start of the cycle or from today.
  * Today's portions were taken from @hebcal/learning for 27 December 2026 (a Sunday):
- * Daf Yomi Temurah 7, Mishnah Yomit Nega'im 11:9-10, 929 Isaiah 12.
+ * Daf Yomi Temurah 7, Mishnah Yomit Nega'im 11:9-10, 929 Isaiah 12; the daily Rambam Testimony
+ * 20-22 (three chapters) and Vows 4 (one chapter).
  */
 import type { PGlite } from '@electric-sql/pglite';
 import type { Track, TrackSchedule, TrackTemplate } from '@learning-tracker/shared';
@@ -129,6 +130,53 @@ describe('daily cycles', () => {
       endDate: '2029-06-01',
     });
     expect(body.data!.leafCount).toBe(525);
+  });
+
+  it('joins the daily Rambam from today: the same chapters as everyone today', async () => {
+    // Both cycles already passed their day of two chapters in one (joined_units).
+    const three = await join('rambam.3-chapters', 'today');
+    expect(three.body.data).toMatchObject({
+      studyLevel: 'chapter',
+      schedule: { startDate: TODAY, endDate: '2027-01-07' },
+    });
+    expect((await todayKeys(three.body.data!.id)).keys).toEqual([
+      'mishneh-torah.testimony.20',
+      'mishneh-torah.testimony.21',
+      'mishneh-torah.testimony.22',
+    ]);
+    const one = await join('rambam.1-chapter', 'today');
+    expect(one.body.data).toMatchObject({ schedule: { endDate: '2028-11-15' } });
+    expect((await todayKeys(one.body.data!.id)).keys).toEqual(['mishneh-torah.vows.4']);
+  });
+
+  it('learns two chapters in one where the daily Rambam does', async () => {
+    const { body } = await join('rambam.3-chapters', 'next');
+    expect(body.data).toMatchObject({
+      schedule: { startDate: '2027-01-08', endDate: '2027-12-12' },
+    });
+    const day = async (date: string) => {
+      const { body: board } = await call<TrackSchedule>(
+        'GET',
+        `/api/tracks/${body.data!.id}/schedule?from=${date}&to=${date}`,
+      );
+      const { rows } = await pg.query<{ k: string }>(
+        `select catalog_key as k from public.content_units where id = any($1::bigint[])
+         order by sort_path`,
+        [board.data!.days[0]!.units.map((u) => u.id)],
+      );
+      return rows.map((r) => r.k.replace('mishneh-torah.', ''));
+    };
+    expect(await day('2027-03-04')).toEqual([
+      'leavened-and-unleavened-bread.8',
+      'leavened-and-unleavened-bread.9',
+      'shofar-sukkah-and-lulav.1',
+      'shofar-sukkah-and-lulav.2',
+    ]);
+    expect(await day('2027-12-12')).toEqual([
+      'kings-and-wars.10',
+      'kings-and-wars.11',
+      'kings-and-wars.12',
+    ]);
   });
 
   it('joins 929, learned Sunday to Thursday', async () => {

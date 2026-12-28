@@ -50,6 +50,11 @@
   bottom: var(--space-4);
 }
 
+/* On a filled page the list scrolls above the button: it stays in its place. */
+.page--fill > .new-track-link {
+  position: static;
+}
+
 @media (min-width: 900px) {
   .new-track-link {
     bottom: var(--space-6);

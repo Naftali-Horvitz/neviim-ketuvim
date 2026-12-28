@@ -67,6 +67,8 @@ describe('GET /api/catalog/templates', () => {
       ['mishnah.perek-yomi', 'fixed_cycle', 525],
       ['tanakh.929', 'fixed_cycle', 929],
       ['tanakh.nach-yomi', 'fixed_cycle', 742],
+      ['rambam.3-chapters', 'fixed_cycle', 1018],
+      ['rambam.1-chapter', 'fixed_cycle', 1018],
     ]);
     expect(body.data![0]!.cycle).toBeNull();
     expect(body.data![1]!.units.map((u) => [u.catalogKey, u.leafCount])).toEqual([

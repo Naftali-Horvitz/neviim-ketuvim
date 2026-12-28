@@ -162,3 +162,8 @@
   padding: 0 var(--space-4);
   font-size: var(--font-size-md);
 }
+
+/* A filled page under the public bar (its height, about 72px) and above the page's margin. */
+.public .page--fill {
+  height: calc(100dvh - 72px - var(--space-8));
+}

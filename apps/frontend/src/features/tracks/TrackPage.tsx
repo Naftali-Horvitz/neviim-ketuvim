@@ -36,7 +36,7 @@ import { NotFoundPage } from '../common/NotFoundPage.tsx';
 import { DayRow } from './DayRow.tsx';
 import { describeStudyDays } from './studyDays.ts';
 import { SaveError } from './TrackForm.tsx';
-import { TrackActions, TrackMenu, type TrackMenuStep } from './TrackMenu.tsx';
+import { TrackMenu, type TrackMenuStep } from './TrackMenu.tsx';
 import './tracks.css';
 
 const DAYS_BEFORE = 3;
@@ -74,7 +74,7 @@ export function TrackPage() {
     }));
 
   return (
-    <div className="page page--narrow">
+    <div className={schedule ? 'page page--narrow page--fill' : 'page page--narrow'}>
       <BackHeader
         title={track.title}
         subtitle={schedule ? rangeText(schedule) : undefined}
@@ -116,7 +116,6 @@ export function TrackPage() {
           endDate={track.schedule.endDate}
         />
       )}
-      <TrackActions track={track} onStep={setMenu} />
       <TrackMenu track={track} step={menu} onStep={setMenu} onChanged={data.reload} />
     </div>
   );
@@ -368,10 +367,13 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
 
   return (
     <>
-      <section className="tiles">
-        {cycle ? <CyclePartTile schedule={schedule} /> : <ProgressTile track={schedule} />}
-        <StatusTile schedule={schedule} onCatchUp={() => setView('behind')} />
-      </section>
+      {/* While days are chosen, the list gets the room of the tiles. */}
+      {selected === null && (
+        <section className="tiles">
+          {cycle ? <CyclePartTile schedule={schedule} /> : <ProgressTile track={schedule} />}
+          <StatusTile schedule={schedule} onCatchUp={() => setView('behind')} />
+        </section>
+      )}
       <Segmented
         label="הימים המוצגים"
         value={view}

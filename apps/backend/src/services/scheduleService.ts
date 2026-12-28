@@ -57,11 +57,13 @@ export type Plan = {
 export function makePlan(header: TrackHeader, leaves: LeafUnit[]): Plan | null {
   if (header.scheduleKind === 'none' || !header.startDate || !header.endDate) return null;
   const { startDate, endDate, studyDays } = header;
+  const joinedIds = new Set(header.joinedUnitIds.map(Number));
+  const joined = leaves.flatMap((l, i) => (i > 0 && joinedIds.has(l.id) ? [i] : []));
   return {
     header: { ...header, startDate, endDate },
     leaves,
     completed: leaves.map((l) => l.completed),
-    days: buildDays(leaves.length, startDate, endDate, studyDays),
+    days: buildDays(leaves.length, startDate, endDate, studyDays, joined),
   };
 }
 

@@ -136,9 +136,12 @@ days for the preview, like the server's `scheduleEngine`.
   `DaysChange`; more than 1,000 days in parts of 1,000), and if it fails, all of them return to what
   the server has. They are chosen as a range by default (tap the first day, then the last: every day
   with units between them, also days not shown yet), or one by one.
-- The days of a board scroll inside their own box, almost as high as the screen
-  (`.board__scroll`), not the whole page; on a phone the box ends above the bottom bar, and its
-  scrollbar stays visible. The catch-up list opens at the latest days.
+- Pages with a long list fill the screen and do not scroll (`.page--fill`): the list scrolls in its
+  own area (`.page__scroll`, the days of a board in `.board__scroll`), which takes the rest of the
+  screen above the bottom bar and keeps its scrollbar visible. The track board, a catalog unit (its
+  books, topics or chapters) and the buttons under the list stay in place. The catch-up list opens
+  at the latest days; while days are chosen, the tiles are hidden so the list has room.
+- A track's actions (rename, start over, delete) are in its options sheet (the settings button).
 - A daily-cycle track shows, in its last month and after it, the offer to join the next cycle (unless
   the user already has a later track of it); its main tile shows the book being learned now
   (`LeafUnit.bookTitleHe`: the tractate, not the chapter, of a mishnah).
