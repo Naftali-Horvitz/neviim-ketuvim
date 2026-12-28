@@ -8,7 +8,10 @@ export function AppShell() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   // A new screen opens at its top, not where the last one was scrolled to.
-  useEffect(() => main.current?.scrollTo(0, 0), [pathname]);
+  // scrollTo returns a promise in newer browsers: it must not become the effect's cleanup.
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className="shell">
       <aside className="side-nav">

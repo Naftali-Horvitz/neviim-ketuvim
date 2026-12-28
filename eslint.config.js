@@ -18,6 +18,18 @@ export default defineConfig([
     files: ['apps/frontend/src/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: { globals: globals.browser },
+    rules: {
+      // An effect written as an expression returns its value as the cleanup. scrollTo returns a
+      // promise in newer browsers, and React then crashes on every navigation.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/] > ArrowFunctionExpression[body.type!="BlockStatement"]',
+          message: 'Write the effect with braces: its value would become the cleanup.',
+        },
+      ],
+    },
   },
   // Backend, shared package, configs and scripts: Node.
   {

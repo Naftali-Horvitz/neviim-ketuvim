@@ -139,7 +139,9 @@ days for the preview, like the server's `scheduleEngine`.
 - The window never scrolls (signed in): the screen area (`.shell__main`) scrolls inside itself,
   from the top of the screen to the bottom bar, never under it. Its header stays at the top, buttons
   that must stay at hand (`.action-bar`, "מסלול חדש") stick to its bottom, and a new screen opens at
-  its top (`AppShell`, `lib/screen.ts`).
+  its top (`AppShell`, `lib/screen.ts`). Effects are written with braces (a lint rule): `scrollTo`
+  returns a promise in newer browsers (Chrome 159), and an effect that returned it crashed the app on
+  every navigation.
 - Pages with a long list fill the screen and do not scroll (`.page--fill`): the list scrolls in its
   own area (`.page__scroll`, the days of a board in `.board__scroll`), which takes the rest of the
   screen above the bottom bar and keeps its scrollbar visible. The track board, a catalog unit (its
