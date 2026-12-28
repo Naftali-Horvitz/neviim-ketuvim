@@ -136,6 +136,10 @@ days for the preview, like the server's `scheduleEngine`.
   `DaysChange`; more than 1,000 days in parts of 1,000), and if it fails, all of them return to what
   the server has. They are chosen as a range by default (tap the first day, then the last: every day
   with units between them, also days not shown yet), or one by one.
+- The window never scrolls (signed in): the screen area (`.shell__main`) scrolls inside itself,
+  from the top of the screen to the bottom bar, never under it. Its header stays at the top, buttons
+  that must stay at hand (`.action-bar`, "מסלול חדש") stick to its bottom, and a new screen opens at
+  its top (`AppShell`, `lib/screen.ts`).
 - Pages with a long list fill the screen and do not scroll (`.page--fill`): the list scrolls in its
   own area (`.page__scroll`, the days of a board in `.board__scroll`), which takes the rest of the
   screen above the bottom bar and keeps its scrollbar visible. The track board, a catalog unit (its
@@ -143,8 +147,10 @@ days for the preview, like the server's `scheduleEngine`.
   at the latest days; while days are chosen, the tiles are hidden so the list has room.
 - A track's actions (rename, start over, delete) are in its options sheet (the settings button).
 - A daily-cycle track shows, in its last month and after it, the offer to join the next cycle (unless
-  the user already has a later track of it); its main tile shows the book being learned now
-  (`LeafUnit.bookTitleHe`: the tractate, not the chapter, of a mishnah).
+  the user already has a later track of it). It shows only its status (days to catch up) in one
+  line: a cycle lasts years, and its progress is in the statistics.
+- The status tile only informs (the catch-up list is the tab below it). "Choose several days" and
+  "earlier days" are one row above the list (`.board__tools`).
 
 ## Data access
 

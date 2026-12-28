@@ -25,6 +25,7 @@ import {
 import { ALL_DAYS, countStudyDays, dateOfStudyDay } from './studyDays.ts';
 import { StudyDaysField } from './StudyDaysField.tsx';
 import { SaveError, SelectionSummary, TitleField } from './TrackForm.tsx';
+import { scrollScreenToTop } from '../../lib/screen.ts';
 import './tracks.css';
 
 /** The longest schedule the server accepts. */
@@ -66,7 +67,7 @@ function BuildSteps({ library, start }: { library: ShelfGroup[]; start: ContentU
           disabled={count === 0}
           onClick={() => {
             setStep('pace');
-            window.scrollTo(0, 0);
+            scrollScreenToTop();
           }}
         >
           המשך

@@ -219,7 +219,7 @@ button.row:hover {
 
 .action-bar {
   position: sticky;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -280,7 +280,23 @@ button.row:hover {
   border: 1px solid var(--color-warning-border);
   background: var(--color-warning-soft);
   color: var(--color-warning-text);
-  cursor: pointer;
+}
+
+/* A single tile (the status of a daily cycle): one compact line. */
+.tiles--single {
+  grid-template-columns: 1fr;
+}
+
+.tiles--single .tile {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.tiles--single .tile__value {
+  font-size: var(--font-size-lg);
 }
 
 .tile--on-time {
@@ -291,12 +307,6 @@ button.row:hover {
 .tile--late .tile__label,
 .tile--on-time .tile__label {
   color: inherit;
-}
-
-.tile__action {
-  margin-top: auto;
-  font-weight: 700;
-  text-decoration: underline;
 }
 
 .day__main {
@@ -357,8 +367,17 @@ button.row:hover {
   color: var(--color-text-muted);
 }
 
-.board__select {
-  align-self: flex-start;
+/* "Choose several days" and "earlier days", side by side above the list. */
+.board__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.board__tools:empty {
+  display: none;
 }
 
 .board__selecting {

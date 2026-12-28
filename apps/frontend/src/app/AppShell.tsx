@@ -1,9 +1,14 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { Icon } from '../components/Icon.tsx';
 import { NAV_ITEMS } from './nav.ts';
 
 /** Signed-in layout: side menu (desktop) or bottom bar (mobile) around the current screen. */
 export function AppShell() {
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  // A new screen opens at its top, not where the last one was scrolled to.
+  useEffect(() => main.current?.scrollTo(0, 0), [pathname]);
   return (
     <div className="shell">
       <aside className="side-nav">
@@ -27,7 +32,7 @@ export function AppShell() {
         </nav>
       </aside>
 
-      <main className="shell__main">
+      <main className="shell__main" ref={main}>
         <Outlet />
       </main>
 

@@ -42,7 +42,7 @@
 /* Stays reachable above the bottom bar while a long list scrolls. */
 .new-track-link {
   position: sticky;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: var(--space-2);
   margin-top: var(--space-2);
 }
 

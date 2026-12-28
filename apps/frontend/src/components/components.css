@@ -330,11 +330,11 @@
 }
 
 /*
- * A page that fills the screen and does not scroll: one of its areas scrolls inside it (the days
- * of a track). Its height is the screen without the bottom bar and the page's margins (App.css).
+ * A page that fills its screen area (App.css) and does not scroll: one of its areas scrolls inside
+ * it (the days of a track, the books of a collection).
  */
 .page--fill {
-  height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+  height: 100%;
 }
 
 .page--fill > * {
@@ -349,12 +349,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-text-muted) transparent;
-}
-
-@media (min-width: 900px) {
-  .page--fill {
-    height: calc(100dvh - var(--space-4) - var(--space-8));
-  }
 }
 
 .section-title {

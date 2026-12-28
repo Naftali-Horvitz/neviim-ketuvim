@@ -204,45 +204,17 @@ function ProgressTile({
   );
 }
 
-/**
- * A daily cycle lasts years, so its main bar shows the book being learned now (the tractate or
- * the book of today's portion, `bookTitleHe`) and the whole cycle is a small line.
- */
-function CyclePartTile({ schedule }: { schedule: TrackSchedule }) {
-  const day =
-    schedule.days.find((d) => d.date >= schedule.today && d.units.length > 0) ??
-    schedule.days.findLast((d) => d.units.length > 0);
-  const first = day?.units[0];
-  const part = first?.bookTitleHe ?? first?.parentTitleHe;
-  if (!part) return <ProgressTile track={schedule} />;
-  const units = schedule.days
-    .flatMap((d) => d.units)
-    .filter((u) => (u.bookTitleHe ?? u.parentTitleHe) === part);
-  const done = units.filter((u) => u.completed).length;
-  const pct = percent(done, units.length);
-  return (
-    <div className="card tile">
-      <span className="tile__label">{part}</span>
-      <span className="tile__value">{pct}%</span>
-      <ProgressBar value={pct} label={`התקדמות ב${part}`} />
-      <span className="tile__label">
-        {done.toLocaleString('he-IL')} מתוך {countUnits(units.length, schedule.leafType)} · כל
-        המחזור {percent(schedule.completedCount, schedule.leafCount)}%
-      </span>
-    </div>
-  );
-}
-
-function StatusTile({ schedule, onCatchUp }: { schedule: TrackSchedule; onCatchUp: () => void }) {
+/** How many days are left to catch up: information only (the catch-up list is a tab below). */
+function StatusTile({ schedule }: { schedule: TrackSchedule }) {
   if (schedule.daysBehind > 0) {
     return (
-      <button type="button" className="tile tile--late" onClick={onCatchUp}>
+      <div className="tile tile--late">
         <span className="tile__label">
           <Icon name="clock" size={16} /> פיגור
         </span>
         <span className="tile__value">{countDays(schedule.daysBehind)}</span>
-        <span className="tile__action">להשלמה ←</span>
-      </button>
+        <span className="tile__label">להשלמה</span>
+      </div>
     );
   }
   return (
@@ -324,6 +296,15 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
     view === 'behind'
       ? missed.slice(Math.max(0, missed.length - behindShown))
       : days.slice(range.from, range.to);
+  /** Shows earlier days of the list, when there are any. */
+  const earlier =
+    view === 'behind'
+      ? missed.length > shown.length
+        ? () => setBehindShown(behindShown + DAYS_MORE)
+        : null
+      : range.from > 0
+        ? () => setRange({ ...range, from: Math.max(0, range.from - DAYS_MORE) })
+        : null;
   /** The dates chosen to mark (or unmark) together; null when not choosing. */
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   /** Choosing a range (tap the first day, then the last) or single days. */
@@ -369,9 +350,10 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
     <>
       {/* While days are chosen, the list gets the room of the tiles. */}
       {selected === null && (
-        <section className="tiles">
-          {cycle ? <CyclePartTile schedule={schedule} /> : <ProgressTile track={schedule} />}
-          <StatusTile schedule={schedule} onCatchUp={() => setView('behind')} />
+        <section className={cycle ? 'tiles tiles--single' : 'tiles'}>
+          {/* A daily cycle lasts years: its progress is in the statistics, not here. */}
+          {!cycle && <ProgressTile track={schedule} />}
+          <StatusTile schedule={schedule} />
         </section>
       )}
       <Segmented
@@ -383,17 +365,25 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
           { value: 'behind', label: `להשלמה (${missed.length})` },
         ]}
       />
-      {selected === null ? (
-        <button
-          type="button"
-          className="button button--outline button--small board__select"
-          disabled={markAll.busy || selectable.length === 0}
-          onClick={startSelecting}
-        >
-          <Icon name="check" size={18} strokeWidth={2.6} />
-          בחירת כמה ימים
-        </button>
-      ) : (
+      <div className="board__tools">
+        {selected === null && (
+          <button
+            type="button"
+            className="button button--outline button--small"
+            disabled={markAll.busy || selectable.length === 0}
+            onClick={startSelecting}
+          >
+            <Icon name="check" size={18} strokeWidth={2.6} />
+            בחירת כמה ימים
+          </button>
+        )}
+        {earlier && (
+          <button type="button" className="button button--quiet button--small" onClick={earlier}>
+            ימים קודמים
+          </button>
+        )}
+      </div>
+      {selected !== null && (
         <div className="board__selecting">
           <Segmented
             label="איך בוחרים"
@@ -433,24 +423,6 @@ function Board({ schedule: loaded, cycle, reload, apply }: BoardProps) {
         </p>
       )}
       <div className="board__scroll">
-        {view === 'behind' && missed.length > shown.length && (
-          <button
-            type="button"
-            className="button button--quiet button--small"
-            onClick={() => setBehindShown(behindShown + DAYS_MORE)}
-          >
-            ימים קודמים
-          </button>
-        )}
-        {view === 'all' && range.from > 0 && (
-          <button
-            type="button"
-            className="button button--quiet button--small"
-            onClick={() => setRange({ ...range, from: Math.max(0, range.from - DAYS_MORE) })}
-          >
-            ימים קודמים
-          </button>
-        )}
         {shown.length > 0 ? (
           <ol className="card list">
             {shown.map((day) => (
