@@ -1,6 +1,6 @@
 # Design: Reading Screen (H7)
 
-| Status   | Proposed: waiting for approval before any code                                       |
+| Status   | Proposed. Decisions R-2 to R-4 made on 28 December 2026; R-5 and R-6 are open        |
 | -------- | ------------------------------------------------------------------------------------ |
 | Builds   | [daily-learning-and-reading.md](daily-learning-and-reading.md) section 5, phase H7   |
 | Replaces | That section's plan to store texts in the database (`unit_texts`): nothing is stored |
@@ -50,42 +50,56 @@ Reader, from a track                     Reader, from the catalog
 │ בערבין...                        │     │ ג  בית שמאי אומרים...            │   mishnah
 │ ...                              │     │ ...                              │
 │ ברכות ב׳ ע״ב                     │     │                                  │
-│ ...                              │     │ מקור: ספריא · Mishnah, ed. Romm, │
-│ מקור: ספריא · Wikisource ·       │     │ Vilna 1913 · נחלת הכלל           │
-│ CC-BY-SA                         │     ├──────────────────────────────────┤
-├──────────────────────────────────┤     │ ‹ ברכות ב׳          פאה א׳ ›     │
-│ [          למדתי ✓             ] │     └──────────────────────────────────┘
-└──────────────────────────────────┘
+│ ...                              │     │ ברכות ב׳                         │ ← the next
+│ מקור: ספריא · Wikisource ·       │     │ א  היה קורא בתורה...             │   chapter, already
+│ CC-BY-SA                         │     │ (scrolls on, up and down)        │   loaded
+├──────────────────────────────────┤     │ מקור: ספריא · Mishnah, ed. Romm, │
+│ [          למדתי ✓             ] │     │ Vilna 1913 · נחלת הכלל           │
+└──────────────────────────────────┘     └──────────────────────────────────┘
 ```
 
 - **Routes:** `/read/:unitId` (from the catalog) and `/tracks/:trackId/days/:date/read` (from a track).
   Both are inner screens of the shell, without a tab of their own, and with a back arrow that returns
   to where the reader was opened from (the catalog page, the board or Today).
-- **What one screen shows: a passage.** A passage is one text section of Sefaria: a Tanakh chapter, an
-  amud, a Mishnah chapter, a siman, a Mishneh Torah chapter. A unit that is a segment of a passage
-  (a mishnah, a se'if, a halacha, a mitzvah, a paragraph) opens its whole passage, scrolled to it and
-  softly highlighted. A single mishnah on its own screen gives no context and needs a tap for every
-  mishnah.
+- **Passages.** The text is loaded in passages: a passage is one text section of Sefaria (a Tanakh
+  chapter, an amud, a Mishnah chapter, a siman, a Mishneh Torah chapter). A unit that is a segment of
+  a passage (a mishnah, a se'if, a halacha, a mitzvah, a paragraph) is a paragraph inside it.
+- **It opens at the chosen unit (R-2).** Tapping mishnah ג׳ opens the reader at mishnah ג׳, at the top
+  of the screen and softly highlighted. The user scrolls back to the mishnayot before it and on to
+  the ones after it, without a tap: the text continues across chapters, books and tractates, inside
+  the same collection. The title in the header follows the passage in view ("משנה ברכות ב׳").
+- **No waiting at the edges (R-2).** Passages are fetched before they are needed:
+  - When a passage is shown, the screen already asks for the one before it and the one after it, in
+    the background. When the user nears the end of what is loaded (about one screen before it), the
+    next passage is added; the same upward. Adding a passage above does not move the text the user is
+    reading.
+  - The server does the same for every passage it serves: it fetches its two neighbours into its
+    memory cache, once for all users (section 5).
+  - At most 6 passages are kept on the screen; those far away are removed, and fetched again (from the
+    memory) if the user scrolls back to them.
 - **From a track,** the screen shows the passages of all the day's units, one after another, each with
   a small heading ("ברכות ב׳ ע״א"). Units of the day that are segments are highlighted inside their
-  passage, as above. The screen opens at the first unit not yet learned. The primary action, at the
-  bottom, is **"למדתי ✓"**: it marks the day, as the check on the board does, and goes back. When the
-  day is already marked it shows "נלמד ✓", and tapping it unmarks.
-- **From the catalog,** the bottom bar has the previous and next passage, with their names. They
-  continue across chapters, books and tractates, inside the same collection. No marking here: that
-  stays in the tracks (one primary action per screen).
+  passage, as above. All the day's passages are fetched at once when the screen opens. The screen
+  opens at the first unit not yet learned, and ends with the day's portion: the day is the task. The
+  primary action, at the bottom, is **"למדתי ✓"**: it marks the day, as the check on the board does,
+  and goes back. When the day is already marked it shows "נלמד ✓", and tapping it unmarks.
+- **From the catalog** there is no marking: that stays in the tracks (one primary action per
+  screen).
 - **The text:** large (20px by default), a serif Hebrew font from the system (`Noto Serif Hebrew`,
   `David`, `Times New Roman`, serif: no font download), line height 1.9, one paragraph per segment,
   with its small letter (א, ב…) on the start side. Plain text only, never HTML (section 5).
 - **Menu (⋯):** text size (four steps); vowels "מלא / ניקוד / ללא" (only when the text has them,
-  usually Tanakh); "פתיחה בספריא" (a link to the same place at sefaria.org). The choices are kept on
-  the device with the other preferences.
+  usually Tanakh); "פתיחה בספריא" (a link to the same place at sefaria.org); in the Talmud, "צורת הדף"
+  (section 4.1). The choices are kept on the device with the other preferences.
 - **Source line** under every passage: "מקור: ספריא · <version> · <license>", with links to the
   version's source and to the license. No Sefaria logo: their name and marks need written consent,
   except their "Powered by Sefaria" badge, which may be added later.
 - **States:** loading (the existing skeleton, per passage, so the first passage shows while the next
   ones load); error, "הטקסט לא זמין כרגע", with "נסו שוב" and "פתיחה בספריא"; a portion with more
   than 20 passages (a long self-built day) loads 20 and shows "הצג עוד".
+- **Signed-in users only (R-4).** The reader is part of learning in a track, not a library for
+  everyone: guests in the public catalog see no icon, and the API asks for a signed-in user. Whoever
+  wants to read without the app can use Sefaria.
 - **Layout:** like every screen (`page--fill`). Only the text area scrolls, and the header and the
   bottom bar stay in place, on the phone too.
 
@@ -146,12 +160,30 @@ version's license can change at Sefaria.
   is shown as it is, without changes. Removing vowels on the screen is a way of viewing it, done on the
   device; it is not a new text.
 
+### 4.1 The page layout of the Talmud (צורת הדף)
+
+The user asked to check the Daf Yomi portal (פורטל הדף היומי, daf-yomi.com) for the classic page
+layout of the Vilna Shas, next to the plain text.
+
+- **The portal could not be checked automatically:** its pages, and those of HebrewBooks, refuse
+  automatic reading (HTTP 403). Its address for an amud and its terms of use must be checked in a
+  browser.
+- **First version: a link.** The reader menu of the Talmud has "צורת הדף": it opens the same amud on
+  the portal in a new tab. A link copies nothing and shows the portal's page as it is, so it needs
+  only the address of an amud (built from tractate, daf and side, and tested on the first and last
+  amud of every tractate).
+- **The image inside the app** (the page under the text, or instead of it) only with the portal's
+  written permission, or from a source whose license allows it. The Vilna Shas itself (1880–1886) is
+  in the public domain, but a scan of it is a work of whoever made it, so its license must be checked
+  too. Candidates: the portal (permission), Wikimedia Commons scans, e-daf.com (no license found on
+  its site).
+
 ## 5. Backend
 
 ### API
 
-`GET /api/catalog/units/:unitId/text`: public, like the rest of the catalog, with `sharedCache`
-(texts do not depend on the user).
+`GET /api/catalog/units/:unitId/text`: for signed-in users only (`auth`, R-4), with
+`Cache-Control: private, max-age=3600`.
 
 ```ts
 /** The text of one passage (packages/shared). */
@@ -195,7 +227,10 @@ type TextPassage = {
     is flattened into segments and matched to the passage's segment units by order. When the counts
     differ, the extra text is shown without a label and the mismatch is logged.
 - **Memory cache:** up to 300 passages for 12 hours, in the server's memory only, so that a popular
-  daily portion is fetched once and not by every user. It is lost on every restart. This is a cache,
+  daily portion is fetched once and not by every user. **Fetching ahead (R-2):** after a passage is
+  served, its previous and next passages are fetched into the cache in the background, unless they
+  are there already. This is one passage each way, never a whole book, and it shares the limit of 2
+  requests at a time. It is lost on every restart. This is a cache,
   not a copy: nothing is written to the database.
 - **No HTML reaches the screen:** `text_only` removes Sefaria's markup; the backend also removes any
   tag that is left, and the frontend shows the text as text (never `dangerouslySetInnerHTML`).
@@ -217,7 +252,8 @@ type TextPassage = {
 - **Backend tests** with a fake Sefaria client (no network in CI): a passage for each collection
   type; a segment opens its parent with `focusUnitId`; a daf returns its two amudim; a tractate is
   refused; a refused license returns `text_unavailable`; a timeout returns `502`; two requests at
-  once make one fetch; the cache; previous and next across a book boundary; no HTML in the result;
+  once make one fetch; the cache; previous and next across a book boundary; the neighbours are
+  fetched ahead after a passage is served; `401` without a user; no HTML in the result;
   `readable` in the catalog.
 - **Frontend tests:** removing vowels (keeps letters, maqaf and punctuation); the targets of reading
   mode links (a unit with children, a leaf, a segment).
@@ -233,22 +269,24 @@ type TextPassage = {
 
 Each step is one branch, with its tests and its documentation, and stops for approval.
 
-| Step | Scope                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------- |
-| R1   | Backend: `is_segment`, text versions, Sefaria client, the API, tests, verification script   |
-| R2   | The reader from the catalog: reading mode, the icon in lists and headers, previous and next |
-| R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"  |
+| Step | Scope                                                                                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| R1   | Backend: `is_segment`, text versions, Sefaria client, the API, tests, verification script                                               |
+| R2   | The reader from the catalog: reading mode, the icon in lists and headers, continuous scrolling with fetching ahead, the "צורת הדף" link |
+| R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"                                              |
 
 ## 9. Decisions
 
-| #   | Decision                                                                                    | Status   |
-| --- | ------------------------------------------------------------------------------------------- | -------- |
-| R-1 | No text is stored: fetched from Sefaria on opening, a memory cache only                     | Decided  |
-| R-2 | A segment (mishnah, se'if, halacha) opens its whole passage, scrolled to it and highlighted | Proposed |
-| R-3 | Mishnah from the Vilna edition, without vowels (the version with vowels, Kaufmann, is a     | Proposed |
-|     | manuscript that differs from the printed text); Talmud from Wikisource, without vowels      |          |
-| R-4 | Guests (in the public catalog) can read too; the icon on a track only for its user          | Proposed |
-| R-5 | Section 18 of Sefaria's terms is read in full before the symbolic fee (H10)                 | Open     |
+| #   | Decision                                                                                       | Status                                                     |
+| --- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| R-1 | No text is stored: fetched from Sefaria on opening, a memory cache only                        | Decided                                                    |
+| R-2 | The reader opens at the chosen unit (a mishnah); the user scrolls back and on through the      | Decided                                                    |
+|     | collection, and the passages around it are fetched ahead, so there is no waiting               |                                                            |
+| R-3 | Mishnah from the Vilna edition, without vowels (the version with vowels, Kaufmann, is a        | Decided                                                    |
+|     | manuscript that differs from the printed text); Talmud from Wikisource, without vowels         |                                                            |
+| R-4 | Signed-in users only: guests see no icon, the API asks for a user                              | Decided                                                    |
+| R-5 | Section 18 of Sefaria's terms is read in full before the symbolic fee (H10)                    | Open                                                       |
+| R-6 | Page layout of the Talmud: a link to the Daf Yomi portal first; the image only with permission | Open: the portal's address and terms, checked in a browser |
 
 ## Sources
 
