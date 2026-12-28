@@ -149,4 +149,11 @@ where s.side = 'a' or d < t.last_daf or t.last_b
 order by p.sort_path, s.position
 on conflict (catalog_key) do nothing;
 
+-- Sefaria has no Me'ilah 22b (the tractate ends on 22a): no text reference for it, so the reading
+-- screen skips it. The amud itself stays (removing a unit is a separate decision).
+update public.content_units set sefaria_ref = null
+where catalog_key = 'bavli.meilah.22b' and sefaria_ref is not null;
+update public.content_units set sefaria_ref = 'Meilah 22a'
+where catalog_key = 'bavli.meilah.22' and sefaria_ref is distinct from 'Meilah 22a';
+
 drop table pg_temp.bavli_tractates;

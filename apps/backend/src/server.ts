@@ -5,6 +5,7 @@ import { createDatabase } from './config/database.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
 import { createLogger } from './config/logger.ts';
 import { createContentRepository } from './repositories/contentRepository.ts';
+import { createSefariaClient } from './services/sefariaClient.ts';
 
 function start() {
   let config;
@@ -25,6 +26,7 @@ function start() {
     corsOrigins: config.corsOrigins,
     logger,
     verifyToken: withSessionCheck(createSupabaseTokenVerifier(config.supabaseUrl), db, logger),
+    sefaria: createSefariaClient({ apiKey: config.sefariaApiKey }),
   });
 
   const server = app.listen(config.port, () => {

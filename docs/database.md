@@ -42,9 +42,13 @@ supabase/
 
 ### `unit_types`
 
-Lookup of unit kinds: `code` (PK, `^[a-z][a-z_]*$`) and `name_he`. Seeded values: `collection`,
-`section`, `book`, `order`, `tractate`, `chapter`, `mishnah`, `daf`, `siman`, `seif`, `page`,
-`lesson`, `custom`.
+Lookup of unit kinds: `code` (PK, `^[a-z][a-z_]*$`), `name_he`, and `is_segment` (migration
+`20261229000000`): true for `mishnah`, `seif`, `halacha`, `mitzvah` and `paragraph`, units that are
+paragraphs of their parent's text on Sefaria. The reading screen loads a segment through its
+parent ([reading-screen.md](design/reading-screen.md)); texts are never stored.
+
+Seeded values: `collection`, `section`, `book`, `order`, `tractate`, `chapter`, `mishnah`, `daf`,
+`amud`, `siman`, `seif`, `halacha`, `mitzvah`, `paragraph`, `page`, `lesson`, `custom`.
 (The design's `chelek` was folded into `section`, which covers both "חלק" and Torah/Nevi'im/Ketuvim.)
 
 ### `content_units`

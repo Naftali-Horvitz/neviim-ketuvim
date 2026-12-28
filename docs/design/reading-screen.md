@@ -143,19 +143,34 @@ reading: on demand only, a short memory cache, and a low rate.
 not shown. The backend checks the license **of every response**, not only of the list below, because a
 version's license can change at Sefaria.
 
-| Collection     | Version (Hebrew)                                    | License       | Vowels  |
-| -------------- | --------------------------------------------------- | ------------- | ------- |
-| Tanakh         | Tanach with Ta'amei Hamikra                         | Public Domain | Yes     |
-| Mishnah        | Mishnah, ed. Romm, Vilna 1913                       | Public Domain | No      |
-| Talmud Bavli   | Wikisource Talmud Bavli                             | CC-BY-SA      | No      |
-| Shulchan Aruch | Maginei Eretz (Lemberg 1893), per part: to be found | Public Domain | No      |
-| Mishneh Torah  | Wikisource Mishneh Torah - Hebrew                   | CC-BY-SA      | Partial |
+| Collection     | Versions (Hebrew), in order of preference                                           | License         | Vowels  |
+| -------------- | ----------------------------------------------------------------------------------- | --------------- | ------- |
+| Tanakh         | Tanach with Ta'amei Hamikra                                                         | Public Domain   | Yes     |
+| Mishnah        | Mishnah, ed. Romm, Vilna 1913; then the Kaufmann manuscript (Bikkurim chapter 4)    | Public Domain   | No      |
+| Talmud Bavli   | Wikisource Talmud Bavli                                                             | CC-BY-SA        | No      |
+| Shulchan Aruch | The Lemberg edition of each part (Maginei Eretz, Ashlei Ravrevei, Apei Ravrevei, …) | Public Domain   | No      |
+| Mishneh Torah  | Wikisource Mishneh Torah; then Mechon Mamre (Hilchot Na'arah Betulah chapter 3)     | CC-BY-SA and PD | Partial |
 
 - The versions with vowels of the Talmud (William Davidson) and the Mishnah (Torat Emet, Kehati) are
   CC-BY-NC or under copyright, so they are not used.
-- The version of each part of the Shulchan Aruch, and of every book in the Mishneh Torah, is checked
-  by the verification script (section 7) before the step ships. A collection may list more than one
-  version, in order of preference; the first one that exists with an allowed license is used.
+- The list is in `apps/backend/src/config/textSources.ts`. One request asks for all the versions of
+  a collection; the first one that exists with an allowed license is used.
+
+**Verification on 29 December 2026** (`apps/backend/scripts/verify-texts.ts`: the first and last
+passage of all 231 books, 461 passages):
+
+- Tanakh, Talmud Bavli and the Shulchan Aruch: every passage found, with the planned version.
+- **Fixed in this step:** Bikkurim chapter 4 is not in the Vilna edition (the Kaufmann manuscript
+  is used); Hilchot Na'arah Betulah chapter 3 is not in Wikisource (Mechon Mamre is used); the last
+  part of the negative mitzvot now includes its five closing paragraphs (366–370); Me'ilah 22b does
+  not exist at Sefaria (the tractate ends on 22a), so it has no reference and is skipped.
+- **Known, not fixed:** Hilchot Malveh VeLoveh chapter 27 exists only in a non-commercial version:
+  the reader shows "הטקסט לא זמין כרגע" with the link to Sefaria. In about one Mishneh Torah chapter
+  of 16 the catalog has one halacha more than every version at Sefaria (Hilchot Eruvin 8: 16 and
+  15); the paragraphs are matched in order and the last halacha has none. Tracks of the Rambam count
+  chapters, so they are not affected. Some passages have empty paragraphs; the reader skips them.
+- **To decide:** whether to remove the amud Me'ilah 22b from the catalog (it may have marks).
+
 - CC-BY-SA asks for credit (the source line) and for sharing changes under the same license. The text
   is shown as it is, without changes. Removing vowels on the screen is a way of viewing it, done on the
   device; it is not a new text.
@@ -271,7 +286,7 @@ Each step is one branch, with its tests and its documentation, and stops for app
 
 | Step | Scope                                                                                                                                   |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| R1   | Backend: `is_segment`, text versions, Sefaria client, the API, tests, verification script                                               |
+| R1   | Backend (done, 29 December 2026): `is_segment`, text versions, Sefaria client, the API, tests, verification script                      |
 | R2   | The reader from the catalog: reading mode, the icon in lists and headers, continuous scrolling with fetching ahead, the "צורת הדף" link |
 | R3   | The reader from a track: the icon on the board and on Today, the day's passages, "למדתי ✓"                                              |
 

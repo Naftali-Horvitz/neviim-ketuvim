@@ -7,20 +7,25 @@ Node.js + TypeScript + Express 5, in `apps/backend`. The only component that acc
 ```text
 src/
 ├── server.ts        Entry: load config, create DB pool, listen, startup catalog check, graceful shutdown
-├── app.ts           createApp({ db, corsOrigins, logger, verifyToken, now }) — builds the app, no side effects (used by tests)
+├── app.ts           createApp({ db, corsOrigins, logger, verifyToken, now, sefaria }) — builds the app, no side effects (used by tests)
 ├── auth/            verifyToken (JWKS), requireAuth middleware, withUser (RLS) — see auth.md
 ├── routes/          URL → controller (index.ts mounts everything under /api)
 ├── controllers/     HTTP layer: validate params (params.ts), call services, send { data }
 ├── services/        Business logic: catalogService, profileService, trackService, scheduleService,
-│                    customContentService (private books), statsService, healthService, scheduleEngine (pure: spread units over days,
+│                    customContentService (private books), statsService, healthService,
+│                    textService (reading screen: passages, memory cache, fetching ahead), sefariaClient (the only
+│                    code that talks to Sefaria), scheduleEngine (pure: spread units over days,
 │                    days behind), hebrewCalendar (1 Tishrei, annual ranges, Israel date, ISO dates)
 ├── repositories/    All SQL — parameterized queries only: contentRepository (content tree),
-│                    customContentRepository, profileRepository, trackRepository, templateRepository, progressRepository
+│                    customContentRepository, profileRepository, trackRepository, templateRepository, progressRepository,
+│                    textRepository (passages and their neighbours)
 ├── middleware/      cors, requestLogger, notFoundHandler + errorHandler
-├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS)
+├── config/          env.ts (validated config), logger.ts, database.ts (pg pool + TLS), textSources.ts
+│                    (Sefaria versions of each collection, allowed licenses)
 └── types/           db.ts (Db interface), errors.ts (HttpError, badRequest, unauthorized, notFound, conflict, …)
 scripts/
 ├── db-setup.ts      CLI for `npm run db:setup`
+├── verify-texts.ts  Development only: checks the text versions against the live Sefaria (not CI)
 └── dbSetup.ts       Migration/seed runner (see database.md)
 ```
 
@@ -59,6 +64,7 @@ invalid values stop the server with a clear message.
 | `SUPABASE_URL`         | required                | Project URL (`https://<ref>.supabase.co`); verifies access tokens. Public |
 | `CORS_ORIGINS`         | `http://localhost:5173` | Comma-separated allowed origins; `*` is rejected                          |
 | `LOG_LEVEL`            | `info`                  | `debug` / `info` / `warn` / `error`                                       |
+| `SEFARIA_API_KEY`      | —                       | Optional free Sefaria API key, sent with text requests. Never in frontend |
 
 Without `DATABASE_SSL_CA_FILE` the connection is encrypted but the server certificate is not
 verified — set it for production.

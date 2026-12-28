@@ -4,6 +4,7 @@ import type {
   ContentUnit,
   ContentUnitWithAncestors,
 } from '@learning-tracker/shared';
+import { TEXT_COLLECTIONS } from '../config/textSources.ts';
 import type { Db } from '../types/db.ts';
 
 /*
@@ -49,11 +50,21 @@ export const typeAt = (
   from public.content_units l
   where ${isCounted('l', level)} and ${inSubtree('l', 'u')}) end)`;
 
+/**
+ * SQL: the reading screen can show unit `x`'s text: a shared unit with a Sefaria reference, in a
+ * collection that has text versions (config/textSources.ts).
+ */
+export const isReadable = (x: string) =>
+  `(${x}.owner_id is null and ${x}.sefaria_ref is not null and (
+    select r.catalog_key from public.content_units r where r.id = ${x}.root_id
+  ) in (${TEXT_COLLECTIONS.map((k) => `'${k.replace(/'/g, "''")}'`).join(', ')}))`;
+
 /** Columns of a ContentUnit (alias `u`). */
 export const UNIT_COLUMNS = `u.id::int as id, u.catalog_key as "catalogKey",
   u.parent_id::int as "parentId", u.root_id::int as "rootId", u.unit_type as "unitType",
   u.title_he as "titleHe", u.label_he as "labelHe", u.number, u.position, u.depth::int as depth,
-  u.is_leaf as "isLeaf", ${countAt(ROOT_LEVEL)} as "leafCount", ${typeAt(ROOT_LEVEL)} as "leafType", u.sefaria_ref as "sefariaRef"`;
+  u.is_leaf as "isLeaf", ${countAt(ROOT_LEVEL)} as "leafCount", ${typeAt(ROOT_LEVEL)} as "leafType", u.sefaria_ref as "sefariaRef",
+  ${isReadable('u')} as readable`;
 
 // The unit's ancestors (alias `u`), collection first, as JSON.
 const ANCESTORS = `coalesce((

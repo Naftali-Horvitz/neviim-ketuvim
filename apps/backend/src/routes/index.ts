@@ -5,6 +5,7 @@ import type { createHealthController } from '../controllers/healthController.ts'
 import type { createProfileController } from '../controllers/profileController.ts';
 import type { createScheduleController } from '../controllers/scheduleController.ts';
 import type { createStatsController } from '../controllers/statsController.ts';
+import type { createTextController } from '../controllers/textController.ts';
 import type { createTrackController } from '../controllers/trackController.ts';
 import { sharedCache } from '../middleware/sharedCache.ts';
 
@@ -15,12 +16,13 @@ type Controllers = {
   profile: ReturnType<typeof createProfileController>;
   schedule: ReturnType<typeof createScheduleController>;
   stats: ReturnType<typeof createStatsController>;
+  text: ReturnType<typeof createTextController>;
   track: ReturnType<typeof createTrackController>;
 };
 
 /** All REST routes, mounted under /api. */
 export function createApiRouter(
-  { catalog, customContent, health, profile, schedule, stats, track }: Controllers,
+  { catalog, customContent, health, profile, schedule, stats, text, track }: Controllers,
   auth: RequestHandler,
 ): Router {
   const router = Router();
@@ -48,6 +50,7 @@ export function createApiRouter(
   router.put('/tracks/:trackId/content', auth, largeJson, track.setContent);
   router.post('/tracks/:trackId/restart', auth, track.restart);
   router.get('/catalog/units/:unitId/progress', auth, track.unitProgress);
+  router.get('/catalog/units/:unitId/text', auth, text.getUnitText);
   router.get('/today', auth, schedule.getToday);
   router.get('/stats', auth, stats.getStats);
   router.get('/tracks/:trackId/schedule', auth, schedule.getSchedule);

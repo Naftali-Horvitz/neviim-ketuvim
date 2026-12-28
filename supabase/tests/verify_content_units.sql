@@ -165,6 +165,8 @@ from (
   union all select 'topics are runs of children', '0', bad::text from topic_stats
   union all select 'simanim not in exactly one topic', '0', uncovered::text from topic_stats
   union all select 'topic of orach chayim 242', 'הלכות שבת', coalesce(shabbat, '') from topic_stats
+  union all select 'segment unit types',       'halacha,mishnah,mitzvah,paragraph,seif',
+    coalesce((select string_agg(code, ',' order by code) from public.unit_types where is_segment), '')
   union all select 'tree field errors',        '0',   n::text from tree_errors
   union all select 'leaf flag errors',         '0',   n::text from leaf_errors
   union all select 'sibling position gaps',    '0',   n::text from position_gaps

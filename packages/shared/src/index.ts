@@ -5,3 +5,4 @@ export type * from './profile.ts';
 export type * from './tracks.ts';
 export type * from './schedule.ts';
 export type * from './stats.ts';
+export type * from './text.ts';

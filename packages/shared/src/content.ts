@@ -30,6 +30,8 @@ export type ContentUnit = {
   leafType: string | null;
   /** Sefaria reference, e.g. `Joshua 1`. */
   sefariaRef: string | null;
+  /** The reading screen can show its text: it has a reference, and its collection a text version. */
+  readable: boolean;
 };
 
 /** An ancestor in a unit's breadcrumbs. */

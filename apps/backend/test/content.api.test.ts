@@ -82,6 +82,7 @@ describe('GET /api/catalog/collections', () => {
         leafCount: 929,
         leafType: 'chapter',
         sefariaRef: 'Tanakh',
+        readable: true,
       },
       {
         id: await idOf('mishnah'),
@@ -98,6 +99,7 @@ describe('GET /api/catalog/collections', () => {
         leafCount: 4192,
         leafType: 'mishnah',
         sefariaRef: 'Mishnah',
+        readable: true,
       },
       {
         id: await idOf('bavli'),
@@ -114,6 +116,7 @@ describe('GET /api/catalog/collections', () => {
         leafCount: 2711,
         leafType: 'daf',
         sefariaRef: 'Bavli',
+        readable: true,
       },
       {
         id: await idOf('shulchan-arukh'),
@@ -130,6 +133,7 @@ describe('GET /api/catalog/collections', () => {
         leafCount: 13397,
         leafType: 'seif',
         sefariaRef: 'Shulchan Arukh',
+        readable: true,
       },
       {
         id: await idOf('mishneh-torah'),
@@ -146,6 +150,7 @@ describe('GET /api/catalog/collections', () => {
         leafCount: 1018,
         leafType: 'chapter',
         sefariaRef: 'Mishneh Torah',
+        readable: true,
       },
     ]);
   });

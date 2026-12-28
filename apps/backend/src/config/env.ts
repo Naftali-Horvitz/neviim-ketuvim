@@ -17,6 +17,8 @@ export type AppConfig = {
   supabaseUrl: string;
   corsOrigins: string[];
   logLevel: LogLevel;
+  /** Optional free Sefaria API key, for the reading screen's texts. Backend only. */
+  sefariaApiKey: string | undefined;
 };
 
 type RawEnv = Record<string, string | undefined>;
@@ -105,5 +107,6 @@ export function loadConfig(env: RawEnv = process.env): AppConfig {
     supabaseUrl,
     corsOrigins,
     logLevel: oneOf('LOG_LEVEL', read('LOG_LEVEL') ?? 'info', LOG_LEVELS),
+    sefariaApiKey: read('SEFARIA_API_KEY'),
   };
 }

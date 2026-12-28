@@ -267,6 +267,12 @@ where c.slug = 'overview-of-mishneh-torah-contents'
 order by p.sort_path, ch, m
 on conflict (catalog_key) do nothing;
 
+-- The last part of the negative mitzvot ends with five closing paragraphs (סיום א׳–ה׳), which
+-- Sefaria numbers 366–370: its text reference includes them.
+update public.content_units set sefaria_ref = 'Mishneh Torah, Negative Mitzvot 246-370'
+where catalog_key = 'mishneh-torah.negative-mitzvot.3'
+  and sefaria_ref is distinct from 'Mishneh Torah, Negative Mitzvot 246-370';
+
 drop table pg_temp.mt_chapters;
 drop table pg_temp.mt_parts;
 drop table pg_temp.mt_books;

@@ -336,6 +336,53 @@ Signed in. The user's tracks that contain the unit (or part of it):
 `[{ trackId, title, leafCount, completedCount, completedUnitIds }]`, counting the units inside it
 at each track's own level that are in the track. Empty when no track contains it.
 
+### `GET /api/catalog/units/:unitId/text`
+
+Signed in (decision R-4 of [the reading screen](design/reading-screen.md)). The Hebrew text of a
+unit, fetched from Sefaria when asked for and kept only in the server's memory (12 hours, at most
+300 passages); `Cache-Control: private, max-age=3600`. Units have `readable: true` when it can be
+asked for.
+
+A **passage** is one text section of Sefaria: a Tanakh chapter, an amud, a Mishnah chapter, a
+siman, a Mishneh Torah chapter. A segment (a mishnah, a se'if, a halacha) returns its passage, with
+`focusUnitId`; a passage returns itself; a unit just above passages (a daf) returns its passages, at
+most 4. After answering, the server fetches the passages before and after into its memory.
+
+```json
+{
+  "data": {
+    "focusUnitId": 1046,
+    "passages": [
+      {
+        "unitId": 1043,
+        "titleHe": "ברכות א׳",
+        "sefariaUrl": "https://www.sefaria.org/Mishnah_Berakhot.1",
+        "segments": [{ "unitId": 1044, "labelHe": "א׳", "text": "מאימתי קורין את שמע בערבית…" }],
+        "version": {
+          "title": "Mishnah, ed. Romm, Vilna 1913",
+          "license": "Public Domain",
+          "sourceUrl": "https://www.nli.org.il/…"
+        },
+        "prevUnitId": null,
+        "nextUnitId": 1049
+      }
+    ]
+  }
+}
+```
+
+`segments[].unitId` is null for paragraphs that are not units (an amud's); `labelHe` is null there,
+and a verse number in a Tanakh chapter. `prevUnitId` / `nextUnitId` are the neighbouring passages of
+the collection, across books.
+
+| Status | Code                 | When                                                                   |
+| ------ | -------------------- | ---------------------------------------------------------------------- |
+| `401`  | `UNAUTHORIZED`       | Not signed in                                                          |
+| `404`  | `NOT_FOUND`          | No such shared unit                                                    |
+| `404`  | `TEXT_UNAVAILABLE`   | No reference, a collection without text, or no version that is allowed |
+| `422`  | `TEXT_TOO_LONG`      | More than 4 passages (a tractate): the reader never asks for one       |
+| `502`  | `TEXT_SOURCE_FAILED` | Sefaria failed or took more than 8 seconds                             |
+
 ### `DELETE /api/tracks/:trackId`
 
 Deletes the track and its content. `204`.

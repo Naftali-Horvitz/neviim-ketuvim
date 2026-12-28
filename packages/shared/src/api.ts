@@ -8,6 +8,9 @@ export type ApiErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'SERVICE_UNAVAILABLE'
+  | 'TEXT_UNAVAILABLE'
+  | 'TEXT_TOO_LONG'
+  | 'TEXT_SOURCE_FAILED'
   | 'INTERNAL_ERROR';
 
 export type ApiErrorBody = {
